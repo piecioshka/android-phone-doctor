@@ -7,7 +7,12 @@ import type { PortSnapshot } from '../shared/types';
 import { startAdbBackend } from './adb-backend';
 import { startFilesBackend, type FilesBackend } from './files-backend';
 import { registerIpc } from './ipc';
-import { decideOnWindowClose, shouldBlockSleep, trayStatus } from './lifecycle';
+import {
+  decideOnWindowClose,
+  shouldBlockSleep,
+  stopOnQuit,
+  trayStatus,
+} from './lifecycle';
 import { PortMonitor } from './port/monitor';
 import { isPortSnapshot } from './port/snapshot-guard';
 import { startServiceBackend } from './service-backend';
@@ -50,7 +55,7 @@ function createWindow(): BrowserWindow {
     void win.loadFile(join(__dirname, '../renderer/index.html'));
   }
   win.on('close', (event) => {
-    if (!quitting && decideOnWindowClose() === 'hide') {
+    if (decideOnWindowClose(quitting) === 'hide') {
       event.preventDefault();
       win.hide();
     }
@@ -136,6 +141,7 @@ function showWindow(): void {
 interface Lifecycle {
   onJob: (job: CopyJobState) => void;
   onSnapshot: (snapshot: PortSnapshot) => void;
+  release: () => void;
 }
 
 /** Keeps the Mac awake only while a copy runs, and mirrors state in the tray. */
@@ -169,6 +175,12 @@ function createLifecycle(): Lifecycle {
       kind = snapshot.state.kind;
       refresh();
     },
+    release: () => {
+      if (blockerId !== null) {
+        powerSaveBlocker.stop(blockerId);
+        blockerId = null;
+      }
+    },
   };
 }
 
@@ -194,6 +206,13 @@ function startBackend(): void {
   const lifecycle = createLifecycle();
   lifecycle.onSnapshot(current);
   const files = startServices(store, () => current, lifecycle.onJob);
+  app.on('before-quit', () =>
+    stopOnQuit({
+      queue: files.queue,
+      browser: files.browser,
+      blocker: { release: lifecycle.release },
+    }),
+  );
   if (fakePath) {
     watchFakeSnapshot(fakePath, (next) => {
       current = next;
@@ -217,12 +236,12 @@ void app.whenReady().then(() => {
   app.on('activate', showWindow);
 });
 
-// The window hides on close; the app lives on in the menu bar until the
-// tray's Quit item sets `quitting`.
+// The window hides on close; the app lives on in the menu bar until any
+// explicit quit (tray, app menu, Cmd+Q, logout) sets `quitting`.
 app.on('before-quit', () => {
   quitting = true;
 });
 
 app.on('window-all-closed', () => {
-  // Stay in the menu bar; the tray's Quit item ends the app.
+  // Stay in the menu bar; an explicit quit ends the app.
 });

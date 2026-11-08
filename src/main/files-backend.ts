@@ -31,6 +31,9 @@ export interface FilesBackendDeps {
 export interface FilesBackend {
   /** Feed every port snapshot here, and once at startup. */
   handleSnapshot: (snapshot: PortSnapshot) => void;
+  /** Exposed so quitting can stop their helper processes. */
+  queue: Pick<CopyQueue, 'cancel'>;
+  browser: Pick<Browser, 'dispose'>;
 }
 
 /** Test hook: pretend these programs hold the phone, instead of asking pgrep. */
@@ -123,5 +126,7 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
       queue.handleSnapshot(snapshot);
       rescue.handleSnapshot(snapshot);
     },
+    queue,
+    browser,
   };
 }

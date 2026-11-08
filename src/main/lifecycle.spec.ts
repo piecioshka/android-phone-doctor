@@ -5,6 +5,7 @@ import type { CopyJobState, JobStatus } from '../shared/files';
 import { REPO_NAME, REPO_URL } from '../shared/repo';
 import {
   decideOnWindowClose,
+  stopOnQuit,
   shouldBlockSleep,
   trayIconPath,
   trayStatus,
@@ -35,7 +36,23 @@ function sourceFiles(dir: string): string[] {
 
 describe('decideOnWindowClose', () => {
   it('hides the window so monitoring and copying continue', () => {
-    expect(decideOnWindowClose()).toBe('hide');
+    expect(decideOnWindowClose(false)).toBe('hide');
+  });
+
+  it('lets the window close once the app is quitting', () => {
+    expect(decideOnWindowClose(true)).toBe('close');
+  });
+});
+
+describe('stopOnQuit', () => {
+  it('cancels the copy, stops browsing helpers and releases the blocker', () => {
+    const calls: string[] = [];
+    stopOnQuit({
+      queue: { cancel: () => calls.push('queue') },
+      browser: { dispose: () => calls.push('browser') },
+      blocker: { release: () => calls.push('blocker') },
+    });
+    expect(calls).toEqual(['queue', 'browser', 'blocker']);
   });
 });
 
@@ -96,13 +113,6 @@ describe('background operation', () => {
       readFileSync(path, 'utf8').includes('setLoginItemSettings'),
     );
     expect(offenders).toEqual([]);
-  });
-
-  it('ends the app only from the tray Quit item', () => {
-    const index = readFileSync('src/main/index.ts', 'utf8');
-    expect(index).not.toMatch(
-      /window-all-closed['"],\s*\(\)\s*=>\s*\{\s*app\.quit/,
-    );
   });
 });
 

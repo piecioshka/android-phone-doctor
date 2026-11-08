@@ -4,9 +4,22 @@ import type { PortSnapshot } from '../shared/types';
 
 const TRAY_ICON = 'tray-iconTemplate.png';
 
-/** Closing the window never ends the app; only the tray's Quit does. */
-export function decideOnWindowClose(): 'hide' {
-  return 'hide';
+/** Closing the window hides it; an explicit quit lets it close. */
+export function decideOnWindowClose(quitting: boolean): 'hide' | 'close' {
+  return quitting ? 'close' : 'hide';
+}
+
+export interface QuitTargets {
+  queue: { cancel: () => void };
+  browser: { dispose: () => void };
+  blocker: { release: () => void };
+}
+
+/** Everything that must stop when the app quits, so no helper is orphaned. */
+export function stopOnQuit(targets: QuitTargets): void {
+  targets.queue.cancel();
+  targets.browser.dispose();
+  targets.blocker.release();
 }
 
 /** The Mac may sleep unless a copy is actively running. */

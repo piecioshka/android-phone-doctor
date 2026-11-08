@@ -7,7 +7,7 @@ import type {
   StorageInfo,
 } from '../../shared/files';
 import { isImageName } from '../../shared/images';
-import type { HelperEvent, HelperSpawn } from './helper';
+import type { HelperEvent, HelperProcess, HelperSpawn } from './helper';
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 
@@ -71,6 +71,7 @@ function mimeOf(data: Buffer): string {
 export class Browser {
   private queue: Promise<unknown> = Promise.resolve();
   private readonly names = new Map<number, string>();
+  private readonly running = new Set<HelperProcess>();
 
   constructor(private readonly options: BrowserOptions) {}
 
@@ -161,13 +162,32 @@ export class Browser {
     return fail('error', `helper exited with code ${String(code)}`);
   }
 
+  /** Stops any browsing helper that is still running (used on quit). */
+  dispose(): void {
+    for (const child of this.running) {
+      child.kill();
+    }
+    this.running.clear();
+  }
+
   private spawnOnce(args: string[]): Promise<Run> {
     return new Promise((resolve) => {
       const events: HelperEvent[] = [];
-      this.options.spawn(args, {
+      let exited = false;
+      let child: HelperProcess | null = null;
+      child = this.options.spawn(args, {
         onEvent: (event) => events.push(event),
-        onExit: (code, failure) => resolve({ events, code, failure }),
+        onExit: (code, failure) => {
+          exited = true;
+          if (child !== null) {
+            this.running.delete(child);
+          }
+          resolve({ events, code, failure });
+        },
       });
+      if (!exited) {
+        this.running.add(child);
+      }
     });
   }
 }

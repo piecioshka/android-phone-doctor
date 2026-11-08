@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+import { launchWithSnapshot, NO_PHONE } from './helpers';
+
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function waitUntil(check: () => boolean): Promise<boolean> {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    if (check()) {
+      return true;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return check();
+}
+
+test('closing the window keeps the app alive, quit ends it', async () => {
+  const { app, page } = await launchWithSnapshot(NO_PHONE);
+  const pid = app.process().pid;
+  expect(pid).toBeDefined();
+  if (pid === undefined) {
+    return;
+  }
+  await page.evaluate(() => window.close());
+  await expect
+    .poll(() =>
+      app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().every((win) => !win.isVisible()),
+      ),
+    )
+    .toBe(true);
+  expect(isAlive(pid)).toBe(true);
+
+  await app.evaluate(({ app: electronApp }) => electronApp.quit());
+  expect(await waitUntil(() => !isAlive(pid))).toBe(true);
+});

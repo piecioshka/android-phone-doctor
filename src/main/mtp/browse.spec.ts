@@ -181,3 +181,21 @@ describe('Browser', () => {
     expect(readdirSync(thumbDir)).toEqual([]);
   });
 });
+
+describe('Browser.dispose', () => {
+  it('kills a helper that is still running', () => {
+    const kill = vi.fn();
+    const spawn: HelperSpawn = () => ({ kill });
+    const instance = new Browser({
+      spawn,
+      isCopying: () => false,
+      findBusy: () => Promise.resolve([]),
+      thumbDir,
+    });
+    void instance.listStorages();
+    return Promise.resolve().then(() => {
+      instance.dispose();
+      expect(kill).toHaveBeenCalledTimes(1);
+    });
+  });
+});
