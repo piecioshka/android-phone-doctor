@@ -605,6 +605,38 @@ select:focus {
   justify-items: start;
 }
 
+.install-guide {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.install-guide p {
+  margin: 0;
+}
+
+.install-way {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.install-way-title {
+  margin: 0;
+  font-size: var(--pal-font-size-md);
+  font-weight: var(--pal-font-weight-semibold);
+}
+
+.install-command {
+  padding: 4px 8px;
+  border-radius: var(--pal-radius);
+  background: var(--pal-bg);
+  font-family: var(--pal-font-mono);
+  font-size: var(--pal-font-size-md);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
 .battery-layout {
   display: grid;
   grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);

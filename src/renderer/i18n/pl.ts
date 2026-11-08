@@ -195,6 +195,21 @@ export const pl = {
   'rescue.copyOnly': 'Tylko kopiowanie',
   'adb.missing':
     'Android Phone Doctor potrzebuje narzędzia adb z Androida, żeby odczytać telefon, a nie znalazł go na tym Macu.',
+  'adb.install.show': 'Jak zainstalować adb',
+  'adb.install.hide': 'Ukryj instrukcje',
+  'adb.install.title': 'Sposoby instalacji adb',
+  'adb.install.app': 'W tej aplikacji (najprościej)',
+  'adb.install.brew': 'Przez Homebrew',
+  'adb.install.brewHelp': 'Jeśli używasz Homebrew, uruchom to w Terminalu:',
+  'adb.install.manual': 'Ręcznie od Google',
+  'adb.install.manualHelp':
+    'Pobierz SDK Platform-Tools na Maca, rozpakuj i przenieś folder platform-tools tutaj:',
+  'adb.install.openPage': 'Otwórz stronę pobierania',
+  'adb.install.studio': 'Przez Android Studio',
+  'adb.install.studioHelp':
+    'Android Studio instaluje adb razem z SDK. Jeśli go brakuje, otwórz Tools > SDK Manager > SDK Tools i zaznacz Android SDK Platform-Tools.',
+  'adb.install.detected':
+    'Niezależnie od sposobu aplikacja sama znajdzie adb, bez ponownego uruchamiania.',
   'adb.download': 'Pobierz adb od Google',
   'adb.downloadInfo':
     'Pobranie z dl.google.com do folderu danych aplikacji. To jedyny ruch sieciowy tej aplikacji.',

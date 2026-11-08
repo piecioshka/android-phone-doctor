@@ -1,8 +1,13 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AdbState } from '../../shared/adb';
 import type { PortSnapshot } from '../../shared/types';
 import { useT } from '../i18n';
 import { RequiresHint } from './RequiresHint';
+
+const BREW_COMMAND = 'brew install --cask android-platform-tools';
+const MANUAL_FOLDER = '~/Library/Android/sdk/platform-tools';
+const PLATFORM_TOOLS_PAGE =
+  'https://developer.android.com/tools/releases/platform-tools';
 
 const STEP_KEYS = [
   'adb.steps.1',
@@ -31,8 +36,22 @@ function phoneHasAdb(snapshot: PortSnapshot | null): boolean {
   return state?.kind === 'usb' && state.device.adbEnabled;
 }
 
-/** The consent-gated adb download, shared by every view that offers it. */
-export function InstallPrompt({ installing }: { installing: boolean }) {
+function InstallWay(props: {
+  title: string;
+  help: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="install-way">
+      <h4 className="install-way-title">{props.title}</h4>
+      <p className="muted">{props.help}</p>
+      {props.children}
+    </div>
+  );
+}
+
+/** The consent-gated download: nothing is fetched until this button is used. */
+function InAppDownload({ installing }: { installing: boolean }) {
   const t = useT();
   const [failed, setFailed] = useState(false);
   const install = (): void => {
@@ -40,9 +59,7 @@ export function InstallPrompt({ installing }: { installing: boolean }) {
     void window.phoneDoctor.installAdb().then((ok) => setFailed(!ok));
   };
   return (
-    <div className="install-prompt">
-      <p>{t('adb.missing')}</p>
-      <p className="muted">{t('adb.downloadInfo')}</p>
+    <InstallWay title={t('adb.install.app')} help={t('adb.downloadInfo')}>
       <button
         type="button"
         className="button button-primary install-button"
@@ -54,6 +71,66 @@ export function InstallPrompt({ installing }: { installing: boolean }) {
       {failed && !installing ? (
         <p className="problem install-failed">{t('adb.installFailed')}</p>
       ) : null}
+    </InstallWay>
+  );
+}
+
+function InstallGuide({ installing }: { installing: boolean }) {
+  const t = useT();
+  const openPage = (): void => {
+    void window.phoneDoctor.openExternal(PLATFORM_TOOLS_PAGE);
+  };
+  return (
+    <div className="install-guide">
+      <h3 className="section-title">{t('adb.install.title')}</h3>
+      <InAppDownload installing={installing} />
+      <InstallWay
+        title={t('adb.install.brew')}
+        help={t('adb.install.brewHelp')}
+      >
+        <code className="install-command">{BREW_COMMAND}</code>
+      </InstallWay>
+      <InstallWay
+        title={t('adb.install.manual')}
+        help={t('adb.install.manualHelp')}
+      >
+        <code className="install-command">{MANUAL_FOLDER}</code>
+        <button type="button" className="button" onClick={openPage}>
+          {t('adb.install.openPage')}
+        </button>
+      </InstallWay>
+      <InstallWay
+        title={t('adb.install.studio')}
+        help={t('adb.install.studioHelp')}
+      />
+      <p className="muted">{t('adb.install.detected')}</p>
+    </div>
+  );
+}
+
+/** Says adb is missing and offers the ways to get it; shared by every view. */
+export function InstallPrompt({ installing }: { installing: boolean }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  // A download outlives this view, so coming back must show its progress.
+  const showGuide = open || installing;
+  return (
+    <div className="install-prompt">
+      <p>{t('adb.missing')}</p>
+      <button
+        type="button"
+        className={
+          showGuide
+            ? 'button install-help'
+            : 'button button-primary install-help'
+        }
+        aria-expanded={showGuide}
+        disabled={installing}
+        onClick={() => setOpen(!showGuide)}
+      >
+        {t(showGuide ? 'adb.install.hide' : 'adb.install.show')}
+      </button>
+      {showGuide ? <InstallGuide installing={installing} /> : null}
     </div>
   );
 }

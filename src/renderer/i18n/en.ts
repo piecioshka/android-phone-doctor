@@ -194,6 +194,21 @@ export const en: Record<TranslationKey, string> = {
   'rescue.copyOnly': 'Copy only',
   'adb.missing':
     'Android Phone Doctor needs the Android tool adb to read the phone, and it was not found on this Mac.',
+  'adb.install.show': 'How to install adb',
+  'adb.install.hide': 'Hide the instructions',
+  'adb.install.title': 'Ways to install adb',
+  'adb.install.app': 'In this app (easiest)',
+  'adb.install.brew': 'With Homebrew',
+  'adb.install.brewHelp': 'If you use Homebrew, run this in Terminal:',
+  'adb.install.manual': 'By hand from Google',
+  'adb.install.manualHelp':
+    'Download SDK Platform-Tools for Mac, unzip it and move the platform-tools folder here:',
+  'adb.install.openPage': 'Open the download page',
+  'adb.install.studio': 'With Android Studio',
+  'adb.install.studioHelp':
+    'Android Studio installs adb together with the SDK. If it is missing, open Tools > SDK Manager > SDK Tools and check Android SDK Platform-Tools.',
+  'adb.install.detected':
+    'Whichever way you choose, the app finds adb on its own, without a restart.',
   'adb.download': 'Download adb from Google',
   'adb.downloadInfo':
     'Downloaded from dl.google.com into the app data folder. It is the only network traffic of this app.',

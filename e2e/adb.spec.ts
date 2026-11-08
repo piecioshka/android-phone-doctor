@@ -179,7 +179,7 @@ test('an unauthorized phone shows the prompt instruction, then data', async () =
   await expect(page.locator('.adb-gate')).toHaveCount(0);
 });
 
-test('without adb the steps and a download button appear, nothing downloads', async () => {
+async function launchWithoutAdb(): Promise<Page> {
   mkdirSync(TMP_ROOT, { recursive: true });
   const empty = mkdtempSync(join(TMP_ROOT, 'nopath-'));
   launched = await launchWithSnapshot(USB_MTP, {
@@ -190,15 +190,43 @@ test('without adb the steps and a download button appear, nothing downloads', as
     },
   });
   await openTab(launched.page, 'Battery');
-  const { page, dir } = launched;
+  return launched.page;
+}
+
+test('every view that needs adb offers the same install help', async () => {
+  const page = await launchWithoutAdb();
+  const howTo = page.getByRole('button', { name: 'How to install adb' });
+  await expect(howTo).toBeVisible();
+  for (const tab of ['Logs and crashes', 'Account and apps', 'Settings']) {
+    await page.getByRole('button', { name: tab, exact: true }).click();
+    await expect(howTo).toBeVisible();
+  }
+});
+
+test('install help lists every way only after a click, nothing downloads', async () => {
+  const page = await launchWithoutAdb();
+  const guide = page.locator('.install-guide');
+  await expect(guide).toHaveCount(0);
+  await page.getByRole('button', { name: 'How to install adb' }).click();
+  await expect(page.locator('.install-way')).toHaveCount(4);
+  await expect(guide).toContainText(
+    'brew install --cask android-platform-tools',
+  );
+  await expect(guide).toContainText('Android Studio');
   await expect(
     page.getByRole('button', { name: 'Download adb from Google' }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Hide the instructions' }).click();
+  await expect(guide).toHaveCount(0);
+  expect(
+    readdirSync(join(launched.dir, 'user-data')).includes('platform-tools'),
+  ).toBe(false);
+});
+
+test('without adb the steps for USB debugging appear', async () => {
+  const page = await launchWithoutAdb();
   await expect(page.locator('.adb-steps')).toContainText('Build number');
   await expect(page.locator('.adb-steps')).toContainText(
     'Software information',
-  );
-  expect(readdirSync(join(dir, 'user-data')).includes('platform-tools')).toBe(
-    false,
   );
 });
