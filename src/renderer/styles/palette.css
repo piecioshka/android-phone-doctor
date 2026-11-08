@@ -42,6 +42,7 @@
   --pal-button-bg: #2a2e35;
   --pal-button-bg-hover: #333841;
   --pal-button-shadow: 0 1px 1px rgb(0 0 0 / 0.4);
+  --pal-backdrop: rgb(0 0 0 / 0.6);
   --pal-primary-bg: var(--pal-accent);
   --pal-primary-bg-hover: var(--pal-accent);
   --pal-primary-text: var(--pal-accent-text);

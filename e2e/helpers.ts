@@ -134,6 +134,28 @@ export async function launchWithFakeHelper(
   return { ...launched, scratch };
 }
 
+/** Clicks and reports the dialog state on the very next frame. */
+export function firstFrameOfDialog(
+  page: Page,
+  button: string,
+  dialog: string,
+): Promise<{ open: boolean; backdrop: string }> {
+  return page.evaluate(
+    async ([buttonSelector, dialogSelector]) => {
+      document.querySelector<HTMLElement>(buttonSelector ?? '')?.click();
+      await new Promise(requestAnimationFrame);
+      const el = document.querySelector<HTMLDialogElement>(
+        dialogSelector ?? '',
+      );
+      return {
+        open: el?.open === true,
+        backdrop: el ? getComputedStyle(el, '::backdrop').backgroundColor : '',
+      };
+    },
+    [button, dialog],
+  );
+}
+
 /** Switches to English and opens a tab by its English name. */
 export async function openTab(page: Page, name: string): Promise<void> {
   await page.evaluate(() => {

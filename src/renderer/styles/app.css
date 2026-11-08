@@ -365,8 +365,10 @@ body {
   color: var(--pal-text);
 }
 
-.shortcut-sheet::backdrop {
-  background: rgb(0 0 0 / 0.4);
+.shortcut-sheet::backdrop,
+.install-dialog::backdrop,
+.confirm-dialog::backdrop {
+  background: var(--pal-backdrop);
 }
 
 .dialog-title {
@@ -680,10 +682,6 @@ select:focus {
   color: var(--pal-text);
 }
 
-.install-dialog::backdrop {
-  background: rgb(0 0 0 / 0.4);
-}
-
 .install-dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -806,10 +804,6 @@ select:focus {
   border-radius: 8px;
   background: var(--pal-bg);
   color: var(--pal-text);
-}
-
-.confirm-dialog::backdrop {
-  background: rgb(0 0 0 / 40%);
 }
 
 .report-identifiers {

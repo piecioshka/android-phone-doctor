@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useT } from '../i18n';
 
 interface ConfirmDialogProps {
@@ -15,7 +15,8 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
   const { open } = props;
-  useEffect(() => {
+  // Before the first paint, so the dialog and its dim appear in the same frame.
+  useLayoutEffect(() => {
     const el = dialog.current;
     if (el && open && !el.open) {
       opener.current = document.activeElement;

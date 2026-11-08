@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   CONTROLLER_ONLY,
+  firstFrameOfDialog,
   launchWithSnapshot,
   USB_MTP,
   type Launched,
@@ -75,6 +76,15 @@ test('the app version sits on the right, next to the actions', async () => {
     (actions?.x ?? 0) - 12,
     0,
   );
+});
+
+test('a confirmation is dimmed from its first frame', async () => {
+  const { page } = launched;
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.locator('.clear-history')).toBeVisible();
+  expect(
+    await firstFrameOfDialog(page, '.clear-history', 'dialog.confirm-dialog'),
+  ).toEqual({ open: true, backdrop: 'rgba(0, 0, 0, 0.6)' });
 });
 
 test('Settings shows the version and the build commit with its date', async () => {

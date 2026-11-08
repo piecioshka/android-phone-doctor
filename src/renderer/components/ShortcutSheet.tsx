@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useT } from '../i18n';
 
 interface ShortcutSheetProps {
@@ -10,7 +10,8 @@ export function ShortcutSheet({ open, onClose }: ShortcutSheetProps) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
-  useEffect(() => {
+  // Before the first paint, so the dialog and its dim appear in the same frame.
+  useLayoutEffect(() => {
     const el = dialog.current;
     if (el && open && !el.open) {
       opener.current = document.activeElement;

@@ -8,7 +8,13 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { launchWithSnapshot, openTab, USB_MTP, type Launched } from './helpers';
+import {
+  firstFrameOfDialog,
+  launchWithSnapshot,
+  openTab,
+  USB_MTP,
+  type Launched,
+} from './helpers';
 
 const TMP_ROOT = join(process.cwd(), 'tmp', 'e2e');
 const EMAIL = 'someone@example.com';
@@ -224,6 +230,14 @@ test('install help opens in a modal with every way, nothing downloads', async ()
   expect(
     readdirSync(join(launched.dir, 'user-data')).includes('platform-tools'),
   ).toBe(false);
+});
+
+test('install help is dimmed from its first frame', async () => {
+  const page = await launchWithoutAdb();
+  await expect(page.locator('.install-help')).toBeVisible();
+  expect(
+    await firstFrameOfDialog(page, '.install-help', 'dialog.install-dialog'),
+  ).toEqual({ open: true, backdrop: 'rgba(0, 0, 0, 0.6)' });
 });
 
 test('install help closes with its button and fits a narrow window', async () => {

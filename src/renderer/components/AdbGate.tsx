@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { AdbState } from '../../shared/adb';
 import type { PortSnapshot } from '../../shared/types';
 import { useT } from '../i18n';
@@ -111,7 +111,8 @@ function InstallDialog(props: { installing: boolean; onClose: () => void }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
-  useEffect(() => {
+  // Before the first paint, so the dialog and its dim appear in the same frame.
+  useLayoutEffect(() => {
     const el = dialog.current;
     if (el && !el.open) {
       opener.current = document.activeElement;
