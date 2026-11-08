@@ -239,3 +239,27 @@ describe('clearCaptures', () => {
     ).resolves.toBeUndefined();
   });
 });
+
+describe('boot reason in the capture list', () => {
+  it('reports only the boot reason properties the phone gave', () => {
+    const base = join(process.cwd(), 'tmp', 'adb-spec');
+    mkdirSync(base, { recursive: true });
+    const root = mkdtempSync(join(base, 'boot-'));
+    const dir = join(root, '2026-11-08-101500');
+    mkdirSync(dir);
+    writeFileSync(
+      join(dir, '01-boot-reason.txt'),
+      [
+        '[ro.boot.bootreason]: [reboot,longkey]',
+        '[sys.boot.reason]: []',
+        '[ro.bootmode]: [normal]',
+        '[ro.product.model]: [SM-A536B]',
+      ].join('\n'),
+    );
+
+    expect(listCaptures(root)[0]?.bootReason).toEqual([
+      { name: 'ro.boot.bootreason', value: 'reboot,longkey' },
+      { name: 'ro.bootmode', value: 'normal' },
+    ]);
+  });
+});

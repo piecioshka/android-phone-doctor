@@ -3,6 +3,7 @@ import {
   EMPTY_ADB_STATE,
   type AdbDevice,
   type AdbState,
+  type LastKnownAdb,
   type PhoneProps,
 } from '../../shared/adb';
 import { runCapture } from './capture';
@@ -17,6 +18,7 @@ import {
 const SHELL_TIMEOUT_MS = 30_000;
 const PACKAGES_TIMEOUT_MS = 60_000;
 const MAX_SAMPLES = 2880;
+const EMULATOR = 'emulator-';
 const BATTERY_SYSFS_COMMAND =
   'for f in /sys/class/power_supply/battery/*; do ' +
   '[ -f "$f" ] && echo "$f: $(cat "$f" 2>&1)"; done';
@@ -41,10 +43,18 @@ function propsFrom(text: string): PhoneProps {
   };
 }
 
-function pickDevice(devices: AdbDevice[]): AdbDevice | null {
-  return (
-    devices.find((device) => device.state === 'device') ?? devices[0] ?? null
-  );
+/** The phone on USB if adb lists it, else a real phone before an emulator. */
+function pickDevice(
+  devices: AdbDevice[],
+  usbSerial: string | null,
+): AdbDevice | null {
+  const onUsb = devices.find((device) => device.serial === usbSerial);
+  if (onUsb !== undefined) {
+    return onUsb;
+  }
+  const real = devices.filter((device) => !device.serial.startsWith(EMULATOR));
+  const pool = real.length > 0 ? real : devices;
+  return pool.find((device) => device.state === 'device') ?? pool[0] ?? null;
 }
 
 /**
@@ -56,6 +66,10 @@ export class AdbService extends EventEmitter {
   private client: Client | null = null;
   private clientPath: string | null = null;
   private connectedSerial: string | null = null;
+  private previousSerial: string | null = null;
+  private usbSerial: string | null = null;
+  private readonly known = new Map<string, LastKnownAdb>();
+  private installation: Promise<boolean> | null = null;
   private busy = false;
   private pendingDumpsys = '';
   private timers: NodeJS.Timeout[] = [];
@@ -81,12 +95,40 @@ export class AdbService extends EventEmitter {
   }
 
   /** The user agreed to the download; resolves with true when adb works. */
-  async install(): Promise<boolean> {
+  install(): Promise<boolean> {
+    this.installation ??= this.runInstall().finally(() => {
+      this.installation = null;
+    });
+    return this.installation;
+  }
+
+  private async runInstall(): Promise<boolean> {
     this.update({ installing: true });
-    const path = await this.deps.install();
+    let path: string | null = null;
+    try {
+      path = await this.deps.install();
+    } catch {
+      // A failed or hung download is reported like any other failure.
+    }
     this.update({ installing: false });
     await this.tick();
     return path !== null;
+  }
+
+  /** The USB serial of the phone on the port, when it reports one. */
+  setUsbSerial(serial: string | null): void {
+    if (serial !== this.usbSerial) {
+      this.usbSerial = serial;
+      this.update({ lastKnown: this.lastKnown() });
+    }
+  }
+
+  /** Every serial and account name read in this run, for the report's redaction. */
+  knownIdentifiers(): string[] {
+    return [...this.known.values()].flatMap((entry) => [
+      entry.serial,
+      ...(entry.accounts ?? []).map((account) => account.name),
+    ]);
   }
 
   /** One polling round. Overlapping rounds are skipped. */
@@ -118,14 +160,18 @@ export class AdbService extends EventEmitter {
   private async poll(): Promise<void> {
     const path = this.deps.resolveAdb();
     if (path === null) {
-      this.connectedSerial = null;
-      this.update({ ...EMPTY_ADB_STATE, installing: this.current.installing });
+      this.forgetConnection();
+      this.update({
+        ...EMPTY_ADB_STATE,
+        installing: this.current.installing,
+        lastKnown: this.lastKnown(),
+      });
       return;
     }
     const client = this.clientFor(path);
-    const device = pickDevice(await client.devices());
+    const device = pickDevice(await client.devices(), this.usbSerial);
     if (device?.state !== 'device') {
-      this.connectedSerial = null;
+      this.forgetConnection();
       this.update(this.withoutDevice(device));
       return;
     }
@@ -136,11 +182,36 @@ export class AdbService extends EventEmitter {
     }
   }
 
+  private forgetConnection(): void {
+    this.previousSerial = this.connectedSerial ?? this.previousSerial;
+    this.connectedSerial = null;
+  }
+
+  /** The phone in question: connected now, on USB, or seen most recently. */
+  private lastKnown(): LastKnownAdb | null {
+    const serial =
+      this.connectedSerial ?? this.usbSerial ?? this.previousSerial;
+    return serial === null ? null : (this.known.get(serial) ?? null);
+  }
+
+  private remember(
+    patch: Partial<Pick<LastKnownAdb, 'props' | 'battery' | 'accounts'>>,
+  ): void {
+    const serial = this.connectedSerial;
+    if (serial !== null) {
+      const empty = { props: null, battery: null, accounts: null };
+      const readAt = (this.deps.now ?? (() => new Date()))().getTime();
+      const previous = this.known.get(serial) ?? empty;
+      this.known.set(serial, { ...previous, ...patch, serial, readAt });
+    }
+  }
+
   private withoutDevice(device: AdbDevice | null): Partial<AdbState> {
     const base = {
       ...EMPTY_ADB_STATE,
       samples: this.current.samples,
       installing: this.current.installing,
+      lastKnown: this.lastKnown(),
     };
     if (device === null) {
       return { ...base, availability: 'no-device' };
@@ -167,7 +238,9 @@ export class AdbService extends EventEmitter {
 
   private onCaptureStep(name: string, output: string): void {
     if (name === '05-getprop') {
-      this.update({ props: propsFrom(output) });
+      const props = propsFrom(output);
+      this.remember({ props });
+      this.update({ props });
     } else if (name === '02-battery') {
       this.pendingDumpsys = output;
     } else if (name === '03-battery-sysfs') {
@@ -177,6 +250,7 @@ export class AdbService extends EventEmitter {
 
   private recordBattery(dumpsys: string, sysfs: string): void {
     const battery = parseBattery(dumpsys, sysfs);
+    this.remember({ battery });
     if (battery.level === null) {
       this.update({ battery });
       return;
@@ -218,7 +292,9 @@ export class AdbService extends EventEmitter {
         'dumpsys account',
         SHELL_TIMEOUT_MS,
       );
-      this.update({ accounts: parseAccounts(accounts.output) });
+      const parsed = parseAccounts(accounts.output);
+      this.remember({ accounts: parsed });
+      this.update({ accounts: parsed });
       const packages = await client.shell(
         serial,
         'dumpsys package packages',

@@ -1,11 +1,19 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync, rmSync } from 'node:fs';
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, join } from 'node:path';
+import { noticeText } from './notice.mjs';
 
 const OUTPUT = 'release-native';
 const HELPER = 'phone-doctor-mtp';
 const LIBMTP = 'libmtp.9.dylib';
 const LIBUSB = 'libusb-1.0.0.dylib';
+const NOTICE = join('build', 'licenses', 'NOTICE.txt');
 
 function capture(command, args) {
   return execFileSync(command, args, { encoding: 'utf8' }).trim();
@@ -13,6 +21,16 @@ function capture(command, args) {
 
 function libraryPath(pkg, file) {
   return join(capture('pkg-config', ['--variable=libdir', pkg]), file);
+}
+
+function moduleVersion(pkg) {
+  return capture('pkg-config', ['--modversion', pkg]);
+}
+
+function writeNotice() {
+  const libmtp = moduleVersion('libmtp');
+  const libusb = moduleVersion('libusb-1.0');
+  writeFileSync(NOTICE, noticeText({ libmtp, libusb }));
 }
 
 function linkedPaths(binary) {
@@ -56,6 +74,7 @@ function main() {
   execFileSync('make', ['-C', 'native'], { stdio: 'inherit' });
   rmSync(OUTPUT, { recursive: true, force: true });
   mkdirSync(OUTPUT);
+  writeNotice();
 
   const bundled = [LIBMTP, LIBUSB];
   const sources = [

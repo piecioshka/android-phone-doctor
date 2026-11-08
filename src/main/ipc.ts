@@ -76,11 +76,13 @@ export function registerIpc(deps: IpcDeps): void {
 export interface FilesIpcDeps {
   browser: Pick<Browser, 'listStorages' | 'listChildren' | 'thumb'>;
   queue: Pick<CopyQueue, 'start' | 'cancel' | 'state'>;
-  rescue: Pick<RescueMode, 'setEnabled' | 'isEnabled'>;
+  rescue: Pick<RescueMode, 'setEnabled' | 'isEnabled' | 'handleSnapshot'>;
   context: () => FilesContext;
   /** Native folder picker; null when cancelled. */
   chooseDestination: () => Promise<string | null>;
-  defaultDestination: () => string;
+  currentSnapshot: () => PortSnapshot;
+  /** Null without a phone on USB: a folder is named after the phone. */
+  defaultDestination: () => string | null;
   /** The folder the user picked last, the only custom destination allowed. */
   chosenDestination: () => string | null;
 }
@@ -95,8 +97,20 @@ function field(request: unknown, key: string): unknown {
 /** The picked folder if any, otherwise the default. Main is the only owner. */
 export function resolveDestination(
   deps: Pick<FilesIpcDeps, 'chosenDestination' | 'defaultDestination'>,
-): string {
+): string | null {
   return deps.chosenDestination() ?? deps.defaultDestination();
+}
+
+/** Applies the switch and looks at once for a phone that is already there. */
+export function setRescueFromRequest(
+  deps: Pick<FilesIpcDeps, 'rescue' | 'currentSnapshot'>,
+  enabled: unknown,
+): boolean {
+  deps.rescue.setEnabled(enabled === true);
+  if (enabled === true) {
+    deps.rescue.handleSnapshot(deps.currentSnapshot());
+  }
+  return deps.rescue.isEnabled();
 }
 
 /** Validates a renderer request and starts a copy. Move is never started. */
@@ -111,7 +125,11 @@ export function startCopyFromRequest(
   if (field(request, 'mode') !== 'copy') {
     return false;
   }
-  deps.queue.start({ destination: resolveDestination(deps), roots });
+  const destination = resolveDestination(deps);
+  if (deps.currentSnapshot().state.kind !== 'usb' || destination === null) {
+    return false;
+  }
+  deps.queue.start({ destination, roots });
   return true;
 }
 
@@ -150,10 +168,9 @@ export function registerFilesIpc(deps: FilesIpcDeps): void {
   );
   ipcMain.handle(CHANNELS.cancelCopy, () => deps.queue.cancel());
   ipcMain.handle(CHANNELS.getJob, () => deps.queue.state());
-  ipcMain.handle(CHANNELS.setRescue, (_event, enabled: unknown) => {
-    deps.rescue.setEnabled(enabled === true);
-    return deps.rescue.isEnabled();
-  });
+  ipcMain.handle(CHANNELS.setRescue, (_event, enabled: unknown) =>
+    setRescueFromRequest(deps, enabled),
+  );
   ipcMain.handle(CHANNELS.getRescue, () => deps.rescue.isEnabled());
 }
 
@@ -162,12 +179,30 @@ export interface AdbIpcDeps {
   /** Runs the adb download. Only the explicit install request reaches it. */
   install: () => Promise<boolean>;
   captures: () => CaptureSummary[];
+  /** Reveals a capture folder, identified only by its id. */
+  reveal: (id: string) => void;
+}
+
+/** Only an id from the capture list is accepted, never a path. */
+export function showCaptureFromRequest(
+  deps: Pick<AdbIpcDeps, 'captures' | 'reveal'>,
+  id: unknown,
+): boolean {
+  const known = deps.captures().find((capture) => capture.id === id);
+  if (known === undefined) {
+    return false;
+  }
+  deps.reveal(known.id);
+  return true;
 }
 
 export function registerAdbIpc(deps: AdbIpcDeps): void {
   ipcMain.handle(CHANNELS.adbState, () => deps.state());
   ipcMain.handle(CHANNELS.adbInstall, () => deps.install());
   ipcMain.handle(CHANNELS.captures, () => deps.captures());
+  ipcMain.handle(CHANNELS.showCapture, (_event, id: unknown) =>
+    showCaptureFromRequest(deps, id),
+  );
 }
 
 export interface SettingsIpcDeps {

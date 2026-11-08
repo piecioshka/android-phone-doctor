@@ -1,4 +1,8 @@
-import type { CopyJobState, JobStatus } from '../../shared/files';
+import {
+  PHONE_NOT_RESPONDING,
+  type CopyJobState,
+  type JobStatus,
+} from '../../shared/files';
 import { useT, type TranslationKey } from '../i18n';
 import { HelperError, type ProblemKind } from './HelperError';
 
@@ -15,6 +19,9 @@ function statusKey(status: JobStatus): TranslationKey {
 
 /** A generic ending needs a reason to count as a problem. */
 function problemOf(job: CopyJobState): ProblemKind | undefined {
+  if (job.status === 'waiting-for-phone') {
+    return job.detail === PHONE_NOT_RESPONDING ? 'not-responding' : undefined;
+  }
   const kind = PROBLEMS[job.status];
   return kind === 'error' && job.detail === null ? undefined : kind;
 }
@@ -46,6 +53,9 @@ export function JobProgress({ job }: { job: CopyJobState }) {
           <span>{t('job.failed', { count: job.failed.length })}</span>
         ) : null}
       </p>
+      {job.status === 'finished' && job.total === 0 ? (
+        <p className="job-empty">{t('job.nothingToCopy')}</p>
+      ) : null}
       {job.current === null ? null : (
         <p className="job-current clip" title={job.current}>
           {t('job.current')}: {job.current}

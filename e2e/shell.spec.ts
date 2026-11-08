@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { CONTROLLER_ONLY, launchWithSnapshot, type Launched } from './helpers';
+import {
+  CONTROLLER_ONLY,
+  launchWithSnapshot,
+  USB_MTP,
+  type Launched,
+} from './helpers';
 
 const TAB_NAMES = [
   'Overview',
@@ -45,12 +50,36 @@ test('sidebar lists the nine tabs', async () => {
   }
 });
 
-test('topbar right side is language, theme, GitHub', async () => {
+test('topbar right side is language, then GitHub', async () => {
   const { page } = launched;
   const labels = await page
     .locator('header.topbar .topbar-actions > *')
     .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-role')));
-  expect(labels).toEqual(['language', 'theme', 'github']);
+  expect(labels).toEqual(['language', 'github']);
+});
+
+test('the app is dark even when the system prefers light', async () => {
+  const { page } = launched;
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.reload();
+  const look = await page.evaluate(() => {
+    const style = getComputedStyle(document.body);
+    return {
+      background: style.backgroundColor,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+    };
+  });
+  expect(look).toEqual({ background: 'rgb(21, 23, 27)', scheme: 'dark' });
+  expect(
+    await launched.app.evaluate(({ nativeTheme }) => nativeTheme.themeSource),
+  ).toBe('dark');
+});
+
+test('Settings offers no theme and tells which phones were tested', async () => {
+  const { page } = launched;
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.locator('input[name="settings-theme"]')).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('only on Samsung');
 });
 
 test('question mark opens the shortcut sheet, Esc closes and restores focus', async () => {
@@ -96,9 +125,45 @@ for (const width of [400, 1440]) {
   sidebarTest(width);
 }
 
+test('overview has no screen lock field', async () => {
+  await expect(launched.page.locator('main')).not.toContainText('Screen lock');
+});
+
 test('overview shows the verdict and a requires ADB hint on Model', async () => {
   const { page } = launched;
   await expect(page.locator('.verdict-card')).toContainText('Possible');
   const model = page.locator('.field', { hasText: 'Model' });
   await expect(model).toContainText('requires ADB');
+});
+
+test.describe('Overview phone card', () => {
+  async function overviewFor(vendorId: number): Promise<Launched> {
+    const device = { ...USB_MTP.state.device, vendorId };
+    const started = await launchWithSnapshot({
+      ...USB_MTP,
+      state: { ...USB_MTP.state, device },
+    });
+    await started.page.evaluate(() => {
+      localStorage.setItem('phone-doctor:lang', 'en');
+    });
+    await started.page.reload();
+    return started;
+  }
+
+  test('shows real storage from MTP and no warning on Samsung', async () => {
+    const started = await overviewFor(0x04e8);
+    const storage = started.page.locator('.field', { hasText: 'Storage' });
+    await expect(storage).toContainText('20.0 GB free of 64.0 GB');
+    await expect(storage.locator('.source-tag')).toHaveText('MTP');
+    await expect(started.page.locator('.tested-note')).toHaveCount(0);
+    await started.app.close();
+  });
+
+  test('warns that only Samsung has been tested on other makes', async () => {
+    const started = await overviewFor(0x2717);
+    await expect(started.page.locator('.tested-note')).toContainText(
+      'only on Samsung',
+    );
+    await started.app.close();
+  });
 });

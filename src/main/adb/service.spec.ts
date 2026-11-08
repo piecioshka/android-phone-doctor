@@ -32,7 +32,10 @@ function answer(cmd: string): string {
     : '';
 }
 
-function setup(state: { value: string }) {
+function setup(
+  state: { value: string },
+  resolveAdb: () => string | null = () => '/fake/adb',
+) {
   const shell = vi.fn((_serial: string, cmd: string) =>
     Promise.resolve({ output: answer(cmd), code: 0, timedOut: false }),
   );
@@ -44,7 +47,7 @@ function setup(state: { value: string }) {
   const capturesDir = join(scratch(), 'captures');
   let minute = 0;
   const service = new AdbService({
-    resolveAdb: () => '/fake/adb',
+    resolveAdb,
     makeClient: () => ({ devices, shell }),
     install: () => Promise.resolve(null),
     capturesDir,
@@ -52,6 +55,137 @@ function setup(state: { value: string }) {
   });
   return { service, shell, capturesDir };
 }
+
+function fixedDevices(devices: { serial: string; state: string }[]) {
+  const shell = vi.fn(() =>
+    Promise.resolve({ output: '', code: 0, timedOut: false }),
+  );
+  const service = new AdbService({
+    resolveAdb: () => '/fake/adb',
+    makeClient: () => ({ devices: () => Promise.resolve(devices), shell }),
+    install: () => Promise.resolve(null),
+    capturesDir: join(scratch(), 'captures'),
+  });
+  return { service, shell };
+}
+
+function serialsUsed(
+  shell: ReturnType<typeof fixedDevices>['shell'],
+): unknown[] {
+  return [...new Set(shell.mock.calls.map((call: unknown[]) => call[0]))];
+}
+
+describe('AdbService device choice', () => {
+  it('prefers a real phone over an emulator listed first', async () => {
+    const { service, shell } = fixedDevices([
+      { serial: 'emulator-5554', state: 'device' },
+      { serial: 'R58M', state: 'device' },
+    ]);
+    await service.tick();
+    expect(serialsUsed(shell)).toEqual(['R58M']);
+  });
+
+  it('prefers the phone that is on USB when its serial is known', async () => {
+    const { service, shell } = fixedDevices([
+      { serial: 'OTHER', state: 'device' },
+      { serial: 'R58M', state: 'device' },
+    ]);
+    service.setUsbSerial('R58M');
+    await service.tick();
+    expect(serialsUsed(shell)).toEqual(['R58M']);
+  });
+
+  it('still uses an emulator when it is the only device', async () => {
+    const { service, shell } = fixedDevices([
+      { serial: 'emulator-5554', state: 'device' },
+    ]);
+    await service.tick();
+    expect(serialsUsed(shell)).toEqual(['emulator-5554']);
+  });
+});
+
+describe('AdbService install', () => {
+  function installing(install: () => Promise<string | null>) {
+    return new AdbService({
+      resolveAdb: () => null,
+      makeClient: () => {
+        throw new Error('should not be built');
+      },
+      install,
+      capturesDir: join(scratch(), 'captures'),
+    });
+  }
+
+  it('clears installing when the download fails by throwing', async () => {
+    const service = installing(() => Promise.reject(new Error('hung')));
+    await expect(service.install()).resolves.toBe(false);
+    expect(service.state().installing).toBe(false);
+  });
+
+  it('runs one download for overlapping requests', async () => {
+    const install = vi.fn(() => Promise.resolve(null));
+    const service = installing(install);
+    await Promise.all([service.install(), service.install()]);
+    expect(install).toHaveBeenCalledTimes(1);
+    await service.install();
+    expect(install).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('AdbService last known values', () => {
+  it('keeps what it read after the phone vanishes, with the reading time', async () => {
+    const state = { value: 'device' };
+    const { service } = setup(state);
+    await service.tick();
+    state.value = 'none';
+    await service.tick();
+
+    const { lastKnown, props, battery, accounts } = service.state();
+    expect([props, battery, accounts]).toEqual([null, null, null]);
+    expect(lastKnown?.serial).toBe('AB12');
+    expect(lastKnown?.props?.model).toBe('SM-A546B');
+    expect(lastKnown?.battery?.level).toBe(87);
+    expect(lastKnown?.accounts).toHaveLength(3);
+    expect(lastKnown?.readAt).toBeGreaterThan(0);
+  });
+
+  it('keeps them when adb itself is gone', async () => {
+    const path: { value: string | null } = { value: '/fake/adb' };
+    const { service } = setup({ value: 'device' }, () => path.value);
+    await service.tick();
+    path.value = null;
+    await service.tick();
+
+    expect(service.state().availability).toBe('no-adb');
+    expect(service.state().lastKnown?.serial).toBe('AB12');
+  });
+
+  it('never shows the values of another phone', async () => {
+    const state = { value: 'device' };
+    const { service } = setup(state);
+    await service.tick();
+    state.value = 'none';
+    await service.tick();
+
+    service.setUsbSerial('SOMEONE-ELSE');
+    expect(service.state().lastKnown).toBeNull();
+
+    service.setUsbSerial('AB12');
+    expect(service.state().lastKnown?.serial).toBe('AB12');
+  });
+
+  it('lists every identifier it has seen for the report', async () => {
+    const state = { value: 'device' };
+    const { service } = setup(state);
+    await service.tick();
+    state.value = 'none';
+    await service.tick();
+    service.setUsbSerial('SOMEONE-ELSE');
+
+    expect(service.knownIdentifiers()).toContain('AB12');
+    expect(service.knownIdentifiers().length).toBeGreaterThan(1);
+  });
+});
 
 describe('AdbService', () => {
   it('captures once per connection and loads the phone facts', async () => {

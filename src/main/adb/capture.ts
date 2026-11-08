@@ -1,13 +1,14 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { mkdir, open, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CaptureSummary } from '../../shared/adb';
+import type { BootReasonEntry, CaptureSummary } from '../../shared/adb';
 import {
   explainLog,
   type LogFinding,
   type LogPattern,
 } from '../../shared/log-patterns';
 import type { AdbClient } from './client';
+import { parseGetprop } from './parse';
 
 export const COMMAND_TIMEOUT_MS = 30_000;
 const READABLE_STATES = ['device', 'recovery'];
@@ -211,6 +212,20 @@ function readFindings(dir: string): LogFinding[] {
   }
 }
 
+const BOOT_REASON_FILE = '01-boot-reason.txt';
+const BOOT_REASON_NAME = /boot.*reason|bootmode/i;
+
+function readBootReason(dir: string): BootReasonEntry[] {
+  try {
+    const text = readFileSync(join(dir, BOOT_REASON_FILE), 'utf8');
+    return Object.entries(parseGetprop(text))
+      .filter(([name, value]) => BOOT_REASON_NAME.test(name) && value !== '')
+      .map(([name, value]) => ({ name, value }));
+  } catch {
+    return [];
+  }
+}
+
 function summarize(baseDir: string, id: string): CaptureSummary {
   const dir = join(baseDir, id);
   const files = readdirSync(dir).filter((name) => name.endsWith('.txt'));
@@ -218,7 +233,13 @@ function summarize(baseDir: string, id: string): CaptureSummary {
     (sum, name) => sum + statSync(join(dir, name)).size,
     0,
   );
-  return { id, files: files.length, bytes, findings: readFindings(dir) };
+  return {
+    id,
+    files: files.length,
+    bytes,
+    findings: readFindings(dir),
+    bootReason: readBootReason(dir),
+  };
 }
 
 /** Newest captures first, with the findings stored when each was taken. */

@@ -18,8 +18,6 @@ import { CopyQueue, DEFAULT_ROOTS, defaultDestination } from './mtp/queue';
 import { RescueMode } from './rescue';
 import type { SettingsStore } from './settings';
 
-const UNKNOWN_DEVICE_ID = 'unknown-phone';
-
 export interface FilesBackendDeps {
   settings: SettingsStore;
   currentSnapshot: () => PortSnapshot;
@@ -45,10 +43,12 @@ function busyFinder(): () => Promise<string[]> {
   return () => Promise.resolve(fake.split(','));
 }
 
-function destinationFor(snapshot: PortSnapshot): string {
+/** Null without a phone: the folder is named after the phone on USB. */
+function destinationFor(snapshot: PortSnapshot): string | null {
   const { state } = snapshot;
-  const id = state.kind === 'usb' ? deviceId(state.device) : UNKNOWN_DEVICE_ID;
-  return defaultDestination(app.getPath('home'), id);
+  return state.kind === 'usb'
+    ? defaultDestination(app.getPath('home'), deviceId(state.device))
+    : null;
 }
 
 function broadcastJob(job: CopyJobState): void {
@@ -87,15 +87,12 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
     thumbDir: join(userData, 'thumbs'),
   });
   const chosen = (): string | null => deps.settings.get().destination;
-  const resolved = (): string =>
+  const resolved = (): string | null =>
     chosen() ?? destinationFor(deps.currentSnapshot());
   const rescue = new RescueMode({
     start: (job) => queue.start(job),
     isCopying: () => queue.isCopying(),
-    destination: () => {
-      const snapshot = deps.currentSnapshot();
-      return snapshot.state.kind === 'usb' ? resolved() : null;
-    },
+    destination: resolved,
     roots: DEFAULT_ROOTS,
   });
   const context = (): FilesContext => ({
@@ -118,6 +115,7 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
       }
       return folder;
     },
+    currentSnapshot: deps.currentSnapshot,
     defaultDestination: () => destinationFor(deps.currentSnapshot()),
     chosenDestination: chosen,
   });

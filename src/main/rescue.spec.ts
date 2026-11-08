@@ -57,6 +57,15 @@ describe('RescueMode', () => {
     });
   });
 
+  it('starts right after being enabled when fed the current snapshot', () => {
+    const { rescue, start } = setup();
+
+    rescue.setEnabled(true);
+    rescue.handleSnapshot(usb(true));
+
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
   it('never starts twice for one job', () => {
     const { rescue, start } = setup();
     rescue.setEnabled(true);

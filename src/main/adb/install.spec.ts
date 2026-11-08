@@ -3,13 +3,23 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { ensureAdb, resolveAdb, type InstallOptions } from './install';
+import {
+  downloadFile,
+  ensureAdb,
+  MAX_DOWNLOAD_BYTES,
+  resolveAdb,
+  wellKnownAdbPaths,
+  type InstallOptions,
+} from './install';
 
 const TMP_ROOT = join(process.cwd(), 'tmp', 'adb-spec');
+/** Keeps the Homebrew and Android Studio folders of this Mac out of the tests. */
+const NO_WELL_KNOWN = { PHONE_DOCTOR_ADB_WELL_KNOWN: '' };
 
 function scratch(): string {
   mkdirSync(TMP_ROOT, { recursive: true });
@@ -19,7 +29,7 @@ function scratch(): string {
 function options(overrides: Partial<InstallOptions> = {}): InstallOptions {
   const dir = scratch();
   return {
-    env: { PATH: join(dir, 'empty-path') },
+    env: { ...NO_WELL_KNOWN, PATH: join(dir, 'empty-path') },
     userDataDir: join(dir, 'user-data'),
     download: vi.fn(() => Promise.resolve()),
     extract: vi.fn(() => Promise.resolve()),
@@ -49,16 +59,52 @@ describe('resolveAdb', () => {
         env: { PHONE_DOCTOR_ADB: override, PATH: join(dir, 'bin') },
       }),
     ).toBe(override);
-    expect(resolveAdb({ ...base, env: { PATH: join(dir, 'bin') } })).toBe(
-      onPath,
-    );
-    expect(resolveAdb({ ...base, env: { PATH: join(dir, 'none') } })).toBe(own);
+    expect(
+      resolveAdb({
+        ...base,
+        env: { ...NO_WELL_KNOWN, PATH: join(dir, 'bin') },
+      }),
+    ).toBe(onPath);
+    expect(
+      resolveAdb({
+        ...base,
+        env: { ...NO_WELL_KNOWN, PATH: join(dir, 'none') },
+      }),
+    ).toBe(own);
+  });
+
+  it('finds adb in the folders a Finder-launched app has no PATH for', () => {
+    const dir = scratch();
+    const brew = fakeAdb(join(dir, 'brew'));
+    const userDataDir = join(dir, 'user-data');
+    fakeAdb(join(userDataDir, 'platform-tools'));
+    expect(
+      resolveAdb({
+        userDataDir,
+        env: { PATH: '', PHONE_DOCTOR_ADB_WELL_KNOWN: brew },
+      }),
+    ).toBe(brew);
+  });
+
+  it('looks in Homebrew and the Android SDK by default, after PATH', () => {
+    expect(wellKnownAdbPaths('/Users/me')).toEqual([
+      '/opt/homebrew/bin/adb',
+      '/usr/local/bin/adb',
+      '/Users/me/Library/Android/sdk/platform-tools/adb',
+    ]);
+    expect(wellKnownAdbPaths(undefined)).toEqual([
+      '/opt/homebrew/bin/adb',
+      '/usr/local/bin/adb',
+    ]);
   });
 
   it('returns null when adb is nowhere', () => {
     const dir = scratch();
     expect(
-      resolveAdb({ env: { PATH: '' }, userDataDir: join(dir, 'x') }),
+      resolveAdb({
+        env: { ...NO_WELL_KNOWN, PATH: '' },
+        userDataDir: join(dir, 'x'),
+      }),
     ).toBeNull();
   });
 });
@@ -74,7 +120,7 @@ describe('ensureAdb', () => {
   it('does not download when adb already exists', async () => {
     const dir = scratch();
     const onPath = fakeAdb(join(dir, 'bin'));
-    const opts = options({ env: { PATH: join(dir, 'bin') } });
+    const opts = options({ env: { ...NO_WELL_KNOWN, PATH: join(dir, 'bin') } });
     await expect(ensureAdb(true, opts)).resolves.toBe(onPath);
     expect(opts.download).not.toHaveBeenCalled();
   });
@@ -114,5 +160,70 @@ describe('ensureAdb', () => {
     });
     await expect(ensureAdb(true, opts)).resolves.toBeNull();
     expect(existsSync(join(opts.userDataDir, 'platform-tools'))).toBe(false);
+  });
+});
+
+describe('downloadFile', () => {
+  function bodyOf(chunks: number[]): ReadableStream<Uint8Array> {
+    return new ReadableStream({
+      start(controller) {
+        for (const size of chunks) {
+          controller.enqueue(new Uint8Array(size));
+        }
+        controller.close();
+      },
+    });
+  }
+
+  it('saves the whole body', async () => {
+    const target = join(scratch(), 'a.zip');
+    const fetchFn = vi.fn(() => Promise.resolve(new Response(bodyOf([3, 4]))));
+
+    await downloadFile('https://x.test/a', target, { fetchFn });
+
+    expect(statSync(target).size).toBe(7);
+  });
+
+  it('refuses a body bigger than the cap and saves nothing', async () => {
+    const target = join(scratch(), 'a.zip');
+    const fetchFn = vi.fn(() => Promise.resolve(new Response(bodyOf([6, 6]))));
+
+    await expect(
+      downloadFile('https://x.test/a', target, { fetchFn, maxBytes: 10 }),
+    ).rejects.toThrow('too large');
+    expect(existsSync(target)).toBe(false);
+  });
+
+  it('refuses early when the declared length is over the cap', async () => {
+    const target = join(scratch(), 'a.zip');
+    const fetchFn = vi.fn(() =>
+      Promise.resolve(
+        new Response('x', { headers: { 'content-length': '11' } }),
+      ),
+    );
+
+    await expect(
+      downloadFile('https://x.test/a', target, { fetchFn, maxBytes: 10 }),
+    ).rejects.toThrow('too large');
+  });
+
+  it('gives up on a download that hangs', async () => {
+    const target = join(scratch(), 'a.zip');
+    const fetchFn = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new Error('aborted')),
+          );
+        }),
+    );
+
+    await expect(
+      downloadFile('https://x.test/a', target, { fetchFn, timeoutMs: 5 }),
+    ).rejects.toThrow('aborted');
+  });
+
+  it('caps real downloads at 200 MB', () => {
+    expect(MAX_DOWNLOAD_BYTES).toBe(200 * 1024 * 1024);
   });
 });

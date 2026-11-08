@@ -16,7 +16,9 @@ test.afterEach(async () => {
   await launched.app.close();
 });
 
-async function openFiles(mode: 'normal' | 'busy' | 'drop'): Promise<void> {
+async function openFiles(
+  mode: 'normal' | 'busy' | 'drop' | 'empty',
+): Promise<void> {
   launched = await launchWithFakeHelper(mode, {
     PHONE_DOCTOR_FAKE_BUSY: 'Image Capture',
   });
@@ -28,6 +30,7 @@ test('the tree renders names as plain text', async () => {
   const { page } = launched;
   const tree = page.getByRole('list', { name: 'Phone storage' });
   await expect(tree).toContainText('Internal storage');
+  await expect(tree).toContainText('20.0 GB free of 64.0 GB');
   await expect(tree).toContainText('DCIM');
   await expect(tree).toContainText('notes.txt');
 
@@ -62,6 +65,30 @@ test('Copy shows progress and ends done', async () => {
   );
 });
 
+test('folders without files end with a clear message', async () => {
+  await openFiles('empty');
+  const { page } = launched;
+  await page.getByRole('button', { name: 'Start copying' }).click();
+  await expect(page.locator('.job-status')).toHaveText('Done');
+  await expect(page.locator('.job-empty')).toHaveText(
+    'The chosen folders hold no files, so there was nothing to copy.',
+  );
+});
+
+test('Start needs a phone on USB and no folder is made up', async () => {
+  await openFiles('normal');
+  const { page } = launched;
+  setSnapshot(launched, { ...NO_PHONE, observedAt: 9 });
+  await expect(page.locator('.topbar-status')).toContainText('No phone');
+  await expect(
+    page.getByRole('button', { name: 'Start copying' }),
+  ).toBeDisabled();
+  await expect(page.locator('.options')).toContainText(
+    'Known once the phone is connected',
+  );
+  await expect(page.locator('main')).not.toContainText('unknown-phone');
+});
+
 test('Move is disabled and explains why', async () => {
   await openFiles('normal');
   const { page } = launched;
@@ -78,14 +105,14 @@ test('a busy phone names the program and the tab stays visible', async () => {
   const { page } = launched;
   const problem = page.locator('.tree-pane .problem');
   await expect(problem).toContainText('Image Capture');
-  await expect(problem).toContainText('Close');
+  await expect(problem).toContainText('may be holding the phone');
   await expect(page.locator('h2')).toHaveText('Photos and files');
   await expect(page.getByRole('button', { name: 'Overview' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Start copying' }).click();
   await expect(page.locator('.job .problem')).toContainText('Image Capture');
   await expect(page.locator('.job-status')).toHaveText(
-    'Waiting for another program to release the phone',
+    'Waiting for the phone, another program may be holding it',
   );
   await expect(page.locator('h2')).toHaveText('Photos and files');
 });

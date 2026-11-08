@@ -16,8 +16,13 @@ function sample(overrides: Partial<ReportData> = {}): ReportData {
     },
     eventCount: 12,
     sessions: [
-      { startedAt: 1_000_000, endedAt: 1_045_000, durationMs: 45_000 },
-      { startedAt: 2_000_000, endedAt: null, durationMs: null },
+      {
+        startedAt: 1_000_000,
+        endedAt: 1_045_000,
+        durationMs: 45_000,
+        endedBy: 'usb-down',
+      },
+      { startedAt: 2_000_000, endedAt: null, durationMs: null, endedBy: null },
     ],
     phone: {
       stateKind: 'usb',
@@ -58,6 +63,7 @@ function sample(overrides: Partial<ReportData> = {}): ReportData {
       ],
     },
     identifiers: [SERIAL, EMAIL, PROP_SERIAL],
+    lastKnownAt: { props: null, battery: null, accounts: null },
     ...overrides,
   };
 }
@@ -147,5 +153,25 @@ describe('renderReportHtml', () => {
     expect(html).toContain("default-src 'none'");
     expect(html).not.toMatch(/<script/i);
     expect(html).not.toMatch(/ style="/);
+  });
+});
+
+describe('last known values', () => {
+  const AT = new Date(2026, 10, 8, 9, 5).getTime();
+
+  it('marks each section that shows an older reading', () => {
+    const html = renderReportHtml(
+      sample({ lastKnownAt: { props: AT, battery: AT, accounts: AT } }),
+      { includeIdentifiers: false, lang: 'en' },
+    );
+    expect(html.match(/Last known, read 2026-11-08 09:05/g)).toHaveLength(3);
+  });
+
+  it('says nothing about live readings', () => {
+    const html = renderReportHtml(sample(), {
+      includeIdentifiers: false,
+      lang: 'en',
+    });
+    expect(html).not.toContain('Last known');
   });
 });

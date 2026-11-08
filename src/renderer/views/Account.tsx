@@ -1,7 +1,13 @@
 import { useMemo, useState } from 'react';
-import type { AccountInfo, AdbState, AppInfo } from '../../shared/adb';
+import {
+  readingOf,
+  type AccountInfo,
+  type AdbState,
+  type AppInfo,
+} from '../../shared/adb';
 import type { PortSnapshot } from '../../shared/types';
 import { AdbGate } from '../components/AdbGate';
+import { LastKnownNote } from '../components/LastKnownNote';
 import { SortIcon, type SortDirection } from '../components/SortIcon';
 import { SourceTag } from '../components/SourceTag';
 import { useT, type Translate, type TranslationKey } from '../i18n';
@@ -140,6 +146,22 @@ function pendingKey(adb: AdbState): TranslationKey {
     : 'account.unavailable';
 }
 
+/** Accounts read earlier, shown while the phone cannot be read over ADB. */
+function EarlierAccounts({ adb }: { adb: AdbState | null }) {
+  const t = useT();
+  const accounts = adb === null ? null : readingOf(adb, 'accounts');
+  return accounts === null ? null : (
+    <>
+      <h3 className="section-title">
+        {t('account.accounts')} <SourceTag source="adb" />{' '}
+        <LastKnownNote at={accounts.lastKnownAt} />
+      </h3>
+      <AccountList accounts={accounts.value} />
+      <p className="note muted">{t('account.local')}</p>
+    </>
+  );
+}
+
 interface AccountProps {
   adb: AdbState | null;
   snapshot: PortSnapshot | null;
@@ -152,6 +174,7 @@ export function Account({ adb, snapshot }: AccountProps) {
     <section className="view">
       <h2 className="view-title">{t('tab.account')}</h2>
       <AdbGate adb={adb} snapshot={snapshot} />
+      {ready ? null : <EarlierAccounts adb={adb} />}
       {ready ? (
         <>
           <h3 className="section-title">

@@ -7,7 +7,9 @@ import {
 } from '@playwright/test';
 
 const TMP_ROOT = join(process.cwd(), 'tmp', 'e2e');
+const FAKE_HELPER = join(process.cwd(), 'e2e', 'fake-helper.mjs');
 
+/** The environment for the app, with a helper that can never reach a phone. */
 export function cleanEnv(): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
@@ -15,7 +17,7 @@ export function cleanEnv(): Record<string, string> {
       env[key] = value;
     }
   }
-  return env;
+  return { ...env, PHONE_DOCTOR_HELPER: FAKE_HELPER };
 }
 
 export const CONTROLLER_ONLY = {
@@ -113,14 +115,13 @@ export function setSnapshot(launched: Launched, snapshot: object): void {
 
 /** Launches with the fake helper in the given mode. */
 export async function launchWithFakeHelper(
-  mode: 'normal' | 'busy' | 'drop',
+  mode: 'normal' | 'busy' | 'drop' | 'empty',
   extra: Record<string, string> = {},
 ): Promise<FakeHelperLaunch> {
   mkdirSync(TMP_ROOT, { recursive: true });
   const scratch = mkdtempSync(join(TMP_ROOT, 'helper-'));
   const launched = await launchWithSnapshot(USB_MTP, {
     env: {
-      PHONE_DOCTOR_HELPER: join(process.cwd(), 'e2e', 'fake-helper.mjs'),
       FAKE_HELPER_MODE: mode,
       FAKE_HELPER_DIR: scratch,
       ...extra,

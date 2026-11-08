@@ -1,9 +1,5 @@
 import { detectLang, isLang, LANG_STORAGE_KEY, type Lang } from '../i18n';
 
-export type Theme = 'light' | 'dark';
-
-export const THEME_STORAGE_KEY = 'phone-doctor:theme';
-
 function readStored(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -25,20 +21,6 @@ export function loadLang(): Lang {
   return isLang(stored) ? stored : detectLang(navigator.language);
 }
 
-export function loadTheme(): Theme {
-  const stored = readStored(THEME_STORAGE_KEY);
-  if (stored === 'light' || stored === 'dark') {
-    return stored;
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
-}
-
 export function saveLang(lang: Lang): void {
   writeStored(LANG_STORAGE_KEY, lang);
-}
-
-export function saveTheme(theme: Theme): void {
-  writeStored(THEME_STORAGE_KEY, theme);
 }

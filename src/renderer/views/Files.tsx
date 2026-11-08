@@ -20,6 +20,10 @@ function mtpReady(snapshot: PortSnapshot | null): boolean {
   return snapshot?.state.kind === 'usb' && snapshot.state.device.mtpAvailable;
 }
 
+function phoneOnUsb(snapshot: PortSnapshot | null): boolean {
+  return snapshot?.state.kind === 'usb';
+}
+
 function isInside(path: string, parent: string): boolean {
   return path.startsWith(`${parent}/`);
 }
@@ -103,7 +107,7 @@ function Preview({ picked }: { picked: FileEntry | null }) {
 
 interface OptionsProps {
   info: FilesContext;
-  destination: string;
+  destination: string | null;
   mode: TransferMode;
   onMode: (mode: TransferMode) => void;
   onChange: () => void;
@@ -117,8 +121,8 @@ function Options(props: OptionsProps) {
     <div className="options">
       <div className="option-row">
         <span className="field-label">{t('files.destination')}</span>
-        <span className="clip option-path" title={props.destination}>
-          {props.destination}
+        <span className="clip option-path" title={props.destination ?? ''}>
+          {props.destination ?? t('files.destinationNeedsPhone')}
         </span>
         <button type="button" className="button" onClick={props.onChange}>
           {t('files.change')}
@@ -157,6 +161,8 @@ interface ActionsProps {
   roots: string[];
   active: boolean;
   ready: boolean;
+  /** Start needs a phone on USB, which also names the default folder. */
+  phone: boolean;
   onStart: () => void;
   onRefresh: () => void;
 }
@@ -168,7 +174,7 @@ function Actions(props: ActionsProps) {
       <button
         type="button"
         className="button button-primary"
-        disabled={props.roots.length === 0 || props.active}
+        disabled={props.roots.length === 0 || props.active || !props.phone}
         onClick={props.onStart}
       >
         {t('files.start')}
@@ -207,7 +213,7 @@ function useTransfer(info: FilesContext | null, onPicked: () => void) {
   };
   return {
     mode: info?.move.allowed === true ? mode : 'copy',
-    destination: info?.destination ?? '',
+    destination: info?.destination ?? null,
     changeMode,
     pickFolder,
   };
@@ -258,6 +264,7 @@ export function Files({ snapshot }: FilesProps) {
         roots={roots}
         active={active}
         ready={ready}
+        phone={phoneOnUsb(snapshot)}
         onStart={start}
         onRefresh={() => setReloadKey((key) => key + 1)}
       />

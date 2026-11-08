@@ -1,3 +1,5 @@
+export const SAMSUNG_VENDOR_ID = 0x04e8;
+
 /** USB vendor ids of common Android phone makers (and their chipsets). */
 export const ANDROID_VENDORS: ReadonlyMap<number, string> = new Map([
   [0x04e8, 'Samsung'],

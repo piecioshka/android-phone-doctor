@@ -53,6 +53,16 @@ export type AdbAvailability =
 
 export type CaptureStatus = 'idle' | 'running' | 'done' | 'partial';
 
+/** What adb last reported for one phone. Kept in memory only. */
+export interface LastKnownAdb {
+  serial: string;
+  props: PhoneProps | null;
+  battery: BatteryInfo | null;
+  accounts: AccountInfo[] | null;
+  /** Epoch milliseconds of the most recent reading. */
+  readAt: number;
+}
+
 export interface AdbState {
   availability: AdbAvailability;
   /** The raw state adb reported, shown as it is. */
@@ -64,6 +74,8 @@ export interface AdbState {
   accounts: AccountInfo[] | null;
   apps: AppInfo[] | null;
   captureStatus: CaptureStatus;
+  /** Values read earlier from the phone now in question, if any. */
+  lastKnown: LastKnownAdb | null;
 }
 
 export const EMPTY_ADB_STATE: AdbState = {
@@ -76,7 +88,38 @@ export const EMPTY_ADB_STATE: AdbState = {
   accounts: null,
   apps: null,
   captureStatus: 'idle',
+  lastKnown: null,
 };
+
+type Readings = Pick<AdbState, 'props' | 'battery' | 'accounts'>;
+
+export interface Reading<T> {
+  value: T;
+  /** Null for a live value, otherwise when the older value was read. */
+  lastKnownAt: number | null;
+}
+
+/** The live value when there is one, else the last known one with its time. */
+export function readingOf<K extends keyof Readings>(
+  state: AdbState,
+  key: K,
+): Reading<NonNullable<Readings[K]>> | null {
+  const current: Readings = state;
+  const live = current[key];
+  if (live !== null) {
+    return { value: live, lastKnownAt: null };
+  }
+  const earlier: Readings | null = state.lastKnown;
+  const older = earlier === null ? null : earlier[key];
+  return older === null
+    ? null
+    : { value: older, lastKnownAt: state.lastKnown?.readAt ?? null };
+}
+
+export interface BootReasonEntry {
+  name: string;
+  value: string;
+}
 
 export interface CaptureSummary {
   /** Folder name, `YYYY-MM-DD-HHmmss`. */
@@ -84,4 +127,6 @@ export interface CaptureSummary {
   files: number;
   bytes: number;
   findings: LogFinding[];
+  /** Boot reason properties exactly as the phone reported them. */
+  bootReason: BootReasonEntry[];
 }

@@ -4,10 +4,13 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { TimelineEvent } from '../shared/sessions';
+import type { PortSnapshot } from '../shared/types';
 import {
   exportReportFlow,
   importSystemLog,
   isHttpsUrl,
+  setRescueFromRequest,
+  showCaptureFromRequest,
   startCopyFromRequest,
   type FilesIpcDeps,
   type IpcDeps,
@@ -61,9 +64,37 @@ describe('isHttpsUrl', () => {
   });
 });
 
+const PHONE: PortSnapshot = {
+  state: {
+    kind: 'usb',
+    port: 'Port-USB-C@1',
+    device: {
+      vendorId: 1,
+      productId: 2,
+      name: 'Phone',
+      modeKey: 'mode.android',
+      interfaces: [],
+      adbEnabled: false,
+      mtpAvailable: true,
+    },
+  },
+  ports: [],
+  observedAt: 1,
+};
+const NO_PHONE: PortSnapshot = {
+  state: { kind: 'none' },
+  ports: [],
+  observedAt: 1,
+};
+
 describe('startCopyFromRequest', () => {
-  function filesDeps(chosen: string | null = null) {
+  function filesDeps(
+    chosen: string | null = null,
+    snapshot: PortSnapshot = PHONE,
+  ) {
     const start = vi.fn();
+    const handleSnapshot = vi.fn();
+    const setEnabled = vi.fn();
     const files: FilesIpcDeps = {
       browser: {
         listStorages: vi.fn(),
@@ -71,14 +102,45 @@ describe('startCopyFromRequest', () => {
         thumb: vi.fn(),
       },
       queue: { start, cancel: vi.fn(), state: vi.fn() },
-      rescue: { setEnabled: vi.fn(), isEnabled: vi.fn() },
+      rescue: { setEnabled, isEnabled: () => true, handleSnapshot },
       context: vi.fn(),
       chooseDestination: vi.fn(),
-      defaultDestination: () => '/home/Pictures/Phone Doctor/x',
+      currentSnapshot: () => snapshot,
+      defaultDestination: () =>
+        snapshot.state.kind === 'usb' ? '/home/Pictures/Phone Doctor/x' : null,
       chosenDestination: () => chosen,
     };
-    return { files, start };
+    return { files, start, handleSnapshot, setEnabled };
   }
+
+  it('refuses to start without a phone on USB, even with a picked folder', () => {
+    for (const chosen of [null, '/Volumes/Disk/photos']) {
+      const { files, start } = filesDeps(chosen, NO_PHONE);
+
+      const ok = startCopyFromRequest(files, { roots: ['DCIM'], mode: 'copy' });
+
+      expect(ok).toBe(false);
+      expect(start).not.toHaveBeenCalled();
+    }
+  });
+
+  it('checks the phone already on USB as soon as rescue is enabled', () => {
+    const { files, handleSnapshot, setEnabled } = filesDeps();
+
+    expect(setRescueFromRequest(files, true)).toBe(true);
+
+    expect(setEnabled).toHaveBeenCalledWith(true);
+    expect(handleSnapshot).toHaveBeenCalledWith(PHONE);
+  });
+
+  it('does not look for a phone when rescue is switched off', () => {
+    const { files, handleSnapshot, setEnabled } = filesDeps();
+
+    setRescueFromRequest(files, false);
+
+    expect(setEnabled).toHaveBeenCalledWith(false);
+    expect(handleSnapshot).not.toHaveBeenCalled();
+  });
 
   it('copies into the default destination when none was picked', () => {
     const { files, start } = filesDeps();
@@ -124,6 +186,38 @@ describe('startCopyFromRequest', () => {
   });
 });
 
+describe('showCaptureFromRequest', () => {
+  const summary = {
+    id: '2026-11-08-101500',
+    files: 1,
+    bytes: 1,
+    findings: [],
+    bootReason: [],
+  };
+
+  it('reveals a capture the app knows by id', () => {
+    const reveal = vi.fn();
+
+    const ok = showCaptureFromRequest(
+      { captures: () => [summary], reveal },
+      summary.id,
+    );
+
+    expect(ok).toBe(true);
+    expect(reveal).toHaveBeenCalledWith(summary.id);
+  });
+
+  it('refuses anything else, paths included', () => {
+    const reveal = vi.fn();
+    const known = { captures: () => [summary], reveal };
+
+    for (const id of ['/etc', '../..', '2026-11-08-101501', 42, null]) {
+      expect(showCaptureFromRequest(known, id)).toBe(false);
+    }
+    expect(reveal).not.toHaveBeenCalled();
+  });
+});
+
 describe('exportReportFlow', () => {
   const request = { includeIdentifiers: false, lang: 'en' };
 
@@ -150,6 +244,7 @@ describe('exportReportFlow', () => {
         accounts: null,
         capture: null,
         identifiers: [],
+        lastKnownAt: { props: null, battery: null, accounts: null },
       }),
       pickPath,
       exportPdf,

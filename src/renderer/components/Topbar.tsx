@@ -1,7 +1,5 @@
-import { Moon, Sun } from 'lucide-react';
 import { useT, type Lang } from '../i18n';
 import { GithubMark } from './GithubMark';
-import type { Theme } from '../lib/prefs';
 
 const FLAGS: Record<Lang, string> = { pl: '🇵🇱', en: '🇬🇧' };
 const ICON_SIZE = 16;
@@ -10,15 +8,12 @@ interface TopbarProps {
   status: string;
   connected: boolean;
   lang: Lang;
-  theme: Theme;
   onToggleLang: () => void;
-  onToggleTheme: () => void;
   onOpenGithub: () => void;
 }
 
 export function Topbar(props: TopbarProps) {
   const t = useT();
-  const ThemeIcon = props.theme === 'dark' ? Moon : Sun;
   return (
     <header className="topbar">
       <h1 className="logo">Phone Doctor</h1>
@@ -36,16 +31,6 @@ export function Topbar(props: TopbarProps) {
           onClick={props.onToggleLang}
         >
           {FLAGS[props.lang]}
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          data-role="theme"
-          aria-label={t('topbar.theme')}
-          title={t('topbar.theme')}
-          onClick={props.onToggleTheme}
-        >
-          <ThemeIcon size={ICON_SIZE} aria-hidden="true" />
         </button>
         <button
           type="button"

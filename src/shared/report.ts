@@ -44,6 +44,12 @@ export interface ReportData {
   capture: ReportCapture | null;
   /** Every identifier value (serials, account names); hidden by default. */
   identifiers: string[];
+  /** When each older value was read; null while the value is live. */
+  lastKnownAt: {
+    props: number | null;
+    battery: number | null;
+    accounts: number | null;
+  };
 }
 
 export interface ReportOptions {

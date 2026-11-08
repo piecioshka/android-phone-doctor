@@ -1,6 +1,9 @@
 /** Folders copied unless the user picks others. */
 export const DEFAULT_ROOTS: readonly string[] = ['DCIM', 'Pictures'];
 
+/** `detail` of a job waiting because the phone stopped answering over USB. */
+export const PHONE_NOT_RESPONDING = 'phone-not-responding';
+
 export type JobStatus =
   | 'waiting-for-phone'
   | 'needs-unlock'
@@ -19,7 +22,7 @@ export interface CopyJobState {
   failed: string[];
   current: string | null;
   destination: string;
-  /** Process names for `busy`, or a short reason for other endings. */
+  /** Process names for `busy`, `PHONE_NOT_RESPONDING`, or a short reason. */
   detail: string | null;
 }
 
@@ -59,7 +62,8 @@ export interface MoveState {
 }
 
 export interface FilesContext {
-  destination: string;
+  /** Null until a phone is on USB, unless the user picked a folder. */
+  destination: string | null;
   move: MoveState;
   /** Mode the Files view starts in; always copy while Move is off. */
   defaultAction: TransferMode;

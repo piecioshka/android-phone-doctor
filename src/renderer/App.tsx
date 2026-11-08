@@ -6,13 +6,7 @@ import { ShortcutSheet } from './components/ShortcutSheet';
 import { Sidebar, type TabId } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
 import { LangContext, translate, type Lang, type TranslationKey } from './i18n';
-import {
-  loadLang,
-  loadTheme,
-  saveLang,
-  saveTheme,
-  type Theme,
-} from './lib/prefs';
+import { loadLang, saveLang } from './lib/prefs';
 import { useAdb } from './lib/useAdb';
 import { useBackend, type Backend } from './lib/useBackend';
 import { Account } from './views/Account';
@@ -57,11 +51,10 @@ function useGlobalKeys(openSheet: () => void): void {
   }, [openSheet]);
 }
 
-function useAppearance(lang: Lang, theme: Theme): void {
+function useDocumentLanguage(lang: Lang): void {
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
     document.documentElement.lang = lang;
-  }, [theme, lang]);
+  }, [lang]);
 }
 
 interface MainViewProps {
@@ -69,13 +62,11 @@ interface MainViewProps {
   backend: Backend;
   adb: AdbState | null;
   lang: Lang;
-  theme: Theme;
   onLang: (lang: Lang) => void;
-  onTheme: (theme: Theme) => void;
 }
 
 function MainView(props: MainViewProps) {
-  const { backend, adb, lang, theme } = props;
+  const { backend, adb, lang } = props;
   const { snapshot } = backend;
   const views: Record<TabId, () => ReactNode> = {
     overview: () => (
@@ -101,9 +92,7 @@ function MainView(props: MainViewProps) {
         adb={adb}
         snapshot={snapshot}
         lang={lang}
-        theme={theme}
         onLang={props.onLang}
-        onTheme={props.onTheme}
         onHistoryCleared={backend.refresh}
       />
     ),
@@ -113,24 +102,17 @@ function MainView(props: MainViewProps) {
 
 export function App() {
   const [lang, setLang] = useState<Lang>(loadLang);
-  const [theme, setTheme] = useState<Theme>(loadTheme);
   const [tab, setTab] = useState<TabId>('overview');
   const [sheetOpen, setSheetOpen] = useState(false);
   const backend = useBackend();
   const adb = useAdb();
   useGlobalKeys(() => setSheetOpen(true));
-  useAppearance(lang, theme);
+  useDocumentLanguage(lang);
   const chooseLang = (next: Lang): void => {
     saveLang(next);
     setLang(next);
   };
-  const chooseTheme = (next: Theme): void => {
-    saveTheme(next);
-    setTheme(next);
-  };
   const toggleLang = (): void => chooseLang(lang === 'pl' ? 'en' : 'pl');
-  const toggleTheme = (): void =>
-    chooseTheme(theme === 'dark' ? 'light' : 'dark');
   return (
     <LangContext.Provider value={lang}>
       <div className="app">
@@ -138,9 +120,7 @@ export function App() {
           status={translate(lang, statusKey(backend.snapshot))}
           connected={backend.snapshot?.state.kind === 'usb'}
           lang={lang}
-          theme={theme}
           onToggleLang={toggleLang}
-          onToggleTheme={toggleTheme}
           onOpenGithub={() => void window.phoneDoctor.openExternal(REPO_URL)}
         />
         <div className="body">
@@ -151,9 +131,7 @@ export function App() {
               backend={backend}
               adb={adb}
               lang={lang}
-              theme={theme}
               onLang={chooseLang}
-              onTheme={chooseTheme}
             />
           </main>
         </div>

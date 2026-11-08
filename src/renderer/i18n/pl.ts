@@ -10,7 +10,6 @@ export const pl = {
   'tab.settings': 'Ustawienia',
   'sidebar.label': 'Zakładki',
   'topbar.language': 'Zmień język',
-  'topbar.theme': 'Przełącz motyw',
   'topbar.github': 'Repozytorium na GitHubie',
   'status.none': 'Brak telefonu',
   'status.controller': 'Port widzi urządzenie, bez USB',
@@ -44,7 +43,6 @@ export const pl = {
   'field.android': 'Android',
   'field.storage': 'Pamięć',
   'field.googleAccounts': 'Konta Google',
-  'field.screenLock': 'Blokada ekranu',
   'value.none': 'brak',
   'value.adbInterface': 'ADB widoczny w interfejsach USB',
   'value.noAdbInterface': 'brak interfejsu ADB',
@@ -87,6 +85,9 @@ export const pl = {
   'verdict.silent-device.title': 'Port widzi urządzenie bez identyfikacji',
   'verdict.silent-device.detail':
     'To może być ładowarka, hub albo telefon, który się nie przedstawia.',
+  'verdict.usb-connected-unknown.title': 'USB jest aktywne',
+  'verdict.usb-connected-unknown.detail':
+    'Telefon był już podłączony, gdy aplikacja startowała, więc nie wiadomo jeszcze, od kiedy USB działa.',
   'verdict.no-phone.title': 'Nie widać żadnego telefonu',
   'verdict.no-phone.detail': 'Podłącz telefon kablem USB-C.',
   'verdict.usb-connected.title': 'USB aktywne od {stableSeconds} s',
@@ -113,6 +114,8 @@ export const pl = {
   'event.usb-up': 'USB aktywne',
   'event.usb-down': 'USB zniknęło',
   'event.mode-change': 'Zmiana trybu',
+  'event.observation-start': 'Start aplikacji, telefon był już podłączony',
+  'event.observation-end': 'Aplikacja przestała obserwować',
   'source.ioreg': 'ioreg',
   'source.log': 'log',
   'source.usb': 'USB',
@@ -139,6 +142,10 @@ export const pl = {
   'files.cancel': 'Anuluj',
   'files.noRoots': 'Wybierz co najmniej jeden folder do skopiowania.',
   'files.selected': 'Wybrane foldery: {count}',
+  'files.destinationNeedsPhone': 'Znany po podłączeniu telefonu',
+  'storage.space': 'wolne {free} z {total}',
+  'tested.samsungOnly':
+    'Dotąd testowane tylko na telefonach Samsung. Inne telefony mogą działać, ale nie zostało to sprawdzone.',
   'move.disabled':
     'Przenoszenie jest wyłączone w tej wersji, więc aplikacja niczego nie usuwa z telefonu.',
   'move.needsStableUsb':
@@ -146,7 +153,7 @@ export const pl = {
   'job.title': 'Postęp kopiowania',
   'job.status.waiting-for-phone': 'Czekam, aż telefon wróci',
   'job.status.needs-unlock': 'Czekam na odblokowanie telefonu',
-  'job.status.busy': 'Czekam, aż inny program zwolni telefon',
+  'job.status.busy': 'Czekam na telefon, może go trzymać inny program',
   'job.status.running': 'Kopiowanie',
   'job.status.finished': 'Gotowe',
   'job.status.finished-with-errors':
@@ -158,10 +165,16 @@ export const pl = {
   'job.failed': 'Nieskopiowane: {count}',
   'job.current': 'Ostatni plik',
   'job.destination': 'Zapisano w',
+  'job.nothingToCopy':
+    'Wybrane foldery nie zawierają plików, więc nie było czego kopiować.',
   'error.busy':
-    'Z telefonu korzystają te programy: {names}. Zamknij je, a kopiowanie ruszy samo.',
+    'Te programy działają i mogą trzymać telefon: {names}. Zamknij je, a kopiowanie ruszy samo.',
+  'error.busySystemService':
+    'Działa też ptpcamerad i może trzymać telefon. To usługa systemowa macOS, nie da się jej po prostu zamknąć: zakończ Pobieranie obrazów i Zdjęcia, a potem podłącz kabel ponownie.',
   'error.busyUnknown':
-    'Z telefonu korzysta inny program. Zamknij aplikacje do zdjęć i przesyłania plików i spróbuj ponownie.',
+    'Nie udało się otworzyć telefonu. Może go używać inny program, więc zamknij aplikacje do zdjęć i przesyłania plików i spróbuj ponownie.',
+  'error.notResponding':
+    'Telefon przestał odpowiadać, choć USB nadal jest połączone. Kopiowanie ruszy samo, gdy telefon zniknie i wróci, na przykład po restarcie.',
   'error.needsUnlock':
     'Odblokuj telefon i wybierz „Przesyłanie plików” w powiadomieniu USB.',
   'error.noDevice':
@@ -202,6 +215,7 @@ export const pl = {
   'adb.steps.3': 'Wejdź w Opcje programisty i włącz Debugowanie USB.',
   'adb.steps.4':
     'Podłącz kabel i zaakceptuj okno "Zezwolić na debugowanie USB?" na telefonie.',
+  'adb.lastKnown': 'Ostatnio znane, odczyt {date}',
   'adb.capture.running': 'Zapisuję diagnostykę z telefonu',
   'adb.capture.done': 'Diagnostyka zapisana',
   'adb.capture.partial':
@@ -240,6 +254,9 @@ export const pl = {
   'logs.findingNote':
     'To wzorce znalezione w logach. Mogą tłumaczyć restarty, ale ich nie dowodzą.',
   'logs.matchedLine': 'Dopasowana linia',
+  'logs.bootReason': 'Powód ostatniego startu, według telefonu',
+  'logs.noBootReason': 'Telefon nie podał powodu.',
+  'logs.showInFinder': 'Pokaż w Finderze',
   'col.capture': 'Diagnostyka',
   'col.files': 'Pliki',
   'col.size': 'Rozmiar',
@@ -328,9 +345,6 @@ export const pl = {
   'settings.historyCleared': 'Historia usunięta.',
   'settings.capturesCleared': 'Zapisy z telefonu usunięte.',
   'settings.language': 'Język',
-  'settings.theme': 'Motyw',
-  'settings.themeLight': 'Jasny',
-  'settings.themeDark': 'Ciemny',
   'settings.langPl': 'Polski',
   'settings.langEn': 'English',
 } as const;

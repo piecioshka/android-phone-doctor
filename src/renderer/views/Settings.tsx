@@ -11,7 +11,6 @@ import {
   type Lang,
   type TranslationKey,
 } from '../i18n';
-import type { Theme } from '../lib/prefs';
 
 const ALWAYS_ALLOW = 'always allow';
 
@@ -19,9 +18,7 @@ interface SettingsProps {
   adb: AdbState | null;
   snapshot: PortSnapshot | null;
   lang: Lang;
-  theme: Theme;
   onLang: (lang: Lang) => void;
-  onTheme: (theme: Theme) => void;
   /** Called after the stored history was deleted. */
   onHistoryCleared: () => void;
 }
@@ -44,8 +41,8 @@ function Destination(props: { info: FilesContext; onChanged: () => void }) {
     <section className="card settings-destination">
       <h3 className="card-title">{t('settings.destination')}</h3>
       <div className="option-row">
-        <span className="clip option-path" title={props.info.destination}>
-          {props.info.destination}
+        <span className="clip option-path" title={props.info.destination ?? ''}>
+          {props.info.destination ?? t('files.destinationNeedsPhone')}
         </span>
         <button type="button" className="button" onClick={change}>
           {t('files.change')}
@@ -236,22 +233,6 @@ function Appearance(props: SettingsProps) {
           </label>
         ))}
       </div>
-      <h3 className="card-title">{t('settings.theme')}</h3>
-      <div className="actions">
-        {(['light', 'dark'] as const).map((theme) => (
-          <label key={theme} className="radio">
-            <input
-              type="radio"
-              name="settings-theme"
-              checked={props.theme === theme}
-              onChange={() => props.onTheme(theme)}
-            />
-            {t(
-              theme === 'light' ? 'settings.themeLight' : 'settings.themeDark',
-            )}
-          </label>
-        ))}
-      </div>
     </section>
   );
 }
@@ -272,6 +253,7 @@ export function Settings(props: SettingsProps) {
       <AccessoryCard snapshot={props.snapshot} />
       <DataCard onHistoryCleared={props.onHistoryCleared} />
       <Appearance {...props} />
+      <p className="note muted">{t('tested.samsungOnly')}</p>
     </section>
   );
 }

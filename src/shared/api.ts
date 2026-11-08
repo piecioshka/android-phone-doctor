@@ -36,6 +36,7 @@ export const CHANNELS = {
   adbChanged: 'phone-doctor:adb-changed',
   adbInstall: 'phone-doctor:adb-install',
   captures: 'phone-doctor:captures',
+  showCapture: 'phone-doctor:show-capture',
   setDefaultAction: 'phone-doctor:set-default-action',
   clearHistory: 'phone-doctor:clear-history',
   clearCaptures: 'phone-doctor:clear-captures',
@@ -57,7 +58,7 @@ export interface PhoneDoctorApi {
   /** Default destination, Move availability and default copy roots. */
   getFilesContext(): Promise<FilesContext>;
   getStorage(): Promise<BrowseResult<StorageInfo[]>>;
-  /** One folder level; parent 0 is the top of the storage. */
+  /** One folder level; parent 0xffffffff is the top of the storage. */
   listChildren(
     storage: number,
     parent: number,
@@ -78,6 +79,8 @@ export interface PhoneDoctorApi {
   installAdb(): Promise<boolean>;
   /** Saved ADB captures, newest first, with the crash patterns found. */
   listCaptures(): Promise<CaptureSummary[]>;
+  /** Reveals a saved capture in Finder; false for an id the app does not know. */
+  showCapture(id: string): Promise<boolean>;
   /** Stores the action the Files view starts in; Move is refused while off. */
   setDefaultAction(action: TransferMode): Promise<void>;
   /** Deletes the stored timeline. */

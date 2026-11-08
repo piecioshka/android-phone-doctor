@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DEFAULT_ROOTS,
+  PHONE_NOT_RESPONDING,
   type CopyJobState,
   type JobStatus,
 } from '../../shared/files';
@@ -24,7 +25,7 @@ export interface CopyQueueOptions {
   retryMs?: number;
 }
 
-/** Consecutive passes without a copied file after which the job gives up. */
+/** Consecutive passes without a copied file after which the job stops trying. */
 export const MAX_NO_PROGRESS_PASSES = 3;
 export { DEFAULT_ROOTS };
 const DEFAULT_RETRY_MS = 2000;
@@ -69,6 +70,8 @@ export class CopyQueue extends EventEmitter {
   private timer: NodeJS.Timeout | null = null;
   private phoneVisible = false;
   private noProgressPasses = 0;
+  /** The phone stopped answering; only its disappearance allows a new pass. */
+  private stalled = false;
   private passCopied = 0;
   private pass = 0;
   private idle = true;
@@ -109,6 +112,7 @@ export class CopyQueue extends EventEmitter {
     this.current = null;
     this.detail = null;
     this.noProgressPasses = 0;
+    this.stalled = false;
     this.copiedPaths.clear();
     this.skippedPaths.clear();
     this.failedPaths.clear();
@@ -128,13 +132,27 @@ export class CopyQueue extends EventEmitter {
 
   /** Feed every port snapshot here: the phone coming back resumes the job. */
   handleSnapshot(snapshot: Pick<PortSnapshot, 'state'>): void {
-    const visible = isMtpReady(snapshot.state);
-    if (!visible) {
-      this.noProgressPasses = 0;
-    }
-    this.phoneVisible = visible;
-    if (visible && this.isCopying() && this.status === 'waiting-for-phone') {
+    this.phoneVisible = isMtpReady(snapshot.state);
+    if (!this.phoneVisible) {
+      this.forgetStall();
+    } else if (this.isWaitingToResume()) {
       this.launch();
+    }
+  }
+
+  private isWaitingToResume(): boolean {
+    return (
+      this.isCopying() && this.status === 'waiting-for-phone' && !this.stalled
+    );
+  }
+
+  /** A phone that went away has restarted or been unplugged: try it afresh. */
+  private forgetStall(): void {
+    this.noProgressPasses = 0;
+    if (this.stalled) {
+      this.stalled = false;
+      this.detail = null;
+      this.emit('change', this.state());
     }
   }
 
@@ -230,7 +248,7 @@ export class CopyQueue extends EventEmitter {
 
   private async afterExit(code: number | null): Promise<void> {
     const pass = this.pass;
-    if (code === 7) {
+    if (code === 7 && this.phoneVisible) {
       const holders = await this.findBusy();
       if (pass !== this.pass) {
         return;
@@ -246,17 +264,27 @@ export class CopyQueue extends EventEmitter {
     } else if (code === 3) {
       this.retryLater('needs-unlock');
     } else if (code === 7) {
-      this.retryLater('busy');
+      this.afterBusy();
     } else if (code === 2) {
       this.afterNoDevice();
     } else if (code === 4 || code === 5 || code === null) {
-      this.afterIncompletePass();
+      this.afterIncompletePass(code);
     } else if (code === 6) {
       this.detail = this.lastReason;
       this.finish('destination-error');
     } else {
       this.detail = `helper exited with code ${String(code)}`;
       this.finish('finished-with-errors');
+    }
+  }
+
+  /** Exit 7 says nothing about who holds the phone if it is not even offering MTP. */
+  private afterBusy(): void {
+    if (this.phoneVisible) {
+      this.retryLater('busy');
+    } else {
+      this.detail = null;
+      this.setStatus('waiting-for-phone');
     }
   }
 
@@ -270,7 +298,7 @@ export class CopyQueue extends EventEmitter {
   }
 
   /** Exit 4, 5 and death by signal (a crash while the phone dropped): the pass ended early, with the phone gone or some files failed. */
-  private afterIncompletePass(): void {
+  private afterIncompletePass(code: number | null): void {
     if (!this.phoneVisible) {
       this.setStatus('waiting-for-phone');
       return;
@@ -278,11 +306,28 @@ export class CopyQueue extends EventEmitter {
     if (this.passCopied === 0) {
       this.noProgressPasses += 1;
     }
-    if (this.noProgressPasses >= MAX_NO_PROGRESS_PASSES) {
+    if (this.noProgressPasses < MAX_NO_PROGRESS_PASSES) {
+      this.retryLater('running');
+    } else if (code === 5 || this.everyFileTried()) {
       this.finish('finished-with-errors');
-      return;
+    } else {
+      this.stalled = true;
+      this.detail = PHONE_NOT_RESPONDING;
+      this.setStatus('waiting-for-phone');
     }
-    this.retryLater('running');
+  }
+
+  /** True when the failures are about the files, with nothing left to try. */
+  private everyFileTried(): boolean {
+    const failed = [...this.failedPaths].filter(
+      (path) => !this.job.roots.includes(path),
+    );
+    const tried = new Set([
+      ...this.copiedPaths,
+      ...this.skippedPaths,
+      ...failed,
+    ]);
+    return failed.length > 0 && this.total > 0 && tried.size >= this.total;
   }
 
   private retryLater(status: JobStatus): void {

@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react';
-import type { AdbState, BatteryInfo, BatterySample } from '../../shared/adb';
+import {
+  readingOf,
+  type AdbState,
+  type BatteryInfo,
+  type BatterySample,
+} from '../../shared/adb';
 import type { PortSnapshot } from '../../shared/types';
 import { AdbGate } from '../components/AdbGate';
+import { LastKnownNote } from '../components/LastKnownNote';
 import { SourceTag } from '../components/SourceTag';
 import { isTranslationKey, useT, type Translate } from '../i18n';
 import {
@@ -39,13 +45,20 @@ function orUnknown(value: string | null, t: Translate): string {
   return value ?? t('value.unknown');
 }
 
-function BatteryCard({ battery }: { battery: BatteryInfo }) {
+function BatteryCard({
+  battery,
+  lastKnownAt,
+}: {
+  battery: BatteryInfo;
+  lastKnownAt: number | null;
+}) {
   const t = useT();
   const { level, voltageMv, temperatureC, cycleCount } = battery;
   return (
     <section className="card battery-card">
       <h3 className="card-title">
-        {t('tab.battery')} <SourceTag source="adb" />
+        {t('tab.battery')} <SourceTag source="adb" />{' '}
+        <LastKnownNote at={lastKnownAt} />
       </h3>
       <Field label={t('battery.level')}>
         {orUnknown(level === null ? null : `${level}%`, t)}
@@ -144,19 +157,23 @@ interface BatteryProps {
 export function Battery({ adb, snapshot }: BatteryProps) {
   const t = useT();
   const ready = adb?.availability === 'ready';
+  const reading = adb === null ? null : readingOf(adb, 'battery');
   return (
     <section className="view">
       <h2 className="view-title">{t('tab.battery')}</h2>
       <AdbGate adb={adb} snapshot={snapshot} />
-      {ready && adb.battery === null ? (
+      {ready && reading === null ? (
         <p className="muted">{t('battery.waiting')}</p>
       ) : null}
-      {ready && adb.battery !== null ? (
+      {reading === null ? null : (
         <div className="battery-layout">
-          <BatteryCard battery={adb.battery} />
-          <ChartCard samples={adb.samples} />
+          <BatteryCard
+            battery={reading.value}
+            lastKnownAt={reading.lastKnownAt}
+          />
+          <ChartCard samples={adb?.samples ?? []} />
         </div>
-      ) : null}
+      )}
     </section>
   );
 }

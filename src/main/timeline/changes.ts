@@ -58,6 +58,28 @@ const RULES: readonly Rule[] = [
   },
 ];
 
+/**
+ * The first snapshot of a run: what is there was not plugged in just now, so
+ * no plug-in or usb-up is claimed and no USB session starts.
+ */
+export function baselineEvents(
+  first: PortSnapshot,
+  at: number,
+): TimelineEvent[] {
+  if (!isPlugged(first)) {
+    return [];
+  }
+  return [
+    {
+      at,
+      kind: 'observation-start',
+      port: portOf(first),
+      detail: modeOf(first),
+      source: 'monitor',
+    },
+  ];
+}
+
 /** Turns the difference between two snapshots into timeline events. */
 export function eventsForChange(
   previous: PortSnapshot | null,

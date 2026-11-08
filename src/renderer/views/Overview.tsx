@@ -1,9 +1,16 @@
 import type { ReactNode } from 'react';
-import type { AdbState, PhoneProps } from '../../shared/adb';
-import { ANDROID_VENDORS } from '../../shared/vendors';
+import {
+  readingOf,
+  type AccountInfo,
+  type AdbState,
+  type PhoneProps,
+} from '../../shared/adb';
+import type { StorageInfo } from '../../shared/files';
+import { ANDROID_VENDORS, SAMSUNG_VENDOR_ID } from '../../shared/vendors';
 import type { TimelineEvent } from '../../shared/sessions';
 import type { PhoneState, PortSnapshot } from '../../shared/types';
 import type { Verdict } from '../../shared/verdict';
+import { LastKnownNote } from '../components/LastKnownNote';
 import { RequiresHint } from '../components/RequiresHint';
 import { SourceTag, type Source } from '../components/SourceTag';
 import {
@@ -13,6 +20,7 @@ import {
   type TranslationKey,
 } from '../i18n';
 import { buildHourBar } from '../lib/hourbar';
+import { spaceText, useStorages } from '../lib/storage';
 
 interface OverviewProps {
   snapshot: PortSnapshot | null;
@@ -149,16 +157,30 @@ function ConnectionCard({ snapshot }: { snapshot: PortSnapshot }) {
   );
 }
 
-function AdbValue(props: { value: string | null }) {
+function AdbValue(props: { value: string | null; lastKnownAt: number | null }) {
   return props.value === null ? (
     <RequiresHint need="adb" />
   ) : (
-    <>{props.value}</>
+    <>
+      {props.value} <LastKnownNote at={props.lastKnownAt} />
+    </>
   );
 }
 
-function modelText(props: PhoneProps | null): string | null {
-  if (props === null || props.model === null) {
+function StorageValue(props: { space: string | null; mtpReady: boolean }) {
+  const t = useT();
+  if (props.space !== null) {
+    return <>{props.space}</>;
+  }
+  return props.mtpReady ? (
+    <>{t('value.unknown')}</>
+  ) : (
+    <RequiresHint need="mtp" />
+  );
+}
+
+function modelText(props: PhoneProps | undefined): string | null {
+  if (props === undefined || props.model === null) {
     return null;
   }
   return props.manufacturer === null
@@ -169,14 +191,20 @@ function modelText(props: PhoneProps | null): string | null {
 function PhoneCard({
   state,
   adb,
+  storages,
 }: {
   state: PhoneState;
   adb: AdbState | null;
+  storages: StorageInfo[] | null;
 }) {
   const t = useT();
   const vendorId = vendorOf(state);
-  const props = adb?.props ?? null;
+  const reading = adb === null ? null : readingOf(adb, 'props');
+  const props = reading?.value;
+  const lastKnownAt = reading?.lastKnownAt ?? null;
   const vendor = vendorId === null ? undefined : ANDROID_VENDORS.get(vendorId);
+  const space = spaceText(storages, t);
+  const mtpReady = state.kind === 'usb' && state.device.mtpAvailable;
   return (
     <section className="card">
       <h3 className="card-title">{t('card.phone')}</h3>
@@ -184,14 +212,20 @@ function PhoneCard({
         {vendor ?? t('value.unknown')}
       </Field>
       <Field label={t('field.model')} source={sourceIf(modelText(props))}>
-        <AdbValue value={modelText(props)} />
+        <AdbValue value={modelText(props)} lastKnownAt={lastKnownAt} />
       </Field>
       <Field label={t('field.android')} source={sourceIf(props?.android)}>
-        <AdbValue value={props?.android ?? null} />
+        <AdbValue value={props?.android ?? null} lastKnownAt={lastKnownAt} />
       </Field>
-      <Field label={t('field.storage')}>
-        <RequiresHint need="mtp" />
+      <Field
+        label={t('field.storage')}
+        source={space === null ? undefined : 'mtp'}
+      >
+        <StorageValue space={space} mtpReady={mtpReady} />
       </Field>
+      {vendorId !== null && vendorId !== SAMSUNG_VENDOR_ID ? (
+        <p className="tested-note muted">{t('tested.samsungOnly')}</p>
+      ) : null}
     </section>
   );
 }
@@ -200,27 +234,21 @@ function sourceIf(value: string | null | undefined): Source | undefined {
   return value === null || value === undefined ? undefined : 'adb';
 }
 
-function googleCount(adb: AdbState | null): string | null {
-  if (adb === null || adb.accounts === null) {
-    return null;
-  }
-  const count = adb.accounts.filter((a) => a.type === 'com.google').length;
-  return String(count);
+function googleCount(accounts: AccountInfo[] | undefined): string | null {
+  return accounts === undefined
+    ? null
+    : String(accounts.filter((a) => a.type === 'com.google').length);
 }
 
 function UserCard({ adb }: { adb: AdbState | null }) {
   const t = useT();
+  const reading = adb === null ? null : readingOf(adb, 'accounts');
+  const count = googleCount(reading?.value);
   return (
     <section className="card">
       <h3 className="card-title">{t('card.user')}</h3>
-      <Field
-        label={t('field.googleAccounts')}
-        source={sourceIf(googleCount(adb))}
-      >
-        <AdbValue value={googleCount(adb)} />
-      </Field>
-      <Field label={t('field.screenLock')}>
-        <RequiresHint need="mtp" />
+      <Field label={t('field.googleAccounts')} source={sourceIf(count)}>
+        <AdbValue value={count} lastKnownAt={reading?.lastKnownAt ?? null} />
       </Field>
     </section>
   );
@@ -234,6 +262,7 @@ export function Overview({
   adb,
 }: OverviewProps) {
   const t = useT();
+  const storages = useStorages(snapshot);
   return (
     <section className="view">
       <h2 className="view-title">{t('tab.overview')}</h2>
@@ -241,7 +270,7 @@ export function Overview({
       {snapshot ? (
         <div className="card-grid">
           <ConnectionCard snapshot={snapshot} />
-          <PhoneCard state={snapshot.state} adb={adb} />
+          <PhoneCard state={snapshot.state} adb={adb} storages={storages} />
           <UserCard adb={adb} />
         </div>
       ) : null}

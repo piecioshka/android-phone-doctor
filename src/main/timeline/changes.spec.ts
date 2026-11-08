@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PhoneState, PortSnapshot, UsbDevice } from '../../shared/types';
-import { eventsForChange } from './changes';
+import { baselineEvents, eventsForChange } from './changes';
 
 function device(modeKey: string): UsbDevice {
   return {
@@ -77,5 +77,22 @@ describe('eventsForChange', () => {
       source: 'monitor',
       port: 'Port-USB-C@1',
     });
+  });
+});
+
+describe('baselineEvents', () => {
+  it('records no event when nothing is plugged in at launch', () => {
+    expect(baselineEvents(NONE, 7)).toEqual([]);
+  });
+
+  it('notes a phone found at launch without claiming plug-in or usb-up', () => {
+    const events = baselineEvents(USB, 7);
+    expect(events.map((item) => item.kind)).toEqual(['observation-start']);
+    expect(events[0]).toMatchObject({ at: 7, port: 'Port-USB-C@1' });
+    expect(events[0]?.detail).not.toBeNull();
+  });
+
+  it('keeps the detail empty when the port has no USB', () => {
+    expect(baselineEvents(CONTROLLER, 7)[0]?.detail).toBeNull();
   });
 });

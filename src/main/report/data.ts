@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { AdbState } from '../../shared/adb';
+import { readingOf, type AdbState } from '../../shared/adb';
 import type {
   ReportCapture,
   ReportData,
@@ -20,6 +20,8 @@ export interface ReportInput {
   adb: AdbState;
   /** `userData/captures`; read only, never shown in the report. */
   capturesDir: string;
+  /** Serials and account names of every phone read in this run. */
+  knownIdentifiers: string[];
 }
 
 /** Values of every serial-like property in a saved `getprop` dump. */
@@ -49,7 +51,7 @@ function phoneOf(input: ReportInput): ReportPhone {
     adbEnabled: device?.adbEnabled ?? null,
     mtpAvailable: device?.mtpAvailable ?? null,
     usbSerial: device?.serial ?? null,
-    adb: input.adb.props,
+    adb: readingOf(input.adb, 'props')?.value ?? null,
   };
 }
 
@@ -69,10 +71,14 @@ function latestCapture(
 export function buildReportData(input: ReportInput): ReportData {
   const latest = latestCapture(input.capturesDir);
   const phone = phoneOf(input);
-  const accounts = input.adb.accounts;
+  const props = readingOf(input.adb, 'props');
+  const battery = readingOf(input.adb, 'battery');
+  const accounts = readingOf(input.adb, 'accounts');
   const identifiers = [
     phone.usbSerial,
-    ...(accounts ?? []).map((account) => account.name),
+    input.adb.lastKnown?.serial ?? null,
+    ...input.knownIdentifiers,
+    ...(accounts?.value ?? []).map((account) => account.name),
     ...(latest?.serials ?? []),
   ].filter((value): value is string => value !== null && value !== '');
   return {
@@ -88,9 +94,14 @@ export function buildReportData(input: ReportInput): ReportData {
       authorization: port.authorization,
       accessoryProfile: port.accessoryProfile,
     })),
-    battery: input.adb.battery,
-    accounts,
+    battery: battery?.value ?? null,
+    accounts: accounts?.value ?? null,
     capture: latest?.capture ?? null,
     identifiers,
+    lastKnownAt: {
+      props: props?.lastKnownAt ?? null,
+      battery: battery?.lastKnownAt ?? null,
+      accounts: accounts?.lastKnownAt ?? null,
+    },
   };
 }

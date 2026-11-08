@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildSessions, stableUsbMs, type TimelineEvent } from './sessions';
+import {
+  buildSessions,
+  isTimelineEvent,
+  observationEndEvent,
+  stableUsbMs,
+  type TimelineEvent,
+} from './sessions';
 
 function event(kind: TimelineEvent['kind'], at: number): TimelineEvent {
   return { at, kind, port: 'Port-USB-C@1', detail: null, source: 'monitor' };
@@ -12,7 +18,7 @@ describe('buildSessions', () => {
       event('usb-down', 5000),
     ]);
     expect(sessions).toEqual([
-      { startedAt: 1000, endedAt: 5000, durationMs: 4000 },
+      { startedAt: 1000, endedAt: 5000, durationMs: 4000, endedBy: 'usb-down' },
     ]);
   });
 
@@ -31,7 +37,7 @@ describe('buildSessions', () => {
       event('usb-up', 1200),
     ]);
     expect(sessions).toEqual([
-      { startedAt: 1000, endedAt: null, durationMs: null },
+      { startedAt: 1000, endedAt: null, durationMs: null, endedBy: null },
     ]);
   });
 
@@ -45,7 +51,55 @@ describe('buildSessions', () => {
   });
 });
 
+describe('end of observation', () => {
+  it('closes an open session without calling it a USB loss', () => {
+    const sessions = buildSessions([
+      event('usb-up', 1000),
+      event('observation-end', 4000),
+    ]);
+    expect(sessions).toEqual([
+      {
+        startedAt: 1000,
+        endedAt: 4000,
+        durationMs: 3000,
+        endedBy: 'observation-end',
+      },
+    ]);
+  });
+
+  it('makes a closing event only for an open session', () => {
+    expect(observationEndEvent([event('usb-up', 1000)], 5000)).toEqual({
+      at: 5000,
+      kind: 'observation-end',
+      port: null,
+      detail: null,
+      source: 'monitor',
+    });
+    expect(observationEndEvent([], 5000)).toBeNull();
+    expect(
+      observationEndEvent(
+        [event('usb-up', 1000), event('usb-down', 2000)],
+        5000,
+      ),
+    ).toBeNull();
+  });
+
+  it('accepts the new kinds in stored lines', () => {
+    expect(isTimelineEvent(event('observation-end', 1))).toBe(true);
+    expect(isTimelineEvent(event('observation-start', 1))).toBe(true);
+  });
+});
+
 describe('stableUsbMs', () => {
+  it('is 0 after the session was closed by an earlier run', () => {
+    const events = [event('usb-up', 1000), event('observation-end', 2000)];
+    expect(stableUsbMs(events, 900_000)).toBe(0);
+  });
+
+  it('does not count an observation start as usb-up', () => {
+    expect(stableUsbMs([event('observation-start', 1000)], 900_000)).toBe(0);
+  });
+
   it('is 0 without history', () => {
     expect(stableUsbMs([], 10_000)).toBe(0);
   });

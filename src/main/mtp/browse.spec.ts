@@ -61,6 +61,9 @@ const entryEvent = (id: number, name: string, folder = false): HelperEvent => ({
   mtime: 1,
 });
 
+/** MTP's parent id for the top level; 0 would mean every object, recursively. */
+const TOP_OF_STORAGE = 0xffffffff;
+
 describe('isImageName', () => {
   it('knows image extensions case-insensitively', () => {
     expect(isImageName('IMG_1.JPG')).toBe(true);
@@ -100,9 +103,9 @@ describe('Browser', () => {
       code: 0,
     });
 
-    const result = await instance.listChildren(65537, 0);
+    const result = await instance.listChildren(65537, TOP_OF_STORAGE);
 
-    expect(calls).toEqual([['children', '65537', '0']]);
+    expect(calls).toEqual([['children', '65537', '4294967295']]);
     expect(result).toMatchObject({
       ok: true,
       value: [{ name: 'DCIM', folder: true }, { name: 'b.jpg' }],

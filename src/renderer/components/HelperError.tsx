@@ -1,7 +1,14 @@
 import { useT, type Translate } from '../i18n';
+import { busyMessage } from '../lib/busy-message';
 
 export type ProblemKind =
-  'busy' | 'needs-unlock' | 'no-device' | 'copying' | 'destination' | 'error';
+  | 'busy'
+  | 'needs-unlock'
+  | 'no-device'
+  | 'copying'
+  | 'destination'
+  | 'not-responding'
+  | 'error';
 
 interface HelperErrorProps {
   kind: ProblemKind;
@@ -15,9 +22,10 @@ function messageFor(
   t: Translate,
 ): string {
   if (kind === 'busy') {
-    return detail === null
-      ? t('error.busyUnknown')
-      : t('error.busy', { names: detail });
+    return busyMessage(detail, t);
+  }
+  if (kind === 'not-responding') {
+    return t('error.notResponding');
   }
   if (kind === 'needs-unlock') {
     return t('error.needsUnlock');

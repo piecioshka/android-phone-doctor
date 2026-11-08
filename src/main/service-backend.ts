@@ -59,6 +59,7 @@ export function startServiceBackend(deps: ServiceBackendDeps): void {
         verdict: computeVerdict(events, snapshot, now),
         snapshot,
         adb: deps.adb.state(),
+        knownIdentifiers: deps.adb.knownIdentifiers(),
         capturesDir,
       });
     },

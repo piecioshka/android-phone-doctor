@@ -87,7 +87,9 @@ test('a capture is saved once and Logs explains the kernel panic', async () => {
   const { page, dir } = launched;
   await expect(page.locator('.finding')).toContainText('kernel panic');
   await expect(page.locator('.finding .verdict-badge')).toHaveText('Possible');
-  await expect(page.locator('.finding-code')).toContainText('Kernel panic');
+  await expect(page.locator('.finding .finding-code')).toContainText(
+    'Kernel panic',
+  );
   const captures = join(dir, 'user-data', 'captures');
   const folders = readdirSync(captures);
   expect(folders).toHaveLength(1);
@@ -95,6 +97,38 @@ test('a capture is saved once and Logs explains the kernel panic', async () => {
   expect(readdirSync(join(captures, folders[0] ?? ''))).toHaveLength(13);
   await page.waitForTimeout(800);
   expect(readdirSync(captures)).toHaveLength(1);
+});
+
+test('Logs shows the boot reason as reported and offers Finder', async () => {
+  await openWithFakeAdb('device', 'Logs and crashes');
+  const { app, page } = launched;
+  await expect(page.locator('.boot-reason')).toContainText(
+    'as reported by the phone',
+  );
+  await expect(page.locator('.boot-reason')).toContainText('reboot,longkey');
+  await app.evaluate(({ shell }) => {
+    Object.assign(globalThis, { revealed: [] });
+    shell.showItemInFolder = (path) => {
+      Reflect.get(globalThis, 'revealed').push(path);
+    };
+  });
+  await page.getByRole('button', { name: 'Show in Finder' }).click();
+  await expect
+    .poll(() => app.evaluate(() => Reflect.get(globalThis, 'revealed')))
+    .toEqual([expect.stringMatching(/captures\/\d{4}-\d{2}-\d{2}-\d{6}$/)]);
+});
+
+test('values read earlier stay visible and are marked as last known', async () => {
+  await openWithFakeAdb('device', 'Overview');
+  const { page } = launched;
+  await expect(field(page, 'Model')).toContainText('SM-A546B');
+  writeFileSync(join(adbDir, 'state'), 'none');
+  const stamp = /Last known, read \d{4}-\d{2}-\d{2} \d{2}:\d{2}/;
+  await expect(field(page, 'Model')).toContainText(stamp);
+  await expect(field(page, 'Model')).toContainText('SM-A546B');
+  await page.getByRole('button', { name: 'Battery', exact: true }).click();
+  await expect(page.locator('.battery-card')).toContainText(stamp);
+  await expect(page.locator('.battery-card')).toContainText('4.12 V');
 });
 
 test('only read-only commands reach the phone', async () => {
@@ -144,7 +178,11 @@ test('without adb the steps and a download button appear, nothing downloads', as
   mkdirSync(TMP_ROOT, { recursive: true });
   const empty = mkdtempSync(join(TMP_ROOT, 'nopath-'));
   launched = await launchWithSnapshot(USB_MTP, {
-    env: { PHONE_DOCTOR_ADB: '', PATH: empty },
+    env: {
+      PHONE_DOCTOR_ADB: '',
+      PHONE_DOCTOR_ADB_WELL_KNOWN: '',
+      PATH: empty,
+    },
   });
   await openTab(launched.page, 'Battery');
   const { page, dir } = launched;

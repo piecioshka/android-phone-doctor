@@ -3,13 +3,15 @@
 // event per line on fd 1, library chatter only on stderr, the documented exit
 // codes) and never touches a phone or a real folder.
 //
-// FAKE_HELPER_MODE: normal | busy | drop
+// FAKE_HELPER_MODE: normal | busy | drop | empty
 // FAKE_HELPER_DIR:  scratch folder for the `drop` mode (runs counter, release flag)
 import { existsSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 
 const EXIT_BUSY = 7;
 const EXIT_LOST = 4;
+const EXIT_SOME_FAILED = 5;
+const TOP_OF_STORAGE = 0xffffffff;
 const STEP_MS = 250;
 const POLL_MS = 25;
 const PIXEL_PNG =
@@ -31,7 +33,7 @@ function sleep(ms) {
 
 const TREE = new Map([
   [
-    0,
+    TOP_OF_STORAGE,
     [
       { id: 10, name: 'DCIM', folder: true },
       { id: 11, name: 'Pictures', folder: true },
@@ -67,6 +69,11 @@ function info() {
 }
 
 function children() {
+  // In MTP, parent 0 asks for every object recursively; a real phone would flood us.
+  if (Number(args[1]) === 0) {
+    emit({ event: 'failed', path: '0', reason: 'parent 0 is recursive' });
+    return EXIT_SOME_FAILED;
+  }
   for (const entry of TREE.get(Number(args[1])) ?? []) {
     emit({ ...entry, event: 'entry', size: 1024, mtime: 1_700_000_000 });
   }
@@ -118,6 +125,14 @@ async function copyDrop() {
   return 0;
 }
 
+function copyEmpty() {
+  emit({ event: 'listed', total: 0 });
+  emit({ event: 'finished', copied: 0, skipped: 0, failed: 0 });
+  return 0;
+}
+
+const COPIES = { drop: copyDrop, empty: copyEmpty };
+
 async function run() {
   if (mode === 'busy') {
     emit({ event: 'failed', path: '', reason: 'the device is busy' });
@@ -133,7 +148,7 @@ async function run() {
     return thumb();
   }
   if (command === 'copy') {
-    return mode === 'drop' ? copyDrop() : copyNormal();
+    return (COPIES[mode] ?? copyNormal)();
   }
   return 64;
 }

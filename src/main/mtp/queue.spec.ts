@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PHONE_NOT_RESPONDING } from '../../shared/files';
 import type { PhoneState } from '../../shared/types';
 import type { HelperEvent, HelperHandlers, HelperSpawn } from './helper';
 import {
@@ -327,18 +328,123 @@ describe('CopyQueue resilience', () => {
     expect(launches).toHaveLength(2);
   });
 
-  it('retries death by signal while the phone is visible, up to the limit', async () => {
+  async function hang(launches: Launch[], code: number | null): Promise<void> {
+    for (let pass = 0; pass < MAX_NO_PROGRESS_PASSES; pass += 1) {
+      await exit(launches, code);
+      await vi.advanceTimersByTimeAsync(RETRY_MS);
+    }
+  }
+
+  it('waits with a reason when the phone hangs while it stays visible', async () => {
     const { spawn, launches } = scripted();
     const queue = makeQueue(spawn);
     begin(queue);
 
-    for (let pass = 0; pass < MAX_NO_PROGRESS_PASSES; pass += 1) {
-      await exit(launches, null);
-      await vi.advanceTimersByTimeAsync(RETRY_MS);
+    await hang(launches, null);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(queue.state()).toMatchObject({
+      status: 'waiting-for-phone',
+      detail: PHONE_NOT_RESPONDING,
+    });
+    expect(queue.isCopying()).toBe(true);
+    expect(launches).toHaveLength(MAX_NO_PROGRESS_PASSES);
+  });
+
+  it('does not relaunch a hung phone until it disappears and returns', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    begin(queue);
+    await hang(launches, 4);
+
+    queue.handleSnapshot({ state: USB });
+    expect(launches).toHaveLength(MAX_NO_PROGRESS_PASSES);
+
+    queue.handleSnapshot({ state: NONE });
+    expect(queue.state()).toMatchObject({
+      status: 'waiting-for-phone',
+      detail: null,
+    });
+    queue.handleSnapshot({ state: USB });
+
+    expect(launches).toHaveLength(MAX_NO_PROGRESS_PASSES + 1);
+    expect(queue.state().status).toBe('running');
+  });
+
+  it('waits when some listed files were never tried', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    begin(queue);
+    last(launches).handlers.onEvent({ event: 'listed', total: 10 });
+    for (const path of ['a.jpg', 'b.jpg', 'c.jpg']) {
+      last(launches).handlers.onEvent({ event: 'failed', path, reason: 'io' });
     }
 
+    await hang(launches, 4);
+
+    expect(queue.state().status).toBe('waiting-for-phone');
+  });
+
+  it('does not count a missing root as a tried file', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    begin(queue);
+    const { handlers } = last(launches);
+    handlers.onEvent({ event: 'listed', total: 2 });
+    handlers.onEvent({ event: 'failed', path: 'DCIM', reason: 'not found' });
+    handlers.onEvent({ event: 'failed', path: 'a.jpg', reason: 'io' });
+
+    await hang(launches, 4);
+
+    expect(queue.state().status).toBe('waiting-for-phone');
+  });
+
+  it('ends with errors once every listed file was tried and failed', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    begin(queue);
+    last(launches).handlers.onEvent({ event: 'listed', total: 1 });
+    last(launches).handlers.onEvent({
+      event: 'failed',
+      path: 'a.jpg',
+      reason: 'io',
+    });
+
+    await hang(launches, 4);
+
     expect(queue.state().status).toBe('finished-with-errors');
-    expect(launches).toHaveLength(MAX_NO_PROGRESS_PASSES);
+  });
+
+  it('forgets the hang when a new job starts', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    begin(queue);
+    await hang(launches, 4);
+    queue.cancel();
+
+    begin(queue);
+    await exit(launches, 2);
+    expect(queue.state().status).toBe('waiting-for-phone');
+    queue.handleSnapshot({ state: USB });
+
+    expect(queue.state().status).toBe('running');
+  });
+
+  it('waits for the phone instead of reporting busy when it is not visible', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn, ['ptpcamerad']);
+    queue.start({ destination: '/dest', roots: ['DCIM'] });
+
+    await exit(launches, 7);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(queue.state()).toMatchObject({
+      status: 'waiting-for-phone',
+      detail: null,
+    });
+    expect(launches).toHaveLength(1);
+    queue.handleSnapshot({ state: USB });
+    expect(launches).toHaveLength(2);
   });
 
   it('reports a helper that cannot start and does not retry', async () => {
@@ -459,7 +565,10 @@ function fakePhone(files: PhoneFile[]): {
       deferred.includes(file.path) ? 1 : 0;
     const ordered = [...files].sort((a, b) => rank(a) - rank(b));
     launches.push(1);
-    setTimeout(() => runPass(ordered, copied, handlers), 0);
+    setTimeout(() => {
+      handlers.onEvent({ event: 'listed', total: ordered.length });
+      runPass(ordered, copied, handlers);
+    }, 0);
     return { kill: () => undefined };
   };
   return { spawn, copied, launches };

@@ -93,6 +93,65 @@ describe('computeVerdict restart loop', () => {
   });
 });
 
+describe('computeVerdict sessions that say nothing about the phone', () => {
+  function unplugged(count: number): {
+    events: TimelineEvent[];
+    end: number;
+  } {
+    const events: TimelineEvent[] = [];
+    let clock = 0;
+    for (let index = 0; index < count; index += 1) {
+      events.push(event('usb-up', clock));
+      clock += 30 * SECOND;
+      events.push(event('usb-down', clock), event('plug-out', clock));
+      clock += 5 * SECOND;
+    }
+    return { events, end: clock };
+  }
+
+  it('does not call three unplugs a restart loop', () => {
+    const { events, end } = unplugged(3);
+    expect(computeVerdict(events, NONE, end).key).not.toBe('restart-loop');
+  });
+
+  it('still counts a drop with the plug-out well after it', () => {
+    const { events, end } = sessionsOf([30, 30, 30]);
+    events.push(event('plug-out', end + 10 * SECOND));
+    expect(computeVerdict(events, NONE, end + 11 * SECOND).key).toBe(
+      'restart-loop',
+    );
+  });
+
+  it('does not count sessions closed by the end of observation', () => {
+    const events: TimelineEvent[] = [];
+    for (let index = 0; index < 3; index += 1) {
+      const start = index * 60 * SECOND;
+      events.push(
+        event('usb-up', start),
+        event('observation-end', start + 30 * SECOND),
+      );
+    }
+    const verdict = computeVerdict(events, NONE, 200 * SECOND);
+    expect(verdict.key).toBe('no-phone');
+  });
+
+  it('does not suggest a restart after the end of observation', () => {
+    const events = [event('usb-up', 0), event('observation-end', SECOND)];
+    expect(computeVerdict(events, NONE, 2 * SECOND).key).toBe('no-phone');
+  });
+
+  it('does not claim an uptime for a phone found at launch', () => {
+    const events = [
+      event('usb-up', 0),
+      event('observation-end', SECOND),
+      event('observation-start', 5 * SECOND),
+    ];
+    const verdict = computeVerdict(events, USB, 60 * SECOND);
+    expect(verdict.key).toBe('usb-connected-unknown');
+    expect(verdict.certainty).toBe('observed');
+  });
+});
+
 describe('computeVerdict window and unplugging', () => {
   it('ignores a loop older than the window', () => {
     const { events, end } = sessionsOf([30, 30, 30]);

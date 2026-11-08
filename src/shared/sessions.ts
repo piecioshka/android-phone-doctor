@@ -1,5 +1,13 @@
 export type TimelineEventKind =
-  'plug-in' | 'plug-out' | 'usb-up' | 'usb-down' | 'mode-change';
+  | 'plug-in'
+  | 'plug-out'
+  | 'usb-up'
+  | 'usb-down'
+  | 'mode-change'
+  /** The app started and found the port in this state; not a change. */
+  | 'observation-start'
+  /** The app stopped watching; says nothing about the phone. */
+  | 'observation-end';
 
 export interface TimelineEvent {
   at: number;
@@ -13,6 +21,8 @@ export interface UsbSession {
   startedAt: number;
   endedAt: number | null;
   durationMs: number | null;
+  /** The event that closed the session; null while it is open. */
+  endedBy: TimelineEventKind | null;
 }
 
 const KINDS: readonly string[] = [
@@ -21,6 +31,14 @@ const KINDS: readonly string[] = [
   'usb-up',
   'usb-down',
   'mode-change',
+  'observation-start',
+  'observation-end',
+];
+
+const SESSION_ENDS: readonly TimelineEventKind[] = [
+  'usb-down',
+  'plug-out',
+  'observation-end',
 ];
 
 function isNullableString(value: unknown): boolean {
@@ -49,25 +67,50 @@ export function sortEvents(events: TimelineEvent[]): TimelineEvent[] {
   return [...events].sort((a, b) => a.at - b.at);
 }
 
-/** Pairs each usb-up with the next usb-down or plug-out. */
+/** Pairs each usb-up with the next event that ends the session. */
 export function buildSessions(events: TimelineEvent[]): UsbSession[] {
   const sessions: UsbSession[] = [];
   let startedAt: number | null = null;
   for (const { kind, at } of sortEvents(events)) {
     if (kind === 'usb-up' && startedAt === null) {
       startedAt = at;
-    } else if (
-      (kind === 'usb-down' || kind === 'plug-out') &&
-      startedAt !== null
-    ) {
-      sessions.push({ startedAt, endedAt: at, durationMs: at - startedAt });
+    } else if (SESSION_ENDS.includes(kind) && startedAt !== null) {
+      sessions.push({
+        startedAt,
+        endedAt: at,
+        durationMs: at - startedAt,
+        endedBy: kind,
+      });
       startedAt = null;
     }
   }
   if (startedAt !== null) {
-    sessions.push({ startedAt, endedAt: null, durationMs: null });
+    sessions.push({
+      startedAt,
+      endedAt: null,
+      durationMs: null,
+      endedBy: null,
+    });
   }
   return sessions;
+}
+
+/** The event that closes a session left open, or null when none is open. */
+export function observationEndEvent(
+  events: TimelineEvent[],
+  at: number,
+): TimelineEvent | null {
+  const last = buildSessions(events).at(-1);
+  if (last === undefined || last.endedAt !== null) {
+    return null;
+  }
+  return {
+    at,
+    kind: 'observation-end',
+    port: null,
+    detail: null,
+    source: 'monitor',
+  };
 }
 
 /** Milliseconds of uninterrupted USB, 0 when USB is not up or no history. */

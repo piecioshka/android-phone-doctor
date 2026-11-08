@@ -50,6 +50,28 @@ function Finding({ finding }: { finding: LogFinding }) {
   );
 }
 
+function BootReason({ capture }: { capture: CaptureSummary }) {
+  const t = useT();
+  return (
+    <section className="card boot-reason">
+      <h3 className="card-title">
+        {t('logs.bootReason')} <SourceTag source="adb" />
+      </h3>
+      {capture.bootReason.length === 0 ? (
+        <p className="muted">{t('logs.noBootReason')}</p>
+      ) : (
+        <ul className="finding-list">
+          {capture.bootReason.map((entry) => (
+            <li key={entry.name}>
+              {entry.name}: <code className="finding-code">{entry.value}</code>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function FindingsPanel({ capture }: { capture: CaptureSummary }) {
   const t = useT();
   return (
@@ -143,6 +165,16 @@ export function Logs({ adb, snapshot }: LogsProps) {
             selected={selected.id}
             onSelect={setPicked}
           />
+          <div className="actions">
+            <button
+              type="button"
+              className="button show-capture"
+              onClick={() => void window.phoneDoctor.showCapture(selected.id)}
+            >
+              {t('logs.showInFinder')}
+            </button>
+          </div>
+          <BootReason capture={selected} />
           <FindingsPanel capture={selected} />
         </>
       )}

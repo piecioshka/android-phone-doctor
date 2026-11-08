@@ -341,12 +341,12 @@ describe('copy roots', () => {
     expect(first(result, 'failed').path).toBe('Pictures/shot.png');
   });
 
-  it('exits 3 and names the root when no root exists', () => {
+  it('has nothing to copy when no root exists on an unlocked phone', () => {
     const result = run(['copy', destination, 'Nope']);
 
-    expect(result.status).toBe(3);
-    expect(first(result, 'failed').path).toBe('Nope');
-    expect(named(result, 'finished')).toEqual([]);
+    expect(result.status).toBe(0);
+    expect(first(result, 'listed').total).toBe(0);
+    expect(first(result, 'finished').failed).toBe(0);
   });
 });
 
@@ -395,6 +395,32 @@ describe('copy with nothing to show', () => {
 
     expect(result.status).toBe(3);
     expect(result.events).toEqual([]);
+  });
+
+  it('finishes with nothing to copy when the chosen folders hold no files', () => {
+    const result = copy({ FAKE_NO_FILES: '1' });
+
+    expect(result.status).toBe(0);
+    expect(result.events).toEqual([
+      { event: 'listed', total: 0 },
+      { event: 'finished', copied: 0, skipped: 0, failed: 0 },
+    ]);
+  });
+
+  it('finishes with nothing to copy when the chosen folder is absent', () => {
+    const result = run(['copy', destination, 'NoSuchFolder'], {
+      FAKE_NO_FILES: '1',
+    });
+
+    expect(result.status).toBe(0);
+    expect(first(result, 'listed').total).toBe(0);
+  });
+
+  it('does not call a listing cut short nothing to copy', () => {
+    const result = copy({ FAKE_NO_FILES: '1', FAKE_LIST_ERROR: '1' });
+
+    expect(result.status).not.toBe(0);
+    expect(named(result, 'finished')[0]?.failed).toBe(1);
   });
 
   it('exits 3 without finished when there is no storage', () => {
@@ -596,6 +622,13 @@ describe('info, children and thumb', () => {
       size: 0,
       mtime: 0,
     });
+  });
+
+  it('treats parent 0 like a phone that answers with everything or nothing', () => {
+    const result = run(['children', '65537', '0']);
+
+    expect(result.status).toBe(5);
+    expect(named(result, 'entry')).toEqual([]);
   });
 
   it('exits 5 when listing children reports an error', () => {

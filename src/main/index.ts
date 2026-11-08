@@ -1,10 +1,17 @@
 import { readFileSync, watchFile } from 'node:fs';
 import { join } from 'node:path';
-import { app, BrowserWindow, powerSaveBlocker, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  nativeTheme,
+  powerSaveBlocker,
+  shell,
+} from 'electron';
 import { CHANNELS } from '../shared/api';
 import type { CopyJobState } from '../shared/files';
 import type { PortSnapshot } from '../shared/types';
 import { startAdbBackend } from './adb-backend';
+import type { AdbService } from './adb/service';
 import { startFilesBackend, type FilesBackend } from './files-backend';
 import { registerIpc } from './ipc';
 import {
@@ -18,7 +25,8 @@ import { isPortSnapshot } from './port/snapshot-guard';
 import { startServiceBackend } from './service-backend';
 import { SettingsStore } from './settings';
 import { createTray, type TrayHandle } from './tray';
-import { eventsForChange } from './timeline/changes';
+import { baselineEvents, eventsForChange } from './timeline/changes';
+import { endObservation } from './timeline/observation';
 import { TimelineStore } from './timeline/store';
 import { readSystemLog } from './timeline/system-log';
 
@@ -28,6 +36,7 @@ let mainWindow: BrowserWindow | null = null;
 const TOPBAR_HEIGHT = 40;
 const TRAFFIC_LIGHT_SIZE = 14;
 const TRAFFIC_LIGHT_X = 14;
+const WINDOW_BACKGROUND = '#15171b';
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -36,6 +45,7 @@ function createWindow(): BrowserWindow {
     minWidth: 400,
     minHeight: 480,
     title: 'Phone Doctor',
+    backgroundColor: WINDOW_BACKGROUND,
     titleBarStyle: 'hidden',
     trafficLightPosition: {
       x: TRAFFIC_LIGHT_X,
@@ -100,21 +110,38 @@ function startMonitor(
   const monitor = new PortMonitor();
   let previous: PortSnapshot | null = null;
   monitor.on('change', (next: PortSnapshot) => {
-    for (const event of eventsForChange(previous, next, next.observedAt)) {
+    const events =
+      previous === null
+        ? baselineEvents(next, next.observedAt)
+        : eventsForChange(previous, next, next.observedAt);
+    for (const event of events) {
       store.append(event);
     }
     previous = next;
     onChange(next);
   });
   monitor.start();
-  app.on('before-quit', () => monitor.stop());
+  app.on('before-quit', () => {
+    monitor.stop();
+    endObservation(store, Date.now());
+  });
+}
+
+interface Services {
+  files: FilesBackend;
+  adb: AdbService;
+}
+
+function usbSerialOf(snapshot: PortSnapshot): string | null {
+  const { state } = snapshot;
+  return state.kind === 'usb' ? (state.device.serial ?? null) : null;
 }
 
 function startServices(
   store: TimelineStore,
   currentSnapshot: () => PortSnapshot,
   onJobChange: (job: CopyJobState) => void,
-): FilesBackend {
+): Services {
   const settings = new SettingsStore({
     path: join(app.getPath('userData'), 'settings.json'),
   });
@@ -126,8 +153,9 @@ function startServices(
   });
   files.handleSnapshot(currentSnapshot());
   const adb = startAdbBackend();
+  adb.setUsbSerial(usbSerialOf(currentSnapshot()));
   startServiceBackend({ settings, store, adb, currentSnapshot });
-  return files;
+  return { files, adb };
 }
 
 function showWindow(): void {
@@ -184,15 +212,20 @@ function createLifecycle(): Lifecycle {
   };
 }
 
-function startBackend(): void {
+function applyUserDataOverride(): void {
   const userData = process.env.PHONE_DOCTOR_USER_DATA;
   if (userData) {
     app.setPath('userData', userData);
   }
+}
+
+function startBackend(): void {
+  applyUserDataOverride();
   const fakePath = process.env.PHONE_DOCTOR_FAKE_SNAPSHOT;
   const store = new TimelineStore({
     path: join(app.getPath('userData'), 'timeline.jsonl'),
   });
+  endObservation(store);
   let current: PortSnapshot = fakePath
     ? loadFakeSnapshot(fakePath)
     : { state: { kind: 'none' }, ports: [], observedAt: Date.now() };
@@ -205,7 +238,7 @@ function startBackend(): void {
   });
   const lifecycle = createLifecycle();
   lifecycle.onSnapshot(current);
-  const files = startServices(store, () => current, lifecycle.onJob);
+  const { files, adb } = startServices(store, () => current, lifecycle.onJob);
   app.on('before-quit', () =>
     stopOnQuit({
       queue: files.queue,
@@ -213,24 +246,22 @@ function startBackend(): void {
       blocker: { release: lifecycle.release },
     }),
   );
-  if (fakePath) {
-    watchFakeSnapshot(fakePath, (next) => {
-      current = next;
-      lifecycle.onSnapshot(next);
-      files.handleSnapshot(next);
-      broadcast(next);
-    });
-    return;
-  }
-  startMonitor(store, (next) => {
+  const applySnapshot = (next: PortSnapshot): void => {
     current = next;
     lifecycle.onSnapshot(next);
     files.handleSnapshot(next);
+    adb.setUsbSerial(usbSerialOf(next));
     broadcast(next);
-  });
+  };
+  if (fakePath) {
+    watchFakeSnapshot(fakePath, applySnapshot);
+  } else {
+    startMonitor(store, applySnapshot);
+  }
 }
 
 void app.whenReady().then(() => {
+  nativeTheme.themeSource = 'dark';
   startBackend();
   mainWindow = createWindow();
   app.on('activate', showWindow);

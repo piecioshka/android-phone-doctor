@@ -10,6 +10,30 @@ function event(kind: TimelineEvent['kind'], at: number): TimelineEvent {
 }
 
 describe('buildHourBar', () => {
+  it('shows the state found at launch and nothing after the app quit', () => {
+    const found: TimelineEvent = {
+      ...event('observation-start', NOW - 30 * MINUTE),
+      detail: 'mode.android',
+    };
+    const segments = buildHourBar(
+      [found, event('observation-end', NOW - 15 * MINUTE)],
+      NOW,
+    );
+    expect(segments.map((segment) => segment.state)).toEqual([
+      'unplugged',
+      'up',
+      'unplugged',
+    ]);
+  });
+
+  it('shows connected for a port without USB found at launch', () => {
+    const segments = buildHourBar(
+      [event('observation-start', NOW - 30 * MINUTE)],
+      NOW,
+    );
+    expect(segments.at(-1)?.state).toBe('connected');
+  });
+
   it('is all unplugged without events', () => {
     expect(buildHourBar([], NOW)).toEqual([
       { state: 'unplugged', start: 0, width: 100 },

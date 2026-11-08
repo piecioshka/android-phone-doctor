@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, shell } from 'electron';
 import { CHANNELS } from '../shared/api';
 import type { AdbState } from '../shared/adb';
 import { AdbClient } from './adb/client';
@@ -38,6 +38,7 @@ export function startAdbBackend(): AdbService {
     state: () => service.state(),
     install: () => service.install(),
     captures: () => listCaptures(capturesDir),
+    reveal: (id) => shell.showItemInFolder(join(capturesDir, id)),
   });
   service.start(
     interval('PHONE_DOCTOR_ADB_POLL_MS', DEFAULT_POLL_MS),

@@ -76,6 +76,14 @@ function row(
   return `<tr><th>${ctx.safe(label)}</th><td>${shown}${source(ctx, from)}</td></tr>`;
 }
 
+function lastKnownNote(ctx: Ctx, at: number | null): string {
+  if (at === null) {
+    return '';
+  }
+  const text = ctx.t('adb.lastKnown', { date: formatDateTime(at) });
+  return `<p class="muted">${ctx.safe(text)}</p>`;
+}
+
 function table(rows: string[]): string {
   return `<table>${rows.join('')}</table>`;
 }
@@ -173,7 +181,8 @@ function portTable(ctx: Ctx, port: ReportPort): string {
 function phoneAndPorts(ctx: Ctx): string {
   const { safe, t, data } = ctx;
   const ports = data.ports.map((port) => portTable(ctx, port)).join('');
-  return `<h2>${safe(t('report.phone'))}</h2>${table(phoneRows(ctx))}${ports}`;
+  const note = lastKnownNote(ctx, data.lastKnownAt.props);
+  return `<h2>${safe(t('report.phone'))}</h2>${note}${table(phoneRows(ctx))}${ports}`;
 }
 
 function coded(
@@ -227,7 +236,8 @@ function batteryRows(ctx: Ctx, battery: BatteryInfo): string[] {
 
 function batterySection(ctx: Ctx): string {
   const { battery } = ctx.data;
-  const head = `<h2>${ctx.safe(ctx.t('tab.battery'))}</h2>`;
+  const note = lastKnownNote(ctx, ctx.data.lastKnownAt.battery);
+  const head = `<h2>${ctx.safe(ctx.t('tab.battery'))}</h2>${note}`;
   return battery === null
     ? `${head}<p class="muted">${ctx.safe(ctx.t('requires.adb'))}</p>`
     : head + table(batteryRows(ctx, battery));
@@ -235,7 +245,8 @@ function batterySection(ctx: Ctx): string {
 
 function accountsSection(ctx: Ctx): string {
   const { t, safe, data, options } = ctx;
-  const head = `<h2>${safe(t('account.accounts'))}${source(ctx, 'adb')}</h2>`;
+  const note = lastKnownNote(ctx, data.lastKnownAt.accounts);
+  const head = `<h2>${safe(t('account.accounts'))}${source(ctx, 'adb')}</h2>${note}`;
   if (data.accounts === null) {
     return `${head}<p class="muted">${safe(t('requires.adb'))}</p>`;
   }

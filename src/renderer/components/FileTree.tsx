@@ -8,9 +8,11 @@ import type {
 } from '../../shared/files';
 import { isImageName } from '../../shared/images';
 import { useT } from '../i18n';
+import { spaceText } from '../lib/storage';
 import { HelperError } from './HelperError';
 
-const TOP_OF_STORAGE = 0;
+/** MTP's parent id for the top level; 0 would ask for every object, recursively. */
+const TOP_OF_STORAGE = 0xffffffff;
 
 interface Problem {
   reason: BrowseFailure;
@@ -190,6 +192,9 @@ export function FileTree(props: TreeProps) {
           <div className="tree-row tree-storage">
             <span className="clip" title={storage.description}>
               {storage.description}
+            </span>
+            <span className="clip muted tree-space">
+              {spaceText([storage], t)}
             </span>
           </div>
           <ul className="tree-list">

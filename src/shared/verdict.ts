@@ -1,4 +1,9 @@
-import { buildSessions, sortEvents, type TimelineEvent } from './sessions';
+import {
+  buildSessions,
+  sortEvents,
+  type TimelineEvent,
+  type UsbSession,
+} from './sessions';
 import type { PortSnapshot } from './types';
 
 /** One key per verdict; the view maps keys to translated text. */
@@ -10,7 +15,8 @@ export type VerdictKey =
   | 'controller-only'
   | 'silent-device'
   | 'no-phone'
-  | 'usb-connected';
+  | 'usb-connected'
+  | 'usb-connected-unknown';
 
 export interface Verdict {
   key: VerdictKey;
@@ -33,10 +39,24 @@ function median(values: number[]): number {
   return sorted.length % 2 === 0 ? (low + high) / 2 : high;
 }
 
-function detectLoop(events: TimelineEvent[]): Verdict | null {
-  const durations = buildSessions(events).flatMap((s) =>
-    s.durationMs === null ? [] : [s.durationMs],
+function wasUnplugged(session: UsbSession, events: TimelineEvent[]): boolean {
+  return events.some(
+    (item) =>
+      item.kind === 'plug-out' &&
+      session.endedAt !== null &&
+      Math.abs(item.at - session.endedAt) <= UNPLUG_TOLERANCE_MS,
   );
+}
+
+/** Lengths of the sessions that ended because USB itself went away. */
+function droppedSessionLengths(events: TimelineEvent[]): number[] {
+  return buildSessions(events)
+    .filter((s) => s.endedBy !== 'observation-end' && !wasUnplugged(s, events))
+    .flatMap((s) => (s.durationMs === null ? [] : [s.durationMs]));
+}
+
+function detectLoop(events: TimelineEvent[]): Verdict | null {
+  const durations = droppedSessionLengths(events);
   const mid = median(durations);
   const short = durations.filter((d) => d < SHORT_SESSION_MS);
   const similar = durations.filter(
@@ -89,6 +109,20 @@ function verdictForState(current: PortSnapshot): Verdict {
   return { key: 'no-phone', params: {}, certainty: 'observed' };
 }
 
+function verdictForUsb(events: TimelineEvent[], now: number): Verdict {
+  const up = buildSessions(events).at(-1);
+  if (up === undefined || up.endedAt !== null) {
+    return { key: 'usb-connected-unknown', params: {}, certainty: 'observed' };
+  }
+  return {
+    key: 'usb-connected',
+    params: {
+      stableSeconds: Math.round(Math.max(0, now - up.startedAt) / 1000),
+    },
+    certainty: 'observed',
+  };
+}
+
 export function computeVerdict(
   allEvents: TimelineEvent[],
   current: PortSnapshot,
@@ -100,13 +134,7 @@ export function computeVerdict(
     return loop;
   }
   if (current.state.kind === 'usb') {
-    const up = buildSessions(allEvents).at(-1);
-    const stable = up?.endedAt === null ? now - up.startedAt : 0;
-    return {
-      key: 'usb-connected',
-      params: { stableSeconds: Math.round(Math.max(0, stable) / 1000) },
-      certainty: 'observed',
-    };
+    return verdictForUsb(allEvents, now);
   }
   const lostAt = lastUsbLossAt(events);
   if (lostAt !== null) {

@@ -5,6 +5,7 @@
 //   FAKE_BUSY               opening fails; "silent" reports nothing, any other value reports on stderr
 //   FAKE_NO_STORAGE         the phone is open but shows no storage
 //   FAKE_EMPTY              every listing comes back empty
+//   FAKE_NO_FILES           the top level is visible, but its folders are empty
 //   FAKE_DIE_AFTER=N        the phone vanishes after N transfers
 //   FAKE_DIE_DURING_LIST    the phone vanishes while the first folder is listed
 //   FAKE_LIST_ERROR         listing succeeds but leaves an error on the libmtp stack
@@ -168,7 +169,13 @@ LIBMTP_file_t *LIBMTP_Get_Files_And_Folders(LIBMTP_mtpdevice_t *device, uint32_t
         return NULL;
     }
     if (env_is_set("FAKE_LIST_ERROR")) error_stack = &list_error;
+    if (parent == 0) {
+        // In MTP this asks for every object recursively; the helper must never send it.
+        error_stack = &list_error;
+        return NULL;
+    }
     if (env_is_set("FAKE_EMPTY")) return NULL;
+    if (env_is_set("FAKE_NO_FILES") && parent != ROOT) return NULL;
     LIBMTP_file_t *list = add_children(GALLERY, sizeof GALLERY / sizeof *GALLERY, parent, NULL);
     if (env_is_set("FAKE_ODD_NAMES")) list = add_children(ODD_NAMES, sizeof ODD_NAMES / sizeof *ODD_NAMES, parent, list);
     if (env_is_set("FAKE_DEEP")) list = add_deep_chain(parent, list);

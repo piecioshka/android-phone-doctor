@@ -13,7 +13,14 @@ export interface BarSegment {
 const HOUR_MS = 60 * 60 * 1000;
 const PERCENT = 100;
 
-function nextState(state: BarState, kind: TimelineEvent['kind']): BarState {
+function nextState(state: BarState, event: TimelineEvent): BarState {
+  const { kind } = event;
+  if (kind === 'observation-start') {
+    return event.detail === null ? 'connected' : 'up';
+  }
+  if (kind === 'observation-end') {
+    return 'unplugged';
+  }
   if (kind === 'usb-up') {
     return 'up';
   }
@@ -49,11 +56,11 @@ export function buildHourBar(
       cursor = until;
     }
   };
-  for (const { kind, at } of sortEvents(events)) {
-    if (at > windowStart) {
-      close(Math.min(at, now));
+  for (const event of sortEvents(events)) {
+    if (event.at > windowStart) {
+      close(Math.min(event.at, now));
     }
-    state = nextState(state, kind);
+    state = nextState(state, event);
   }
   close(now);
   return segments;

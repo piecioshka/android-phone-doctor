@@ -699,3 +699,21 @@ select:focus {
 .accessory-note {
   margin-top: 8px;
 }
+
+.last-known {
+  font-size: var(--pal-font-size-xs);
+}
+
+.tree-space {
+  margin-left: auto;
+  font-size: var(--pal-font-size-xs);
+}
+
+.tested-note {
+  margin: 8px 0 0;
+  font-size: var(--pal-font-size-sm);
+}
+
+.job-empty {
+  margin: 4px 0;
+}

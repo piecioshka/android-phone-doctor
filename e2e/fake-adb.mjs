@@ -55,6 +55,9 @@ function shell(cmd) {
   if (cmd === 'dumpsys package packages') {
     return fixture('dumpsys-package.txt');
   }
+  if (cmd.startsWith('getprop |')) {
+    return '[ro.boot.bootreason]: [reboot,longkey]\n';
+  }
   return cmd.startsWith('logcat -d -b kernel') ? KERNEL_LOG : '';
 }
 

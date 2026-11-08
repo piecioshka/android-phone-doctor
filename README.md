@@ -21,7 +21,7 @@ Your Android phone keeps restarting, the screen stays black, and the photos on i
 - 📄 Service report as PDF _(timeline, verdict and phone details to hand to a repair shop)_
 - 🕒 Timeline of plug-ins and drops _(30 days of history, recorded in the background from the menu bar)_
 - 🔋 Battery, logs and accounts _(extra details when USB debugging is on)_
-- 🌍 Polish and English, light and dark theme _(follows your Mac)_
+- 🌍 Polish and English
 - 🔒 Nothing leaves your Mac _(no telemetry, no accounts, the phone is never written to, and the app downloads nothing except adb, and only when you ask)_
 <!-- prettier-ignore-end -->
 

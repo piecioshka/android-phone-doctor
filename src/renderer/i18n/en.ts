@@ -12,7 +12,6 @@ export const en: Record<TranslationKey, string> = {
   'tab.settings': 'Settings',
   'sidebar.label': 'Tabs',
   'topbar.language': 'Change language',
-  'topbar.theme': 'Toggle theme',
   'topbar.github': 'Repository on GitHub',
   'status.none': 'No phone',
   'status.controller': 'Port sees a device, no USB',
@@ -46,7 +45,6 @@ export const en: Record<TranslationKey, string> = {
   'field.android': 'Android',
   'field.storage': 'Storage',
   'field.googleAccounts': 'Google accounts',
-  'field.screenLock': 'Screen lock',
   'value.none': 'none',
   'value.adbInterface': 'ADB visible in USB interfaces',
   'value.noAdbInterface': 'no ADB interface',
@@ -90,6 +88,9 @@ export const en: Record<TranslationKey, string> = {
     'The port sees a device that does not identify itself',
   'verdict.silent-device.detail':
     'It could be a charger, a hub, or a phone that does not introduce itself.',
+  'verdict.usb-connected-unknown.title': 'USB is active',
+  'verdict.usb-connected-unknown.detail':
+    'The phone was already connected when the app started, so how long USB has been up is not known yet.',
   'verdict.no-phone.title': 'No phone is visible',
   'verdict.no-phone.detail': 'Connect the phone with a USB-C cable.',
   'verdict.usb-connected.title': 'USB has been active for {stableSeconds} s',
@@ -116,6 +117,8 @@ export const en: Record<TranslationKey, string> = {
   'event.usb-up': 'USB active',
   'event.usb-down': 'USB lost',
   'event.mode-change': 'Mode change',
+  'event.observation-start': 'App started, phone already connected',
+  'event.observation-end': 'App stopped watching',
   'source.ioreg': 'ioreg',
   'source.log': 'log',
   'source.usb': 'USB',
@@ -142,13 +145,17 @@ export const en: Record<TranslationKey, string> = {
   'files.cancel': 'Cancel',
   'files.noRoots': 'Pick at least one folder to copy.',
   'files.selected': 'Selected folders: {count}',
+  'files.destinationNeedsPhone': 'Known once the phone is connected',
+  'storage.space': '{free} free of {total}',
+  'tested.samsungOnly':
+    'Tested so far only on Samsung phones. Other phones may work, but this has not been checked.',
   'move.disabled':
     'Move is turned off in this version, so the app never deletes anything from the phone.',
   'move.needsStableUsb': 'Move needs 10 minutes of uninterrupted USB first.',
   'job.title': 'Copy progress',
   'job.status.waiting-for-phone': 'Waiting for the phone to come back',
   'job.status.needs-unlock': 'Waiting for you to unlock the phone',
-  'job.status.busy': 'Waiting for another program to release the phone',
+  'job.status.busy': 'Waiting for the phone, another program may be holding it',
   'job.status.running': 'Copying',
   'job.status.finished': 'Done',
   'job.status.finished-with-errors': 'Finished, some files were not copied',
@@ -159,10 +166,16 @@ export const en: Record<TranslationKey, string> = {
   'job.failed': 'Not copied: {count}',
   'job.current': 'Last file',
   'job.destination': 'Saved in',
+  'job.nothingToCopy':
+    'The chosen folders hold no files, so there was nothing to copy.',
   'error.busy':
-    'These programs are using the phone: {names}. Close them and the copy goes on by itself.',
+    'These programs are running and may be holding the phone: {names}. Close them and the copy goes on by itself.',
+  'error.busySystemService':
+    'ptpcamerad is also running and may be holding the phone. It is a macOS system service and cannot simply be closed: quit Image Capture and Photos, then reconnect the cable.',
   'error.busyUnknown':
-    'Another program is using the phone. Close any photo or file transfer app and try again.',
+    'The phone cannot be opened. Another program may be using it, so close any photo or file transfer app and try again.',
+  'error.notResponding':
+    'The phone stopped responding while USB stayed connected. Copying continues by itself once the phone disconnects and comes back, for example after a restart.',
   'error.needsUnlock':
     'Unlock the phone and choose "File transfer" in the USB notification.',
   'error.noDevice':
@@ -200,6 +213,7 @@ export const en: Record<TranslationKey, string> = {
   'adb.steps.3': 'Open Developer options and turn on USB debugging.',
   'adb.steps.4':
     'Connect the cable and accept the "Allow USB debugging?" prompt on the phone.',
+  'adb.lastKnown': 'Last known, read {date}',
   'adb.capture.running': 'Saving diagnostics from the phone',
   'adb.capture.done': 'Diagnostics saved',
   'adb.capture.partial':
@@ -238,6 +252,9 @@ export const en: Record<TranslationKey, string> = {
   'logs.findingNote':
     'These are patterns found in the logs. They may explain the restarts but do not prove it.',
   'logs.matchedLine': 'Matched line',
+  'logs.bootReason': 'Reason for the last start, as reported by the phone',
+  'logs.noBootReason': 'The phone reported no reason.',
+  'logs.showInFinder': 'Show in Finder',
   'col.capture': 'Capture',
   'col.files': 'Files',
   'col.size': 'Size',
@@ -327,9 +344,6 @@ export const en: Record<TranslationKey, string> = {
   'settings.historyCleared': 'History cleared.',
   'settings.capturesCleared': 'Captures from the phone deleted.',
   'settings.language': 'Language',
-  'settings.theme': 'Theme',
-  'settings.themeLight': 'Light',
-  'settings.themeDark': 'Dark',
   'settings.langPl': 'Polski',
   'settings.langEn': 'English',
 };

@@ -519,12 +519,21 @@ static void report_missing_roots(char *const *roots, int root_count, const int *
     }
 }
 
-// A locked phone shows nothing at all, so only name a missing root when the phone shows something.
-static int finish_with_no_files(char *const *roots, int root_count, const int *missing) {
+static void emit_listed(void) {
+    event_begin("listed");
+    field_number("total", item_count);
+    event_end();
+}
+
+// A locked phone shows nothing at all. One that shows its top level is unlocked, with nothing to copy.
+static int finish_with_no_files(LIBMTP_mtpdevice_t *device) {
     if (!phone_attached()) return EXIT_LOST;
-    tally_t ignored = {0, 0, 0, 0};
-    if (storage_visible) report_missing_roots(roots, root_count, missing, &ignored);
-    return EXIT_LOCKED;
+    if (!storage_visible) return EXIT_LOCKED;
+    emit_listed();
+    tally_t tally = {0, 0, 0, 0};
+    int result = report_incomplete_listing(device, &tally);
+    if (result != EXIT_DONE) return result;
+    return copy_all(device, NULL, &tally);
 }
 
 static int run_copy(LIBMTP_mtpdevice_t *device, int argc, char **argv) {
@@ -543,13 +552,11 @@ static int run_copy(LIBMTP_mtpdevice_t *device, int argc, char **argv) {
     int *missing = calloc((size_t)root_count, sizeof *missing);
     if (missing == NULL) abort();
     collect_roots(device, roots, root_count, missing);
-    if (item_count == 0) return finish_with_no_files(roots, root_count, missing);
+    if (item_count == 0) return finish_with_no_files(device);
 
     if (defer_list != NULL) mark_deferred(defer_list);
     qsort(items, item_count, sizeof *items, compare_items);
-    event_begin("listed");
-    field_number("total", item_count);
-    event_end();
+    emit_listed();
     tally_t tally = {0, 0, 0, 0};
     int result = report_incomplete_listing(device, &tally);
     if (result != EXIT_DONE) return result;
