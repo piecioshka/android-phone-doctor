@@ -152,8 +152,11 @@ export function Logs({ adb, snapshot }: LogsProps) {
       <h2 className="view-title">{t('tab.logs')}</h2>
       <AdbGate adb={adb} snapshot={snapshot} />
       <p className="muted capture-status" role="status">
-        <SourceTag source="adb" />{' '}
-        {status === 'idle' ? null : t(CAPTURE_STATUS_KEYS[status])}
+        {status === 'idle' ? null : (
+          <>
+            <SourceTag source="adb" /> {t(CAPTURE_STATUS_KEYS[status])}
+          </>
+        )}
       </p>
       <h3 className="section-title">{t('logs.captures')}</h3>
       {selected === undefined ? (

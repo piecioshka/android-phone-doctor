@@ -149,12 +149,18 @@ function InstallDialog(props: { installing: boolean; onClose: () => void }) {
 }
 
 /** Says adb is missing and offers the ways to get it; shared by every view. */
-export function InstallPrompt({ installing }: { installing: boolean }) {
+export function InstallPrompt({
+  installing,
+  showMessage = true,
+}: {
+  installing: boolean;
+  showMessage?: boolean;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <div className="install-prompt">
-      <p>{t('adb.missing')}</p>
+      {showMessage ? <p className="adb-not-found">{t('adb.missing')}</p> : null}
       <button
         type="button"
         className="button button-primary install-help"
@@ -207,10 +213,10 @@ export function AdbGate({ adb, snapshot }: AdbGateProps) {
     !phoneHasAdb(snapshot);
   return (
     <section className="card adb-gate">
-      <p>
+      <div className="adb-gate-main">
         <RequiresHint need="adb" />
-      </p>
-      <Message adb={adb} />
+        <Message adb={adb} />
+      </div>
       {showSteps ? <AdbSteps /> : null}
     </section>
   );

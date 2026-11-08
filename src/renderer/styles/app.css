@@ -37,7 +37,7 @@ body {
   align-items: center;
   gap: 12px;
   height: 40px;
-  padding: 0 12px 0 76px;
+  padding: 0 12px 0 84px;
   border-bottom: 1px solid var(--pal-border);
   background: var(--pal-bg-panel);
   -webkit-app-region: drag;
@@ -45,10 +45,19 @@ body {
 }
 
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: var(--pal-font-size-md);
   font-weight: var(--pal-font-weight-semibold);
   white-space: nowrap;
+}
+
+.logo-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 
 .topbar-version {
@@ -143,8 +152,9 @@ body {
 
 .tab-active,
 .tab-active:hover {
-  background: var(--pal-accent);
-  color: var(--pal-accent-text);
+  background: color-mix(in srgb, var(--pal-accent) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--pal-accent);
+  font-weight: var(--pal-font-weight-medium);
 }
 
 .sidebar-label {
@@ -156,14 +166,26 @@ body {
 
 .main {
   min-width: 0;
-  padding: 14px;
+  padding: 20px;
   overflow: auto;
 }
 
 .view {
   display: grid;
-  gap: 12px;
+  gap: 14px;
   align-content: start;
+}
+
+.view > p {
+  margin: 0;
+}
+
+.capture-status:empty {
+  display: none;
+}
+
+.capture-status .source-tag {
+  margin: 0 2px 0 0;
 }
 
 .view-title {
@@ -223,7 +245,7 @@ body {
 
 .card {
   min-width: 0;
-  padding: 10px;
+  padding: 14px;
   border: 1px solid var(--pal-border);
   border-radius: 8px;
 }
@@ -407,12 +429,19 @@ select:focus {
 
 .button-primary {
   border-color: var(--pal-accent);
-  background: var(--pal-accent);
-  color: var(--pal-accent-text);
+  background: var(--pal-primary-bg);
+  color: var(--pal-primary-text);
 }
 
 .button-primary:hover:not(:disabled) {
-  background: var(--pal-accent);
+  background: var(--pal-primary-bg-hover);
+}
+
+.uninstall-app,
+.uninstall-app:disabled {
+  border-color: var(--pal-negative-text);
+  color: var(--pal-negative-text);
+  opacity: 1;
 }
 
 .actions {
@@ -586,23 +615,58 @@ select:focus {
 }
 
 .adb-gate {
-  display: grid;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  align-items: flex-start;
+  padding: 16px;
 }
 
 .adb-gate p {
   margin: 0;
 }
 
+.adb-gate-main {
+  display: grid;
+  flex: 1 1 300px;
+  gap: 10px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.adb-gate .requires-hint {
+  padding: 0 6px;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  color: var(--pal-warning-text);
+  font-size: var(--pal-font-size-xs);
+}
+
+.adb-steps {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.adb-steps .section-title {
+  margin: 0;
+}
+
 .adb-steps ol {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   padding-left: 20px;
 }
 
 .install-prompt {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   justify-items: start;
+}
+
+.adb-not-found {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px dashed var(--pal-warning);
+  border-radius: var(--pal-radius);
 }
 
 .install-dialog {
@@ -776,4 +840,12 @@ select:focus {
 
 .job-empty {
   margin: 4px 0;
+}
+
+.settings-accessory > p.muted {
+  margin: 0;
+}
+
+.settings-data .actions + .actions {
+  margin-top: 8px;
 }

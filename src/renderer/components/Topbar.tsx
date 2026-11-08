@@ -21,7 +21,15 @@ export function Topbar(props: TopbarProps) {
   }, []);
   return (
     <header className="topbar">
-      <h1 className="logo">Android Phone Doctor</h1>
+      <h1 className="logo">
+        <img
+          className="logo-icon"
+          src="./favicon.svg"
+          alt=""
+          draggable={false}
+        />
+        Android Phone Doctor
+      </h1>
       <span className="topbar-status">
         <span className={props.connected ? 'dot dot-on' : 'dot'} />
         {props.status}

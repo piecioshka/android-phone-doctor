@@ -50,6 +50,15 @@ test('sidebar lists the nine tabs', async () => {
   }
 });
 
+test('topbar shows the app icon before the name', async () => {
+  const icon = launched.page.locator('h1 .logo-icon');
+  await expect
+    .poll(() =>
+      icon.evaluate((el) => el instanceof HTMLImageElement && el.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+});
+
 test('topbar shows the app version', async () => {
   await expect(launched.page.locator('.topbar-version')).toHaveText(
     /^v\d+\.\d+\.\d+$/,
@@ -72,7 +81,11 @@ test('uninstall is offered but disabled outside an installed app', async () => {
   await launched.page
     .getByRole('button', { name: 'Settings', exact: true })
     .click();
-  await expect(launched.page.locator('.uninstall-app')).toBeDisabled();
+  const uninstall = launched.page.locator('.uninstall-app');
+  await expect(uninstall).toBeDisabled();
+  await expect(uninstall).toHaveCSS('color', 'rgb(255, 107, 120)');
+  await expect(uninstall).toHaveCSS('border-color', 'rgb(255, 107, 120)');
+  await expect(uninstall).toHaveCSS('opacity', '1');
   await launched.page
     .getByRole('button', { name: 'Overview', exact: true })
     .click();

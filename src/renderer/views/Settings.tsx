@@ -107,9 +107,13 @@ function AdbCard({ adb }: { adb: AdbState | null }) {
       <h3 className="card-title">
         {t('settings.adb')} <SourceTag source="adb" />
       </h3>
-      <p>{t(key, { state: adb.deviceState ?? '' })}</p>
+      <p
+        className={adb.availability === 'no-adb' ? 'adb-not-found' : undefined}
+      >
+        {t(key, { state: adb.deviceState ?? '' })}
+      </p>
       {adb.availability === 'no-adb' ? (
-        <InstallPrompt installing={adb.installing} />
+        <InstallPrompt installing={adb.installing} showMessage={false} />
       ) : null}
     </section>
   );

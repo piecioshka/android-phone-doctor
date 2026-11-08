@@ -242,6 +242,10 @@ test('install help closes with its button and fits a narrow window', async () =>
 
 test('without adb the steps for USB debugging appear', async () => {
   const page = await launchWithoutAdb();
+  await expect(page.locator('.adb-not-found')).toHaveCSS(
+    'border-top-style',
+    'dashed',
+  );
   await expect(page.locator('.adb-steps')).toContainText('Build number');
   await expect(page.locator('.adb-steps')).toContainText(
     'Software information',

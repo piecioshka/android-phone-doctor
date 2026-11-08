@@ -42,6 +42,9 @@
   --pal-button-bg: #2a2e35;
   --pal-button-bg-hover: #333841;
   --pal-button-shadow: 0 1px 1px rgb(0 0 0 / 0.4);
+  --pal-primary-bg: var(--pal-accent);
+  --pal-primary-bg-hover: var(--pal-accent);
+  --pal-primary-text: var(--pal-accent-text);
   color-scheme: dark;
 }
 
@@ -66,4 +69,11 @@
   --pal-focus: #66d9ef;
   --pal-button-bg: #3e3d32;
   --pal-button-bg-hover: #49483e;
+  --pal-primary-bg: color-mix(in srgb, var(--pal-accent) 16%, var(--pal-bg));
+  --pal-primary-bg-hover: color-mix(
+    in srgb,
+    var(--pal-accent) 26%,
+    var(--pal-bg)
+  );
+  --pal-primary-text: var(--pal-accent);
 }
