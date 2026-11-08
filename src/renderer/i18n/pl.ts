@@ -196,7 +196,6 @@ export const pl = {
   'adb.missing':
     'Android Phone Doctor potrzebuje narzędzia adb z Androida, żeby odczytać telefon, a nie znalazł go na tym Macu.',
   'adb.install.show': 'Jak zainstalować adb',
-  'adb.install.hide': 'Ukryj instrukcje',
   'adb.install.title': 'Sposoby instalacji adb',
   'adb.install.app': 'W tej aplikacji (najprościej)',
   'adb.install.brew': 'Przez Homebrew',

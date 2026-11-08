@@ -605,6 +605,27 @@ select:focus {
   justify-items: start;
 }
 
+.install-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 16px;
+  overflow-y: auto;
+  border: 1px solid var(--pal-border);
+  border-radius: 8px;
+  background: var(--pal-bg-panel);
+  color: var(--pal-text);
+}
+
+.install-dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.install-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
 .install-guide {
   display: grid;
   gap: 12px;
@@ -618,6 +639,7 @@ select:focus {
 .install-way {
   display: grid;
   gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
 }
 

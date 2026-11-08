@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AdbState } from '../../shared/adb';
 import type { PortSnapshot } from '../../shared/types';
 import { useT } from '../i18n';
@@ -82,7 +82,6 @@ function InstallGuide({ installing }: { installing: boolean }) {
   };
   return (
     <div className="install-guide">
-      <h3 className="section-title">{t('adb.install.title')}</h3>
       <InAppDownload installing={installing} />
       <InstallWay
         title={t('adb.install.brew')}
@@ -108,29 +107,65 @@ function InstallGuide({ installing }: { installing: boolean }) {
   );
 }
 
+function InstallDialog(props: { installing: boolean; onClose: () => void }) {
+  const t = useT();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<Element | null>(null);
+  useEffect(() => {
+    const el = dialog.current;
+    if (el && !el.open) {
+      opener.current = document.activeElement;
+      el.showModal();
+    }
+  }, []);
+  const handleClose = (): void => {
+    props.onClose();
+    if (opener.current instanceof HTMLElement) {
+      opener.current.focus();
+    }
+  };
+  return (
+    <dialog
+      ref={dialog}
+      className="install-dialog"
+      aria-labelledby="install-title"
+      onClose={handleClose}
+    >
+      <h3 id="install-title" className="dialog-title">
+        {t('adb.install.title')}
+      </h3>
+      <InstallGuide installing={props.installing} />
+      <div className="install-dialog-actions">
+        <button
+          type="button"
+          className="button"
+          onClick={() => dialog.current?.close()}
+        >
+          {t('dialog.close')}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 /** Says adb is missing and offers the ways to get it; shared by every view. */
 export function InstallPrompt({ installing }: { installing: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  // A download outlives this view, so coming back must show its progress.
-  const showGuide = open || installing;
   return (
     <div className="install-prompt">
       <p>{t('adb.missing')}</p>
       <button
         type="button"
-        className={
-          showGuide
-            ? 'button install-help'
-            : 'button button-primary install-help'
-        }
-        aria-expanded={showGuide}
-        disabled={installing}
-        onClick={() => setOpen(!showGuide)}
+        className="button button-primary install-help"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
       >
-        {t(showGuide ? 'adb.install.hide' : 'adb.install.show')}
+        {t(installing ? 'adb.installing' : 'adb.install.show')}
       </button>
-      {showGuide ? <InstallGuide installing={installing} /> : null}
+      {open ? (
+        <InstallDialog installing={installing} onClose={() => setOpen(false)} />
+      ) : null}
     </div>
   );
 }

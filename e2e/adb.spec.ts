@@ -203,24 +203,41 @@ test('every view that needs adb offers the same install help', async () => {
   }
 });
 
-test('install help lists every way only after a click, nothing downloads', async () => {
+test('install help opens in a modal with every way, nothing downloads', async () => {
   const page = await launchWithoutAdb();
-  const guide = page.locator('.install-guide');
-  await expect(guide).toHaveCount(0);
-  await page.getByRole('button', { name: 'How to install adb' }).click();
-  await expect(page.locator('.install-way')).toHaveCount(4);
-  await expect(guide).toContainText(
+  const dialog = page.locator('dialog.install-dialog');
+  const howTo = page.getByRole('button', { name: 'How to install adb' });
+  await expect(dialog).toHaveCount(0);
+  await howTo.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.install-way')).toHaveCount(4);
+  await expect(dialog).toContainText(
     'brew install --cask android-platform-tools',
   );
-  await expect(guide).toContainText('Android Studio');
+  await expect(dialog).toContainText('Android Studio');
   await expect(
-    page.getByRole('button', { name: 'Download adb from Google' }),
+    dialog.getByRole('button', { name: 'Download adb from Google' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Hide the instructions' }).click();
-  await expect(guide).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(howTo).toBeFocused();
   expect(
     readdirSync(join(launched.dir, 'user-data')).includes('platform-tools'),
   ).toBe(false);
+});
+
+test('install help closes with its button and fits a narrow window', async () => {
+  const page = await launchWithoutAdb();
+  await launched.app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]?.setSize(400, 600);
+  });
+  await page.getByRole('button', { name: 'How to install adb' }).click();
+  const dialog = page.locator('dialog.install-dialog');
+  await expect
+    .poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBe(0);
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test('without adb the steps for USB debugging appear', async () => {

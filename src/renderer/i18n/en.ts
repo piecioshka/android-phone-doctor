@@ -195,7 +195,6 @@ export const en: Record<TranslationKey, string> = {
   'adb.missing':
     'Android Phone Doctor needs the Android tool adb to read the phone, and it was not found on this Mac.',
   'adb.install.show': 'How to install adb',
-  'adb.install.hide': 'Hide the instructions',
   'adb.install.title': 'Ways to install adb',
   'adb.install.app': 'In this app (easiest)',
   'adb.install.brew': 'With Homebrew',
