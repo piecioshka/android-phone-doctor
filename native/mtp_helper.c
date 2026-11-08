@@ -3,6 +3,15 @@
 // One-shot by design: it exits as soon as the phone disappears and the app starts
 // it again, so a dead USB session never leaves stale state behind. Only the delete
 // command writes to the phone, and it refuses anything it cannot positively identify.
+//
+// Protocol:
+//   info                                                  storage events
+//   children <storage> <parent>                           entry events
+//   thumb <id> <out>                                      thumb event
+//   copy <destination> <root>...                          listed, copied, skipped, failed, finished events
+//   delete <id> <expected_size> <expected_name> <expected_mtime>   deleted event, or failed with nothing deleted
+// A <root> is a folder path from the top of a storage, such as DCIM or DCIM/Camera.
+// Object ids may be reassigned between sessions, so delete must match size, name and mtime.
 
 #include <libmtp.h>
 
@@ -30,10 +39,13 @@ enum {
     EXIT_INTERNAL = 70,
 };
 
-#ifndef FILE_TIMEOUT_SECONDS
-#define FILE_TIMEOUT_SECONDS 600
-#endif
-enum { MAX_DEPTH = 32, LIST_TIMEOUT_SECONDS = 180, BUSY_DETAIL_SIZE = 1024 };
+enum {
+    MAX_DEPTH = 32,
+    LIST_TIMEOUT_SECONDS = 180,
+    STALL_SECONDS = 120,
+    MAX_CONSECUTIVE_FAILURES = 3,
+    BUSY_DETAIL_SIZE = 1024,
+};
 
 // A failed transfer where no problem with the Mac side could be found.
 enum { TRANSFER_FAILED = -1 };
@@ -48,11 +60,14 @@ typedef struct {
 
 typedef struct {
     size_t copied, skipped, failed;
+    int consecutive_failures;
 } tally_t;
 
 static item_t *items;
 static size_t item_count, item_capacity;
 static int listing_truncated;
+static int storage_visible;
+static unsigned int stall_seconds = STALL_SECONDS;
 static FILE *events;
 static const char *volatile part_in_progress;
 
@@ -272,29 +287,47 @@ static void collect(LIBMTP_mtpdevice_t *device, uint32_t storage, uint32_t paren
     }
 }
 
-static int is_root_folder(const LIBMTP_file_t *file, char *const *roots, int root_count) {
-    if (file->filetype != LIBMTP_FILETYPE_FOLDER || !is_safe_name(file->filename)) return 0;
-    for (int i = 0; i < root_count; i++) {
-        if (strcmp(file->filename, roots[i]) == 0) return 1;
-    }
-    return 0;
-}
-
-static void collect_storage(LIBMTP_mtpdevice_t *device, uint32_t storage, char *const *roots, int root_count) {
-    char base[16];
-    snprintf(base, sizeof base, "%08x", storage);
-    LIBMTP_file_t *file = list_folder(device, storage, LIBMTP_FILES_AND_FOLDERS_ROOT);
+// Finds a direct subfolder by name. Unsafe names never match.
+static int find_folder(LIBMTP_mtpdevice_t *device, uint32_t storage, uint32_t parent, const char *name, uint32_t *id) {
+    int found = 0;
+    LIBMTP_file_t *file = list_folder(device, storage, parent);
+    if (parent == LIBMTP_FILES_AND_FOLDERS_ROOT && file != NULL) storage_visible = 1;
     while (file != NULL) {
         LIBMTP_file_t *next = file->next;
-        if (is_root_folder(file, roots, root_count)) {
-            char *prefix;
-            if (asprintf(&prefix, "%s/%s", base, file->filename) < 0) abort();
-            collect(device, storage, file->item_id, prefix, 0);
-            free(prefix);
+        if (!found && file->filetype == LIBMTP_FILETYPE_FOLDER && is_safe_name(file->filename) &&
+            strcmp(file->filename, name) == 0) {
+            *id = file->item_id;
+            found = 1;
         }
         LIBMTP_destroy_file_t(file);
         file = next;
     }
+    return found;
+}
+
+// Returns whether the root exists on this storage, adding its files if it does.
+static int collect_root(LIBMTP_mtpdevice_t *device, uint32_t storage, const char *root) {
+    char *segments = strdup(root);
+    char *prefix;
+    if (segments == NULL || asprintf(&prefix, "%08x", storage) < 0) abort();
+    uint32_t folder = LIBMTP_FILES_AND_FOLDERS_ROOT;
+    int walked = 0, found = 1;
+    char *cursor = NULL;
+    for (char *name = strtok_r(segments, "/", &cursor); name != NULL && found; name = strtok_r(NULL, "/", &cursor)) {
+        found = is_safe_name(name) && find_folder(device, storage, folder, name, &folder);
+        if (found) {
+            char *longer;
+            if (asprintf(&longer, "%s/%s", prefix, name) < 0) abort();
+            free(prefix);
+            prefix = longer;
+            walked = 1;
+        }
+    }
+    found = found && walked;
+    if (found) collect(device, storage, folder, prefix, 0);
+    free(prefix);
+    free(segments);
+    return found;
 }
 
 // Photos before videos, so large videos cannot eat a short working window.
@@ -321,10 +354,19 @@ static int resolve_target(char **target, const item_t *item) {
     return stat(*target, &info) != 0 || (uint64_t)info.st_size == item->size ? 0 : -1;
 }
 
+// The watchdog watches for a stall, so a large file may take as long as it keeps moving.
+static int on_transfer_progress(uint64_t const sent, uint64_t const total, void const *const data) {
+    (void)sent;
+    (void)total;
+    (void)data;
+    alarm(stall_seconds);
+    return 0;
+}
+
 // Returns 0 once the .part is complete, a local errno, or TRANSFER_FAILED.
 static int receive_part(LIBMTP_mtpdevice_t *device, const item_t *item, const char *part) {
     errno = 0;
-    int transfer_failed = LIBMTP_Get_File_To_File(device, item->id, part, NULL, NULL) != 0;
+    int transfer_failed = LIBMTP_Get_File_To_File(device, item->id, part, on_transfer_progress, NULL) != 0;
     int transfer_errno = errno;
     if (!transfer_failed && has_expected_size(part, item->size)) return 0;
     if (transfer_failed && is_destination_errno(transfer_errno)) return transfer_errno;
@@ -358,7 +400,10 @@ static int handle_failure(LIBMTP_mtpdevice_t *device, const char *path, int erro
     emit_failed(path, error > 0 ? strerror(error) : first_error_text(device, "transfer failed"));
     tally->failed++;
     LIBMTP_Clear_Errorstack(device);
-    return EXIT_DONE;
+    if (error > 0) return EXIT_DONE;  // A bad file name says nothing about the session.
+    // USB can stay enumerated after the MTP session has died, so repeated failures count as lost.
+    tally->consecutive_failures++;
+    return tally->consecutive_failures >= MAX_CONSECUTIVE_FAILURES ? EXIT_LOST : EXIT_DONE;
 }
 
 static void emit_copied(size_t index, const char *path, uint64_t size) {
@@ -384,7 +429,7 @@ static int copy_one(LIBMTP_mtpdevice_t *device, const char *destination, size_t 
     int conflict = resolve_target(&target, item);
     const char *path = target + strlen(destination) + 1;
     int result = EXIT_DONE;
-    alarm(FILE_TIMEOUT_SECONDS);
+    alarm(stall_seconds);
     if (conflict != 0) {
         emit_failed(path, "a different file already has this name");
         tally->failed++;
@@ -395,6 +440,7 @@ static int copy_one(LIBMTP_mtpdevice_t *device, const char *destination, size_t 
         int error = save_item(device, item, target);
         if (error == 0) {
             tally->copied++;
+            tally->consecutive_failures = 0;
             emit_copied(index, path, item->size);
         } else {
             result = handle_failure(device, path, error, tally);
@@ -431,23 +477,54 @@ static int report_incomplete_listing(LIBMTP_mtpdevice_t *device, tally_t *tally)
     return EXIT_DONE;
 }
 
+// Marks in *missing the roots found on no storage.
+static void collect_roots(LIBMTP_mtpdevice_t *device, char *const *roots, int root_count, int *missing) {
+    for (int i = 0; i < root_count; i++) {
+        missing[i] = 1;
+        for (LIBMTP_devicestorage_t *storage = device->storage; storage != NULL; storage = storage->next) {
+            if (collect_root(device, storage->id, roots[i])) missing[i] = 0;
+        }
+    }
+}
+
+static void report_missing_roots(char *const *roots, int root_count, const int *missing, tally_t *tally) {
+    for (int i = 0; i < root_count; i++) {
+        if (missing[i]) {
+            emit_failed(roots[i], "folder not found on the phone");
+            tally->failed++;
+        }
+    }
+}
+
+// A locked phone shows nothing at all, so only name a missing root when the phone shows something.
+static int finish_with_no_files(char *const *roots, int root_count, const int *missing) {
+    if (!phone_attached()) return EXIT_LOST;
+    tally_t ignored = {0, 0, 0, 0};
+    if (storage_visible) report_missing_roots(roots, root_count, missing, &ignored);
+    return EXIT_LOCKED;
+}
+
 static int run_copy(LIBMTP_mtpdevice_t *device, int argc, char **argv) {
     if (LIBMTP_Get_Storage(device, LIBMTP_STORAGE_SORTBY_NOTSORTED) != 0 || device->storage == NULL) {
         return locked_or_lost();
     }
     LIBMTP_Clear_Errorstack(device);
-    for (LIBMTP_devicestorage_t *storage = device->storage; storage != NULL; storage = storage->next) {
-        collect_storage(device, storage->id, argv + 1, argc - 1);
-    }
-    if (item_count == 0) return locked_or_lost();
+    char *const *roots = argv + 1;
+    int root_count = argc - 1;
+    int *missing = calloc((size_t)root_count, sizeof *missing);
+    if (missing == NULL) abort();
+    collect_roots(device, roots, root_count, missing);
+    if (item_count == 0) return finish_with_no_files(roots, root_count, missing);
 
     qsort(items, item_count, sizeof *items, compare_items);
     event_begin("listed");
     field_number("total", item_count);
     event_end();
-    tally_t tally = {0, 0, 0};
+    tally_t tally = {0, 0, 0, 0};
     int result = report_incomplete_listing(device, &tally);
-    return result != EXIT_DONE ? result : copy_all(device, argv[0], &tally);
+    if (result != EXIT_DONE) return result;
+    report_missing_roots(roots, root_count, missing, &tally);
+    return copy_all(device, argv[0], &tally);
 }
 
 // --- Other commands ------------------------------------------------------------
@@ -544,15 +621,25 @@ static int run_thumb(LIBMTP_mtpdevice_t *device, int argc, char **argv) {
     return EXIT_DONE;
 }
 
+typedef struct {
+    uint64_t size;
+    const char *name;
+    uint64_t mtime;
+} expected_object_t;
+
 // Returns NULL when the object may be deleted, otherwise why it may not.
-static const char *delete_refusal(LIBMTP_mtpdevice_t *device, uint32_t id, uint64_t expected_size) {
+static const char *delete_refusal(LIBMTP_mtpdevice_t *device, uint32_t id, const expected_object_t *expected) {
     LIBMTP_file_t *file = LIBMTP_Get_Filemetadata(device, id);
     if (file == NULL) return "object not found on the phone";
     const char *refusal = NULL;
     if (file->filetype == LIBMTP_FILETYPE_FOLDER) {
         refusal = "object is a folder";
-    } else if (file->filesize != expected_size) {
+    } else if (file->filesize != expected->size) {
         refusal = "size on the phone differs from the expected size";
+    } else if (file->filename == NULL || strcmp(file->filename, expected->name) != 0) {
+        refusal = "name on the phone differs from the expected name";
+    } else if (file->modificationdate < 0 || (uint64_t)file->modificationdate != expected->mtime) {
+        refusal = "modification time on the phone differs from the expected time";
     }
     LIBMTP_destroy_file_t(file);
     return refusal;
@@ -560,9 +647,13 @@ static const char *delete_refusal(LIBMTP_mtpdevice_t *device, uint32_t id, uint6
 
 static int run_delete(LIBMTP_mtpdevice_t *device, int argc, char **argv) {
     (void)argc;
-    uint64_t id, expected_size;
-    if (!parse_number(argv[0], UINT32_MAX, &id) || !parse_number(argv[1], UINT64_MAX, &expected_size)) return EXIT_USAGE;
-    const char *refusal = delete_refusal(device, (uint32_t)id, expected_size);
+    uint64_t id;
+    expected_object_t expected = {0, argv[2], 0};
+    if (!parse_number(argv[0], UINT32_MAX, &id) || !parse_number(argv[1], UINT64_MAX, &expected.size) ||
+        !parse_number(argv[3], INT64_MAX, &expected.mtime)) {
+        return EXIT_USAGE;
+    }
+    const char *refusal = delete_refusal(device, (uint32_t)id, &expected);
     if (refusal != NULL) {
         emit_id_failed((uint32_t)id, refusal);
         return failed_or_lost();
@@ -587,8 +678,15 @@ typedef struct {
 
 static const command_t COMMANDS[] = {
     {"info", 0, 0, run_info},     {"children", 2, 2, run_children}, {"thumb", 2, 2, run_thumb},
-    {"copy", 2, INT32_MAX, run_copy}, {"delete", 2, 2, run_delete},
+    {"copy", 2, INT32_MAX, run_copy}, {"delete", 4, 4, run_delete},
 };
+
+// Tests set this so a stall can be observed in a second instead of minutes.
+static void read_stall_seconds(void) {
+    const char *text = getenv("PHONE_DOCTOR_STALL_SECONDS");
+    uint64_t seconds;
+    if (text != NULL && parse_number(text, UINT32_MAX, &seconds) && seconds > 0) stall_seconds = (unsigned int)seconds;
+}
 
 static const command_t *find_command(int argc, char **argv) {
     if (argc < 2) return NULL;
@@ -607,10 +705,11 @@ int main(int argc, char **argv) {
     if (command == NULL) {
         fprintf(stderr,
                 "Usage: %s info | children <storage> <parent> | thumb <id> <out> | "
-                "copy <destination> <root>... | delete <id> <expected_size>\n",
+                "copy <destination> <root>... | delete <id> <expected_size> <expected_name> <expected_mtime>\n",
                 argv[0]);
         return EXIT_USAGE;
     }
+    read_stall_seconds();
     signal(SIGALRM, on_watchdog);
     alarm(LIST_TIMEOUT_SECONDS);
     LIBMTP_Init();

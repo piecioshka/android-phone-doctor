@@ -19,6 +19,7 @@ const BUILD = join(NATIVE, 'build');
 const HELPER = join(BUILD, 'phone-doctor-mtp-fake');
 const CAMERA = '00010001/DCIM/Camera';
 const PICTURES = '00010001/Pictures';
+const FAST_STALL = { PHONE_DOCTOR_STALL_SECONDS: '1' };
 
 interface HelperEvent {
   event: string;
@@ -202,17 +203,106 @@ describe('copy across restarts', () => {
     });
   });
 
-  it('exits 4 and removes the .part when a transfer hangs', () => {
-    const result = copy({ FAKE_HANG_ID: '31' });
-
-    expect(result.status).toBe(4);
-    expect(partFiles()).toEqual([]);
-  });
-
   it('exits 4 when the phone dies during listing', () => {
     const result = copy({ FAKE_DIE_DURING_LIST: '1' });
 
     expect(result.status).toBe(4);
+    expect(named(result, 'finished')).toEqual([]);
+  });
+});
+
+describe('copy watchdog', () => {
+  it('finishes a transfer that progresses for longer than the stall period', () => {
+    const result = copy({ FAKE_SLOW_ID: '31', ...FAST_STALL });
+
+    expect(result.status).toBe(0);
+    expect(readFileSync(join(destination, CAMERA, 'new.jpg'), 'utf8')).toBe(
+      'xxxx',
+    );
+  });
+
+  it('exits 4 and removes the .part when progress stops', () => {
+    const result = copy({ FAKE_HANG_ID: '31', ...FAST_STALL });
+
+    expect(result.status).toBe(4);
+    expect(named(result, 'finished')).toEqual([]);
+    expect(partFiles()).toEqual([]);
+  });
+});
+
+describe('copy on a dead session', () => {
+  let attemptLog: string;
+
+  function attempts(): string[] {
+    return readFileSync(attemptLog, 'utf8').trim().split('\n');
+  }
+
+  beforeEach(() => {
+    attemptLog = join(destination, 'attempts.log');
+  });
+
+  it('exits 4 after three failures in a row with USB still present', () => {
+    const result = copy({ FAKE_ALL_FAIL: '1', FAKE_ATTEMPT_LOG: attemptLog });
+
+    expect(result.status).toBe(4);
+    expect(named(result, 'finished')).toEqual([]);
+    expect(attempts()).toHaveLength(3);
+    expect(partFiles()).toEqual([]);
+  });
+
+  it('starts counting again after a successful transfer', () => {
+    const result = copy({
+      FAKE_FAIL_ID: '31,20,32',
+      FAKE_ATTEMPT_LOG: attemptLog,
+    });
+
+    expect(result.status).toBe(5);
+    expect(attempts()).toHaveLength(4);
+    expect(result.events.at(-1)).toMatchObject({ copied: 1, failed: 3 });
+  });
+});
+
+describe('copy roots', () => {
+  it('accepts a nested folder and keeps the phone path', () => {
+    const result = run(['copy', destination, 'DCIM/Camera']);
+
+    expect(result.status).toBe(0);
+    expect(allFiles(destination).sort()).toEqual([
+      `${CAMERA}/new.jpg`,
+      `${CAMERA}/newest.mp4`,
+      `${CAMERA}/old.jpg`,
+    ]);
+  });
+
+  it('reports a missing root and still copies the others', () => {
+    const result = run(['copy', destination, 'Nope/Deeper', 'Pictures']);
+
+    expect(result.status).toBe(5);
+    expect(allFiles(destination)).toEqual([`${PICTURES}/shot.png`]);
+    expect(first(result, 'failed').path).toBe('Nope/Deeper');
+    expect(result.events.at(-1)).toMatchObject({ copied: 1, failed: 1 });
+  });
+
+  it('applies the name safety rules to every segment', () => {
+    for (const root of ['DCIM/.thumbnails', 'DCIM/../Android', '..']) {
+      const result = run(['copy', destination, root, 'Pictures']);
+
+      expect(first(result, 'failed').path).toBe(root);
+    }
+    expect(allFiles(destination)).toEqual([`${PICTURES}/shot.png`]);
+  });
+
+  it('does not accept a file as a folder on the way', () => {
+    const result = run(['copy', destination, 'Pictures/shot.png', 'DCIM']);
+
+    expect(first(result, 'failed').path).toBe('Pictures/shot.png');
+  });
+
+  it('exits 3 and names the root when no root exists', () => {
+    const result = run(['copy', destination, 'Nope']);
+
+    expect(result.status).toBe(3);
+    expect(first(result, 'failed').path).toBe('Nope');
     expect(named(result, 'finished')).toEqual([]);
   });
 });
@@ -514,16 +604,16 @@ describe('delete', () => {
     return existsSync(log) ? readFileSync(log, 'utf8') : '';
   }
 
-  function remove(id: string, size: string): Run {
-    return run(['delete', id, size], { FAKE_DELETE_LOG: log });
+  function remove(...args: string[]): Run {
+    return run(['delete', ...args], { FAKE_DELETE_LOG: log });
   }
 
   beforeEach(() => {
     log = join(destination, 'deleted.log');
   });
 
-  it('deletes when the phone reports the expected size', () => {
-    const result = remove('31', '4');
+  it('deletes when size, name and mtime all match', () => {
+    const result = remove('31', '4', 'new.jpg', '3000');
 
     expect(result.status).toBe(0);
     expect(result.events).toEqual([{ event: 'deleted', id: 31 }]);
@@ -531,7 +621,23 @@ describe('delete', () => {
   });
 
   it('refuses when the phone reports a different size', () => {
-    const result = remove('31', '5');
+    const result = remove('31', '5', 'new.jpg', '3000');
+
+    expect(result.status).toBe(5);
+    expect(result.events[0]).toMatchObject({ event: 'failed', path: '31' });
+    expect(deleted()).toBe('');
+  });
+
+  it('refuses when the phone reports a different name', () => {
+    const result = remove('31', '4', 'other.jpg', '3000');
+
+    expect(result.status).toBe(5);
+    expect(result.events[0]).toMatchObject({ event: 'failed', path: '31' });
+    expect(deleted()).toBe('');
+  });
+
+  it('refuses when the phone reports a different mtime', () => {
+    const result = remove('31', '4', 'new.jpg', '3001');
 
     expect(result.status).toBe(5);
     expect(result.events[0]).toMatchObject({ event: 'failed', path: '31' });
@@ -539,22 +645,24 @@ describe('delete', () => {
   });
 
   it('refuses when the object cannot be found', () => {
-    const result = remove('777', '4');
+    const result = remove('777', '4', 'new.jpg', '3000');
 
     expect(result.status).toBe(5);
     expect(result.events[0]).toMatchObject({ event: 'failed', path: '777' });
     expect(deleted()).toBe('');
   });
 
-  it('refuses to delete a folder even when the size matches', () => {
-    const result = remove('10', '0');
+  it('refuses to delete a folder even when everything matches', () => {
+    const result = remove('10', '0', 'Camera', '0');
 
     expect(result.status).toBe(5);
     expect(deleted()).toBe('');
   });
 
-  it('refuses a malformed size', () => {
-    expect(remove('31', '4x').status).toBe(64);
+  it('refuses malformed or missing arguments', () => {
+    expect(remove('31', '4x', 'new.jpg', '3000').status).toBe(64);
+    expect(remove('31', '4', 'new.jpg', 'soon').status).toBe(64);
+    expect(remove('31', '4').status).toBe(64);
     expect(deleted()).toBe('');
   });
 });

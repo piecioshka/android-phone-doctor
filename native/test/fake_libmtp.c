@@ -14,9 +14,12 @@
 //   FAKE_HUGE               Pictures holds a file no disk can fit, and its transfer fails
 //   FAKE_LONG_NAME          Pictures holds a file whose name only just fits, without room for ".part"
 //   FAKE_DISK_FULL          a transfer writes a little, then fails with ENOSPC in errno
-//   FAKE_FAIL_ID=N          the transfer of object N fails, the phone stays
+//   FAKE_FAIL_ID=N,M        the transfer of the listed objects fails, the phone stays
+//   FAKE_ALL_FAIL           every transfer fails while the phone stays attached
 //   FAKE_SHORT_ID=N         the transfer of object N reports success with too few bytes
-//   FAKE_HANG_ID=N          the transfer of object N never returns
+//   FAKE_HANG_ID=N          the transfer of object N reports some progress, then never returns
+//   FAKE_SLOW_ID=N          the transfer of object N keeps reporting progress for 2.5 s, then succeeds
+//   FAKE_ATTEMPT_LOG=PATH   the id of every attempted transfer is appended to PATH
 //   FAKE_NO_THUMB           the phone has no thumbnails
 //   FAKE_DELETE_LOG=PATH    deleted object ids are appended to PATH
 #include <libmtp.h>
@@ -62,7 +65,7 @@ static const node_t ODD_NAMES[] = {
 
 static const node_t HUGE_FILE = {2, 50, "huge.jpg", 0, 1ULL << 60, 4000};
 
-enum { LONG_NAME_LENGTH = 253 };
+enum { LONG_NAME_LENGTH = 253, TICK_MICROSECONDS = 250000, SLOW_TICKS = 10, HANG_TICKS = 2 };
 
 static int transfers_done;
 static int vanished;
@@ -73,7 +76,12 @@ static int env_is_set(const char *name) { return getenv(name) != NULL; }
 
 static int env_matches_id(const char *name, uint32_t id) {
     const char *value = getenv(name);
-    return value != NULL && (uint32_t)strtoul(value, NULL, 10) == id;
+    while (value != NULL && *value != '\0') {
+        char *end;
+        if ((uint32_t)strtoul(value, &end, 10) == id) return 1;
+        value = *end == ',' ? end + 1 : NULL;
+    }
+    return 0;
 }
 
 static int dead(void) {
@@ -196,12 +204,26 @@ static int write_bytes(const char *path, uint64_t count) {
     return 0;
 }
 
+static void log_id(const char *variable, uint32_t id) {
+    const char *log = getenv(variable);
+    if (log == NULL) return;
+    FILE *out = fopen(log, "a");
+    fprintf(out, "%u\n", id);
+    fclose(out);
+}
+
+static void tick(LIBMTP_progressfunc_t progress, void const *const data, int ticks) {
+    for (int i = 0; i < ticks; i++) {
+        usleep(TICK_MICROSECONDS);
+        if (progress != NULL) progress((uint64_t)i, (uint64_t)ticks, data);
+    }
+}
+
 int LIBMTP_Get_File_To_File(LIBMTP_mtpdevice_t *device, uint32_t id, char const *const path,
                             LIBMTP_progressfunc_t progress, void const *const data) {
     (void)device;
-    (void)progress;
-    (void)data;
-    if (dead() || id == HUGE_FILE.id) return fail_from_phone(path);
+    log_id("FAKE_ATTEMPT_LOG", id);
+    if (dead() || id == HUGE_FILE.id || env_is_set("FAKE_ALL_FAIL")) return fail_from_phone(path);
     if (env_is_set("FAKE_DISK_FULL")) {
         write_bytes(path, 1);
         errno = ENOSPC;
@@ -209,9 +231,11 @@ int LIBMTP_Get_File_To_File(LIBMTP_mtpdevice_t *device, uint32_t id, char const 
     }
     if (env_matches_id("FAKE_HANG_ID", id)) {
         write_bytes(path, 1);
+        tick(progress, data, HANG_TICKS);
         for (;;) pause();
     }
     if (env_matches_id("FAKE_FAIL_ID", id)) return fail_from_phone(path);
+    if (env_matches_id("FAKE_SLOW_ID", id)) tick(progress, data, SLOW_TICKS);
     const node_t *node = find_node(id);
     uint64_t size = node != NULL ? node->size : 1;
     if (env_matches_id("FAKE_SHORT_ID", id)) size = 1;
@@ -237,12 +261,7 @@ int LIBMTP_Get_Thumbnail(LIBMTP_mtpdevice_t *device, uint32_t const id, unsigned
 
 int LIBMTP_Delete_Object(LIBMTP_mtpdevice_t *device, uint32_t id) {
     (void)device;
-    const char *log = getenv("FAKE_DELETE_LOG");
-    if (log != NULL) {
-        FILE *out = fopen(log, "a");
-        fprintf(out, "%u\n", id);
-        fclose(out);
-    }
+    log_id("FAKE_DELETE_LOG", id);
     return 0;
 }
 
