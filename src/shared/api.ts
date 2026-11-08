@@ -40,6 +40,7 @@ export const CHANNELS = {
   setDefaultAction: 'phone-doctor:set-default-action',
   clearHistory: 'phone-doctor:clear-history',
   clearCaptures: 'phone-doctor:clear-captures',
+  appVersion: 'phone-doctor:app-version',
   exportReport: 'phone-doctor:export-report',
 } as const;
 
@@ -87,6 +88,7 @@ export interface PhoneDoctorApi {
   clearHistory(): Promise<void>;
   /** Deletes the saved ADB capture folders. */
   clearCaptures(): Promise<void>;
+  getAppVersion(): Promise<string>;
   /** Asks where to save, then writes the PDF; resolves with the file name. */
   exportReport(request: {
     includeIdentifiers: boolean;

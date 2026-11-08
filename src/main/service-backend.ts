@@ -47,6 +47,7 @@ export function startServiceBackend(deps: ServiceBackendDeps): void {
     },
     clearHistory: () => deps.store.clear(),
     clearCaptures: () => clearCaptures(capturesDir),
+    appVersion: () => app.getVersion(),
   });
   registerReportIpc({
     build: () => {

@@ -209,6 +209,7 @@ export interface SettingsIpcDeps {
   setDefaultAction: (action: 'copy' | 'move') => void;
   clearHistory: () => void;
   clearCaptures: () => Promise<void>;
+  appVersion: () => string;
 }
 
 export function registerSettingsIpc(deps: SettingsIpcDeps): void {
@@ -219,6 +220,7 @@ export function registerSettingsIpc(deps: SettingsIpcDeps): void {
   });
   ipcMain.handle(CHANNELS.clearHistory, () => deps.clearHistory());
   ipcMain.handle(CHANNELS.clearCaptures, () => deps.clearCaptures());
+  ipcMain.handle(CHANNELS.appVersion, () => deps.appVersion());
 }
 
 export interface ReportIpcDeps {

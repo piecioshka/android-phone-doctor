@@ -51,6 +51,12 @@ body {
   white-space: nowrap;
 }
 
+.topbar-version {
+  flex: none;
+  color: var(--pal-text-muted);
+  font-size: var(--pal-font-size-sm);
+}
+
 .topbar-status {
   display: flex;
   align-items: center;

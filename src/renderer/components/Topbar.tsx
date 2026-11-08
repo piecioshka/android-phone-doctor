@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useT, type Lang } from '../i18n';
 import { GithubMark } from './GithubMark';
 
@@ -14,9 +15,16 @@ interface TopbarProps {
 
 export function Topbar(props: TopbarProps) {
   const t = useT();
+  const [version, setVersion] = useState('');
+  useEffect(() => {
+    void window.phoneDoctor.getAppVersion().then(setVersion);
+  }, []);
   return (
     <header className="topbar">
       <h1 className="logo">Android Phone Doctor</h1>
+      {version === '' ? null : (
+        <span className="topbar-version">v{version}</span>
+      )}
       <span className="topbar-status">
         <span className={props.connected ? 'dot dot-on' : 'dot'} />
         {props.status}

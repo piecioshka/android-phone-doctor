@@ -50,6 +50,12 @@ test('sidebar lists the nine tabs', async () => {
   }
 });
 
+test('topbar shows the app version', async () => {
+  await expect(launched.page.locator('.topbar-version')).toHaveText(
+    /^v\d+\.\d+\.\d+$/,
+  );
+});
+
 test('topbar right side is language, then GitHub', async () => {
   const { page } = launched;
   const labels = await page
