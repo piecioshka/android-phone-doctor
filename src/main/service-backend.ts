@@ -1,5 +1,6 @@
+import { spawn } from 'node:child_process';
 import { join } from 'node:path';
-import { app, dialog } from 'electron';
+import { app, dialog, shell } from 'electron';
 import { clearCaptures } from './adb/capture';
 import type { AdbService } from './adb/service';
 import { registerReportIpc, registerSettingsIpc } from './ipc';
@@ -9,6 +10,7 @@ import type { SettingsStore } from './settings';
 import type { PortSnapshot } from '../shared/types';
 import { computeVerdict } from '../shared/verdict';
 import type { TimelineStore } from './timeline/store';
+import { canUninstall, uninstall, type UninstallContext } from './uninstall';
 
 export interface ServiceBackendDeps {
   settings: SettingsStore;
@@ -38,6 +40,26 @@ async function pickSavePath(defaultName: string): Promise<string | null> {
   return result.canceled ? null : (result.filePath ?? null);
 }
 
+const REMOVE_AFTER_EXIT =
+  'while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; rm -rf "$2"';
+
+/** Runs outside the app, because Chromium writes to the folder until it exits. */
+function removeAfterExit(path: string): void {
+  spawn('/bin/sh', ['-c', REMOVE_AFTER_EXIT, 'sh', String(process.pid), path], {
+    detached: true,
+    stdio: 'ignore',
+  }).unref();
+}
+
+function uninstallContext(): UninstallContext {
+  return {
+    packaged: app.isPackaged,
+    execPath: process.execPath,
+    userData: app.getPath('userData'),
+    appName: app.getName(),
+  };
+}
+
 /** Settings actions, history clearing and the service report. */
 export function startServiceBackend(deps: ServiceBackendDeps): void {
   const capturesDir = join(app.getPath('userData'), 'captures');
@@ -48,6 +70,13 @@ export function startServiceBackend(deps: ServiceBackendDeps): void {
     clearHistory: () => deps.store.clear(),
     clearCaptures: () => clearCaptures(capturesDir),
     appVersion: () => app.getVersion(),
+    canUninstall: () => canUninstall(uninstallContext()),
+    uninstall: () =>
+      uninstall(uninstallContext(), {
+        trash: (path) => shell.trashItem(path),
+        removeAfterExit,
+        quit: () => app.quit(),
+      }),
   });
   registerReportIpc({
     build: () => {

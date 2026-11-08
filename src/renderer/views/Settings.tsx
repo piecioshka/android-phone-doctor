@@ -237,6 +237,54 @@ function Appearance(props: SettingsProps) {
   );
 }
 
+function UninstallCard() {
+  const t = useT();
+  const [available, setAvailable] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    void window.phoneDoctor.canUninstall().then(setAvailable);
+  }, []);
+  const confirm = (): void => {
+    setConfirming(false);
+    void window.phoneDoctor.uninstall().then((done) => setFailed(!done));
+  };
+  return (
+    <section className="card settings-uninstall">
+      <h3 className="card-title">{t('settings.uninstall')}</h3>
+      <div className="actions">
+        <button
+          type="button"
+          className="button uninstall-app"
+          disabled={!available}
+          onClick={() => setConfirming(true)}
+        >
+          {t('settings.uninstall')}
+        </button>
+        <span className="muted">
+          {t(
+            available
+              ? 'settings.uninstallHelp'
+              : 'settings.uninstallUnavailable',
+          )}
+        </span>
+      </div>
+      {failed ? (
+        <p className="problem">{t('settings.uninstallFailed')}</p>
+      ) : null}
+      {confirming ? (
+        <ConfirmDialog
+          open
+          message={t('settings.confirmUninstall')}
+          confirmLabel={t('settings.uninstall')}
+          onConfirm={confirm}
+          onCancel={() => setConfirming(false)}
+        />
+      ) : null}
+    </section>
+  );
+}
+
 export function Settings(props: SettingsProps) {
   const t = useT();
   const [info, reload] = useFilesContext();
@@ -253,6 +301,7 @@ export function Settings(props: SettingsProps) {
       <AccessoryCard snapshot={props.snapshot} />
       <DataCard onHistoryCleared={props.onHistoryCleared} />
       <Appearance {...props} />
+      <UninstallCard />
       <p className="note muted">{t('tested.samsungOnly')}</p>
     </section>
   );

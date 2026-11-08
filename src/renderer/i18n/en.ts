@@ -343,6 +343,15 @@ export const en: Record<TranslationKey, string> = {
   'settings.confirmNo': 'Cancel',
   'settings.historyCleared': 'History cleared.',
   'settings.capturesCleared': 'Captures from the phone deleted.',
+  'settings.uninstall': 'Uninstall',
+  'settings.uninstallHelp':
+    'Moves the app to the Trash and deletes its history, settings and captures. Copied photos stay where they are.',
+  'settings.uninstallUnavailable':
+    'Available only in the app installed from a DMG.',
+  'settings.uninstallFailed':
+    'The app could not be moved to the Trash. Nothing was deleted.',
+  'settings.confirmUninstall':
+    'Uninstall Android Phone Doctor? The app goes to the Trash and quits, and its history, settings and captures are deleted. Copied photos stay where they are.',
   'settings.language': 'Language',
   'settings.langPl': 'Polski',
   'settings.langEn': 'English',

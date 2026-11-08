@@ -344,6 +344,15 @@ export const pl = {
   'settings.confirmNo': 'Anuluj',
   'settings.historyCleared': 'Historia usunięta.',
   'settings.capturesCleared': 'Zapisy z telefonu usunięte.',
+  'settings.uninstall': 'Odinstaluj',
+  'settings.uninstallHelp':
+    'Przenosi aplikację do Kosza i usuwa jej historię, ustawienia i zrzuty. Skopiowane zdjęcia zostają na miejscu.',
+  'settings.uninstallUnavailable':
+    'Dostępne tylko w aplikacji zainstalowanej z DMG.',
+  'settings.uninstallFailed':
+    'Nie udało się przenieść aplikacji do Kosza. Nic nie zostało usunięte.',
+  'settings.confirmUninstall':
+    'Odinstalować Android Phone Doctor? Aplikacja trafi do Kosza i się zamknie, a jej historia, ustawienia i zrzuty zostaną usunięte. Skopiowane zdjęcia zostają na miejscu.',
   'settings.language': 'Język',
   'settings.langPl': 'Polski',
   'settings.langEn': 'English',

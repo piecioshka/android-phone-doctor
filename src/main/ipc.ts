@@ -210,6 +210,8 @@ export interface SettingsIpcDeps {
   clearHistory: () => void;
   clearCaptures: () => Promise<void>;
   appVersion: () => string;
+  canUninstall: () => boolean;
+  uninstall: () => Promise<boolean>;
 }
 
 export function registerSettingsIpc(deps: SettingsIpcDeps): void {
@@ -221,6 +223,8 @@ export function registerSettingsIpc(deps: SettingsIpcDeps): void {
   ipcMain.handle(CHANNELS.clearHistory, () => deps.clearHistory());
   ipcMain.handle(CHANNELS.clearCaptures, () => deps.clearCaptures());
   ipcMain.handle(CHANNELS.appVersion, () => deps.appVersion());
+  ipcMain.handle(CHANNELS.canUninstall, () => deps.canUninstall());
+  ipcMain.handle(CHANNELS.uninstall, () => deps.uninstall());
 }
 
 export interface ReportIpcDeps {

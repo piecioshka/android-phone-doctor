@@ -56,6 +56,16 @@ test('topbar shows the app version', async () => {
   );
 });
 
+test('uninstall is offered but disabled outside an installed app', async () => {
+  await launched.page
+    .getByRole('button', { name: 'Settings', exact: true })
+    .click();
+  await expect(launched.page.locator('.uninstall-app')).toBeDisabled();
+  await launched.page
+    .getByRole('button', { name: 'Overview', exact: true })
+    .click();
+});
+
 test('topbar right side is language, then GitHub', async () => {
   const { page } = launched;
   const labels = await page
