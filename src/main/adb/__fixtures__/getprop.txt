@@ -1,0 +1,7 @@
+[ro.product.manufacturer]: [samsung]
+[ro.product.model]: [SM-A546B]
+[ro.build.version.release]: [15]
+[ro.build.version.sdk]: [35]
+[sys.boot.reason]: [reboot,thermal]
+[broken line
+[empty.value]: []

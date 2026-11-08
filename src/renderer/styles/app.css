@@ -577,3 +577,99 @@ select:focus {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.adb-gate {
+  display: grid;
+  gap: 8px;
+}
+
+.adb-gate p {
+  margin: 0;
+}
+
+.adb-steps ol {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.install-prompt {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.battery-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.battery-chart {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+}
+
+.chart-grid {
+  stroke: var(--pal-border);
+  stroke-width: 1;
+}
+
+.chart-label {
+  fill: var(--pal-text-muted);
+  font-size: 11px;
+  text-anchor: end;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--pal-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.chart-dot {
+  fill: var(--pal-accent);
+}
+
+.capture-table {
+  max-width: 560px;
+}
+
+.row-selected td {
+  background: color-mix(in srgb, var(--pal-accent) 10%, var(--pal-bg));
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pal-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.finding-list {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding p {
+  margin: 4px 0 0;
+}
+
+.finding-code {
+  font-family: var(--pal-font-mono);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .battery-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

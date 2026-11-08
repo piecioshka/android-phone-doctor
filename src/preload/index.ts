@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { CHANNELS, type PhoneDoctorApi } from '../shared/api';
+import type { AdbState } from '../shared/adb';
 import type { CopyJobState } from '../shared/files';
 import type { PortSnapshot } from '../shared/types';
 
@@ -28,6 +29,17 @@ const api: PhoneDoctorApi = {
   },
   setRescue: (enabled) => ipcRenderer.invoke(CHANNELS.setRescue, enabled),
   getRescue: () => ipcRenderer.invoke(CHANNELS.getRescue),
+  getAdbState: () => ipcRenderer.invoke(CHANNELS.adbState),
+  installAdb: () => ipcRenderer.invoke(CHANNELS.adbInstall),
+  listCaptures: () => ipcRenderer.invoke(CHANNELS.captures),
+  onAdb: (callback) => {
+    const listener = (_event: unknown, state: AdbState): void =>
+      callback(state);
+    ipcRenderer.on(CHANNELS.adbChanged, listener);
+    return () => {
+      ipcRenderer.removeListener(CHANNELS.adbChanged, listener);
+    };
+  },
   onSnapshot: (callback) => {
     const listener = (_event: unknown, snapshot: PortSnapshot): void =>
       callback(snapshot);

@@ -1,4 +1,5 @@
 import { ipcMain } from 'electron';
+import type { AdbState, CaptureSummary } from '../shared/adb';
 import { CHANNELS } from '../shared/api';
 import type { FilesContext } from '../shared/files';
 import { sanitizeRoots } from '../shared/roots';
@@ -147,4 +148,17 @@ export function registerFilesIpc(deps: FilesIpcDeps): void {
     return deps.rescue.isEnabled();
   });
   ipcMain.handle(CHANNELS.getRescue, () => deps.rescue.isEnabled());
+}
+
+export interface AdbIpcDeps {
+  state: () => AdbState;
+  /** Runs the adb download. Only the explicit install request reaches it. */
+  install: () => Promise<boolean>;
+  captures: () => CaptureSummary[];
+}
+
+export function registerAdbIpc(deps: AdbIpcDeps): void {
+  ipcMain.handle(CHANNELS.adbState, () => deps.state());
+  ipcMain.handle(CHANNELS.adbInstall, () => deps.install());
+  ipcMain.handle(CHANNELS.captures, () => deps.captures());
 }

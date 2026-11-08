@@ -1,0 +1,7 @@
+Accounts: 3
+  Account {name=someone@example.com, type=com.google}
+  Account {name=someone@example.com, type=com.osp.app.signin}
+  Account {name=backup@example.com, type=com.google}
+Active Sessions: 0
+Registered Authenticators:
+  AuthenticatorDescription {type=com.google}

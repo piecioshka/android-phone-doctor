@@ -1,0 +1,161 @@
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { launchWithSnapshot, openTab, USB_MTP, type Launched } from './helpers';
+
+const TMP_ROOT = join(process.cwd(), 'tmp', 'e2e');
+const EMAIL = 'someone@example.com';
+
+function field(page: Page, label: string) {
+  return page.locator('.field').filter({
+    has: page.locator('.field-label', { hasText: new RegExp(`^${label}$`) }),
+  });
+}
+
+let launched: Launched;
+let adbDir: string;
+
+test.afterEach(async () => {
+  await launched.app.close();
+});
+
+/** A per-run `adb` wrapper that runs the fake, plus its bookkeeping folder. */
+function prepareFakeAdb(state: string): Record<string, string> {
+  mkdirSync(TMP_ROOT, { recursive: true });
+  adbDir = mkdtempSync(join(TMP_ROOT, 'adb-'));
+  writeFileSync(join(adbDir, 'state'), state);
+  const script = join(process.cwd(), 'e2e', 'fake-adb.mjs');
+  const wrapper = join(adbDir, 'adb');
+  writeFileSync(
+    wrapper,
+    `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`,
+  );
+  chmodSync(wrapper, 0o755);
+  return {
+    PHONE_DOCTOR_ADB: wrapper,
+    FAKE_ADB_DIR: adbDir,
+    PHONE_DOCTOR_ADB_POLL_MS: '150',
+    PHONE_DOCTOR_BATTERY_MS: '250',
+  };
+}
+
+async function openWithFakeAdb(state: string, tab: string): Promise<void> {
+  const env = prepareFakeAdb(state);
+  launched = await launchWithSnapshot(USB_MTP, { env });
+  await openTab(launched.page, tab);
+}
+
+test('Battery shows readings and a growing chart', async () => {
+  await openWithFakeAdb('device', 'Battery');
+  const { page } = launched;
+  const card = page.locator('.battery-card');
+  await expect(card).toContainText(/\d+%/);
+  await expect(card).toContainText('4.12 V');
+  await expect(card).toContainText('31.2 °C');
+  await expect(card).toContainText('good');
+  await expect(card).toContainText('charging');
+  await expect(card).toContainText('412');
+  await expect(card.locator('.source-tag')).toHaveText('ADB');
+  await expect(page.locator('polyline.chart-line')).toBeVisible();
+  await expect(page.locator('.chart-range')).toHaveText(
+    /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} - \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/,
+  );
+});
+
+test('the Battery view at 1150 px', async () => {
+  await openWithFakeAdb('device', 'Battery');
+  const { app, page } = launched;
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]?.setSize(1150, 800);
+  });
+  await page.waitForFunction(() => window.innerWidth === 1150);
+  await expect(page.locator('polyline.chart-line')).toBeVisible();
+  await page.screenshot({
+    path: join(process.cwd(), 'tmp', 'task8-battery-1150.png'),
+  });
+});
+
+test('a capture is saved once and Logs explains the kernel panic', async () => {
+  await openWithFakeAdb('device', 'Logs and crashes');
+  const { page, dir } = launched;
+  await expect(page.locator('.finding')).toContainText('kernel panic');
+  await expect(page.locator('.finding .verdict-badge')).toHaveText('Possible');
+  await expect(page.locator('.finding-code')).toContainText('Kernel panic');
+  const captures = join(dir, 'user-data', 'captures');
+  const folders = readdirSync(captures);
+  expect(folders).toHaveLength(1);
+  expect(folders[0]).toMatch(/^\d{4}-\d{2}-\d{2}-\d{6}$/);
+  expect(readdirSync(join(captures, folders[0] ?? ''))).toHaveLength(12);
+  await page.waitForTimeout(800);
+  expect(readdirSync(captures)).toHaveLength(1);
+});
+
+test('only read-only commands reach the phone', async () => {
+  await openWithFakeAdb('device', 'Logs and crashes');
+  await expect(launched.page.locator('.finding')).toBeVisible();
+  const log = readFileSync(join(adbDir, 'commands.log'), 'utf8');
+  const commands = log.split('\n').filter(Boolean);
+  expect(commands.length).toBeGreaterThan(12);
+  for (const command of commands) {
+    expect(command).not.toMatch(
+      /\b(rm|reboot|setprop|install|uninstall|input)\b/,
+    );
+  }
+});
+
+test('accounts show only in the Account view', async () => {
+  await openWithFakeAdb('device', 'Account and apps');
+  const { page } = launched;
+  await expect(page.locator('.account-table')).toContainText(EMAIL);
+  await expect(page.locator('.account-table')).toContainText('Samsung account');
+  await expect(page.locator('.app-table')).toContainText('com.example.notes');
+  await expect(page.locator('.app-table')).not.toContainText(
+    'com.android.settings',
+  );
+  await page.getByLabel(/Show system apps/).check();
+  await expect(page.locator('.app-table')).toContainText(
+    'com.android.settings',
+  );
+
+  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await expect(field(page, 'Model')).toContainText('samsung SM-A546B');
+  await expect(field(page, 'Android')).toContainText('15');
+  await expect(field(page, 'Google accounts')).toContainText('2');
+  expect(await page.locator('body').innerText()).not.toContain(EMAIL);
+});
+
+test('an unauthorized phone shows the prompt instruction, then data', async () => {
+  await openWithFakeAdb('unauthorized', 'Battery');
+  const { page } = launched;
+  await expect(page.locator('.adb-gate')).toContainText('Allow USB debugging');
+  writeFileSync(join(adbDir, 'state'), 'device');
+  await expect(page.locator('.battery-card')).toContainText('Voltage');
+  await expect(page.locator('.adb-gate')).toHaveCount(0);
+});
+
+test('without adb the steps and a download button appear, nothing downloads', async () => {
+  mkdirSync(TMP_ROOT, { recursive: true });
+  const empty = mkdtempSync(join(TMP_ROOT, 'nopath-'));
+  launched = await launchWithSnapshot(USB_MTP, {
+    env: { PHONE_DOCTOR_ADB: '', PATH: empty },
+  });
+  await openTab(launched.page, 'Battery');
+  const { page, dir } = launched;
+  await expect(
+    page.getByRole('button', { name: 'Download adb from Google' }),
+  ).toBeVisible();
+  await expect(page.locator('.adb-steps')).toContainText('Build number');
+  await expect(page.locator('.adb-steps')).toContainText(
+    'Software information',
+  );
+  expect(readdirSync(join(dir, 'user-data')).includes('platform-tools')).toBe(
+    false,
+  );
+});

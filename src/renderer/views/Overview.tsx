@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { AdbState, PhoneProps } from '../../shared/adb';
 import { ANDROID_VENDORS } from '../../shared/vendors';
 import type { TimelineEvent } from '../../shared/sessions';
 import type { PhoneState, PortSnapshot } from '../../shared/types';
@@ -18,6 +19,7 @@ interface OverviewProps {
   verdict: Verdict | null;
   events: TimelineEvent[];
   now: number;
+  adb: AdbState | null;
 }
 
 function Field(props: { label: string; children: ReactNode; source?: Source }) {
@@ -147,9 +149,33 @@ function ConnectionCard({ snapshot }: { snapshot: PortSnapshot }) {
   );
 }
 
-function PhoneCard({ state }: { state: PhoneState }) {
+function AdbValue(props: { value: string | null }) {
+  return props.value === null ? (
+    <RequiresHint need="adb" />
+  ) : (
+    <>{props.value}</>
+  );
+}
+
+function modelText(props: PhoneProps | null): string | null {
+  if (props === null || props.model === null) {
+    return null;
+  }
+  return props.manufacturer === null
+    ? props.model
+    : `${props.manufacturer} ${props.model}`;
+}
+
+function PhoneCard({
+  state,
+  adb,
+}: {
+  state: PhoneState;
+  adb: AdbState | null;
+}) {
   const t = useT();
   const vendorId = vendorOf(state);
+  const props = adb?.props ?? null;
   const vendor = vendorId === null ? undefined : ANDROID_VENDORS.get(vendorId);
   return (
     <section className="card">
@@ -157,11 +183,11 @@ function PhoneCard({ state }: { state: PhoneState }) {
       <Field label={t('field.manufacturer')} source="usb">
         {vendor ?? t('value.unknown')}
       </Field>
-      <Field label={t('field.model')}>
-        <RequiresHint need="adb" />
+      <Field label={t('field.model')} source={sourceIf(modelText(props))}>
+        <AdbValue value={modelText(props)} />
       </Field>
-      <Field label={t('field.android')}>
-        <RequiresHint need="adb" />
+      <Field label={t('field.android')} source={sourceIf(props?.android)}>
+        <AdbValue value={props?.android ?? null} />
       </Field>
       <Field label={t('field.storage')}>
         <RequiresHint need="mtp" />
@@ -170,13 +196,28 @@ function PhoneCard({ state }: { state: PhoneState }) {
   );
 }
 
-function UserCard() {
+function sourceIf(value: string | null | undefined): Source | undefined {
+  return value === null || value === undefined ? undefined : 'adb';
+}
+
+function googleCount(adb: AdbState | null): string | null {
+  if (adb === null || adb.accounts === null) {
+    return null;
+  }
+  const count = adb.accounts.filter((a) => a.type === 'com.google').length;
+  return String(count);
+}
+
+function UserCard({ adb }: { adb: AdbState | null }) {
   const t = useT();
   return (
     <section className="card">
       <h3 className="card-title">{t('card.user')}</h3>
-      <Field label={t('field.googleAccounts')}>
-        <RequiresHint need="adb" />
+      <Field
+        label={t('field.googleAccounts')}
+        source={sourceIf(googleCount(adb))}
+      >
+        <AdbValue value={googleCount(adb)} />
       </Field>
       <Field label={t('field.screenLock')}>
         <RequiresHint need="mtp" />
@@ -185,7 +226,13 @@ function UserCard() {
   );
 }
 
-export function Overview({ snapshot, verdict, events, now }: OverviewProps) {
+export function Overview({
+  snapshot,
+  verdict,
+  events,
+  now,
+  adb,
+}: OverviewProps) {
   const t = useT();
   return (
     <section className="view">
@@ -194,8 +241,8 @@ export function Overview({ snapshot, verdict, events, now }: OverviewProps) {
       {snapshot ? (
         <div className="card-grid">
           <ConnectionCard snapshot={snapshot} />
-          <PhoneCard state={snapshot.state} />
-          <UserCard />
+          <PhoneCard state={snapshot.state} adb={adb} />
+          <UserCard adb={adb} />
         </div>
       ) : null}
       <section className="card">

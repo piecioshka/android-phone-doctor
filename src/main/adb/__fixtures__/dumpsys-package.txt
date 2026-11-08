@@ -1,0 +1,19 @@
+Packages:
+  Package [com.example.notes] (a1b2c3):
+    userId=10150
+    pkg=Package{d4e5f6 com.example.notes}
+    versionCode=42 minSdk=26 targetSdk=34
+    versionName=2.4.1
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    firstInstallTime=2026-01-04 09:10:11
+    lastUpdateTime=2026-11-07 21:30:05
+  Package [com.android.settings] (aa11bb):
+    userId=1000
+    versionName=15
+    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    lastUpdateTime=2026-10-01 08:00:00
+  Package [com.example.noversion] (cc22dd):
+    userId=10151
+Hidden system packages:
+  Package [com.android.settings] (aa11bb):
+    versionName=14

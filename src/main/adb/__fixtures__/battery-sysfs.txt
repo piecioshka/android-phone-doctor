@@ -1,0 +1,7 @@
+/sys/class/power_supply/battery/capacity: 87
+/sys/class/power_supply/battery/cycle_count: 412
+/sys/class/power_supply/battery/health: Good
+/sys/class/power_supply/battery/status: Charging
+/sys/class/power_supply/battery/temp: 312
+/sys/class/power_supply/battery/voltage_now: 4123456
+/sys/class/power_supply/battery/batt_slate_mode: Permission denied

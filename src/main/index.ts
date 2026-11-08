@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { app, BrowserWindow, shell } from 'electron';
 import { CHANNELS } from '../shared/api';
 import type { PortSnapshot } from '../shared/types';
+import { startAdbBackend } from './adb-backend';
 import { startFilesBackend } from './files-backend';
 import { registerIpc } from './ipc';
 import { PortMonitor } from './port/monitor';
@@ -114,6 +115,7 @@ function startBackend(): void {
     history: () => store.recent(0),
   });
   files.handleSnapshot(current);
+  startAdbBackend();
   if (fakePath) {
     watchFakeSnapshot(fakePath, (next) => {
       current = next;

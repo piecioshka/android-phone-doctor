@@ -180,6 +180,93 @@ export const pl = {
   'rescue.folders': 'Foldery: DCIM i Pictures',
   'rescue.destination': 'Folder docelowy',
   'rescue.copyOnly': 'Tylko kopiowanie',
+  'adb.missing':
+    'Phone Doctor potrzebuje narzędzia adb z Androida, żeby odczytać telefon, a nie znalazł go na tym Macu.',
+  'adb.download': 'Pobierz adb od Google',
+  'adb.downloadInfo':
+    'Pobranie z dl.google.com do folderu danych aplikacji. To jedyny ruch sieciowy tej aplikacji.',
+  'adb.installing': 'Pobieram adb',
+  'adb.installFailed':
+    'Pobranie albo sprawdzenie adb się nie udało. Spróbuj jeszcze raz albo zainstaluj adb przez Homebrew.',
+  'adb.noDevice':
+    'adb nie widzi telefonu. Sprawdź kabel i czy debugowanie USB jest włączone.',
+  'adb.unauthorized':
+    'Telefon czeka na Ciebie. Odblokuj go i w oknie "Zezwolić na debugowanie USB?" dotknij "Zezwól" dla tego Maca.',
+  'adb.otherState':
+    'adb widzi telefon w stanie "{state}", więc nie da się go teraz odczytać.',
+  'adb.steps.title': 'Jak włączyć debugowanie USB',
+  'adb.steps.1':
+    'Wejdź w Ustawienia, O telefonie. Na Samsungu: Ustawienia, O telefonie, Informacje o oprogramowaniu.',
+  'adb.steps.2':
+    'Dotknij 7 razy pozycji Numer kompilacji, żeby odblokować Opcje programisty.',
+  'adb.steps.3': 'Wejdź w Opcje programisty i włącz Debugowanie USB.',
+  'adb.steps.4':
+    'Podłącz kabel i zaakceptuj okno "Zezwolić na debugowanie USB?" na telefonie.',
+  'adb.capture.running': 'Zapisuję diagnostykę z telefonu',
+  'adb.capture.done': 'Diagnostyka zapisana',
+  'adb.capture.partial':
+    'Diagnostyka zapisana częściowo, telefon zniknął w trakcie',
+  'battery.level': 'Poziom',
+  'battery.voltage': 'Napięcie',
+  'battery.temperature': 'Temperatura',
+  'battery.health': 'Zdrowie',
+  'battery.status': 'Stan',
+  'battery.cycles': 'Cykle ładowania',
+  'battery.noCycles': 'telefon tego nie podaje',
+  'battery.chart': 'Poziom w czasie',
+  'battery.chartHint': 'Jedna próbka co 30 s, gdy telefon jest podłączony.',
+  'battery.noSamples': 'Brak próbek.',
+  'battery.waiting': 'Czekam na pierwszy odczyt baterii.',
+  'battery.chartLabel': 'Wykres poziomu baterii w czasie',
+  'battery.health.1': 'nieznane',
+  'battery.health.2': 'dobre',
+  'battery.health.3': 'przegrzana',
+  'battery.health.4': 'zużyta',
+  'battery.health.5': 'zbyt wysokie napięcie',
+  'battery.health.6': 'awaria',
+  'battery.health.7': 'zbyt zimna',
+  'battery.status.1': 'nieznany',
+  'battery.status.2': 'ładuje się',
+  'battery.status.3': 'rozładowuje się',
+  'battery.status.4': 'nie ładuje się',
+  'battery.status.5': 'pełna',
+  'logs.captures': 'Zapisane diagnostyki',
+  'logs.empty':
+    'Brak zapisanych diagnostyk. Pierwsza zapisze się sama, gdy ADB się połączy.',
+  'logs.local': 'Diagnostyki zostają na tym Macu.',
+  'logs.findings': 'Możliwe przyczyny',
+  'logs.noFindings':
+    'W tej diagnostyce nie ma znanego wzorca awarii. To nie znaczy, że problemu nie było.',
+  'logs.findingNote':
+    'To wzorce znalezione w logach. Mogą tłumaczyć restarty, ale ich nie dowodzą.',
+  'logs.matchedLine': 'Dopasowana linia',
+  'col.capture': 'Diagnostyka',
+  'col.files': 'Pliki',
+  'col.size': 'Rozmiar',
+  'col.found': 'Znaleziska',
+  'finding.kernel-panic':
+    'Log jądra wspomina o kernel panic. Awaria rdzenia systemu mogła zrestartować telefon.',
+  'finding.thermal-shutdown':
+    'W logach jest wyłączenie termiczne. Telefon mógł się wyłączyć z powodu przegrzania.',
+  'finding.watchdog':
+    'W logach jest wpis watchdoga. System mógł zrestartować się, bo coś przestało odpowiadać.',
+  'finding.low-battery-shutdown':
+    'W logach jest wyłączenie z powodu niskiej baterii. Telefon mógł się wyłączyć, bo bateria była za słaba.',
+  'account.accounts': 'Konta na telefonie',
+  'account.none': 'Telefon nie podał żadnych kont.',
+  'account.apps': 'Aplikacje',
+  'account.appsEmpty': 'Telefon nie podał listy aplikacji.',
+  'account.showSystem': 'Pokaż aplikacje systemowe',
+  'account.local': 'Nazwy kont widać tylko tutaj i zostają na tym Macu.',
+  'account.type.google': 'Google',
+  'account.type.samsung': 'Konto Samsung',
+  'col.account': 'Konto',
+  'col.accountType': 'Typ',
+  'col.app': 'Pakiet',
+  'col.version': 'Wersja',
+  'col.updated': 'Ostatnia aktualizacja',
+  'account.loading': 'Czytam konta i aplikacje z telefonu.',
+  'account.unavailable': 'Nie udało się odczytać tego z telefonu.',
 } as const;
 
 export type TranslationKey = keyof typeof pl;

@@ -11,8 +11,12 @@ import {
   saveTheme,
   type Theme,
 } from './lib/prefs';
+import { useAdb } from './lib/useAdb';
 import { useBackend } from './lib/useBackend';
+import { Account } from './views/Account';
+import { Battery } from './views/Battery';
 import { Files } from './views/Files';
+import { Logs } from './views/Logs';
 import { Overview } from './views/Overview';
 import { Placeholder } from './views/Placeholder';
 import { Rescue } from './views/Rescue';
@@ -24,6 +28,9 @@ const IMPLEMENTED: readonly TabId[] = [
   'timeline',
   'files',
   'rescue',
+  'battery',
+  'logs',
+  'account',
 ];
 const TEXT_INPUTS = ['INPUT', 'TEXTAREA', 'SELECT'];
 
@@ -70,6 +77,7 @@ export function App() {
   const [tab, setTab] = useState<TabId>('overview');
   const [sheetOpen, setSheetOpen] = useState(false);
   const backend = useBackend();
+  const adb = useAdb();
   useGlobalKeys(() => setSheetOpen(true));
   useAppearance(lang, theme);
   const toggleLang = (): void => {
@@ -103,6 +111,7 @@ export function App() {
                 verdict={backend.verdict}
                 events={backend.events}
                 now={Date.now()}
+                adb={adb}
               />
             ) : null}
             {tab === 'timeline' ? (
@@ -110,6 +119,15 @@ export function App() {
             ) : null}
             {tab === 'files' ? <Files snapshot={backend.snapshot} /> : null}
             {tab === 'rescue' ? <Rescue /> : null}
+            {tab === 'battery' ? (
+              <Battery adb={adb} snapshot={backend.snapshot} />
+            ) : null}
+            {tab === 'logs' ? (
+              <Logs adb={adb} snapshot={backend.snapshot} />
+            ) : null}
+            {tab === 'account' ? (
+              <Account adb={adb} snapshot={backend.snapshot} />
+            ) : null}
             {IMPLEMENTED.includes(tab) ? null : <Placeholder tab={tab} />}
           </main>
         </div>

@@ -1,3 +1,4 @@
+import type { AdbState, CaptureSummary } from './adb';
 import type {
   BrowseResult,
   CopyJobState,
@@ -29,6 +30,10 @@ export const CHANNELS = {
   jobChanged: 'phone-doctor:job-changed',
   setRescue: 'phone-doctor:set-rescue',
   getRescue: 'phone-doctor:get-rescue',
+  adbState: 'phone-doctor:adb-state',
+  adbChanged: 'phone-doctor:adb-changed',
+  adbInstall: 'phone-doctor:adb-install',
+  captures: 'phone-doctor:captures',
 } as const;
 
 /** The API the preload script exposes as `window.phoneDoctor`. */
@@ -62,4 +67,10 @@ export interface PhoneDoctorApi {
   onJob(callback: (job: CopyJobState) => void): () => void;
   setRescue(enabled: boolean): Promise<boolean>;
   getRescue(): Promise<boolean>;
+  getAdbState(): Promise<AdbState>;
+  /** Called only after the user agreed to the download; true when adb works. */
+  installAdb(): Promise<boolean>;
+  /** Saved ADB captures, newest first, with the crash patterns found. */
+  listCaptures(): Promise<CaptureSummary[]>;
+  onAdb(callback: (state: AdbState) => void): () => void;
 }

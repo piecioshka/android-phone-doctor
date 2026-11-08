@@ -179,4 +179,90 @@ export const en: Record<TranslationKey, string> = {
   'rescue.folders': 'Folders: DCIM and Pictures',
   'rescue.destination': 'Destination folder',
   'rescue.copyOnly': 'Copy only',
+  'adb.missing':
+    'Phone Doctor needs the Android tool adb to read the phone, and it was not found on this Mac.',
+  'adb.download': 'Download adb from Google',
+  'adb.downloadInfo':
+    'Downloaded from dl.google.com into the app data folder. It is the only network traffic of this app.',
+  'adb.installing': 'Downloading adb',
+  'adb.installFailed':
+    'The download or the check of adb failed. Try again or install adb with Homebrew.',
+  'adb.noDevice':
+    'adb does not see a phone. Check the cable and that USB debugging is on.',
+  'adb.unauthorized':
+    'The phone is waiting for you. Unlock it and tap "Allow" in the "Allow USB debugging?" prompt for this Mac.',
+  'adb.otherState':
+    'adb sees the phone in the state "{state}", so it cannot be read now.',
+  'adb.steps.title': 'How to turn on USB debugging',
+  'adb.steps.1':
+    'Open Settings, About phone. On Samsung: Settings, About phone, Software information.',
+  'adb.steps.2': 'Tap Build number 7 times to unlock Developer options.',
+  'adb.steps.3': 'Open Developer options and turn on USB debugging.',
+  'adb.steps.4':
+    'Connect the cable and accept the "Allow USB debugging?" prompt on the phone.',
+  'adb.capture.running': 'Saving diagnostics from the phone',
+  'adb.capture.done': 'Diagnostics saved',
+  'adb.capture.partial':
+    'Diagnostics saved partly, the phone disappeared midway',
+  'battery.level': 'Level',
+  'battery.voltage': 'Voltage',
+  'battery.temperature': 'Temperature',
+  'battery.health': 'Health',
+  'battery.status': 'State',
+  'battery.cycles': 'Charge cycles',
+  'battery.noCycles': 'not reported by this phone',
+  'battery.chart': 'Level over time',
+  'battery.chartHint': 'One sample every 30 s while the phone is connected.',
+  'battery.noSamples': 'No samples yet.',
+  'battery.waiting': 'Waiting for the first battery reading.',
+  'battery.chartLabel': 'Battery level over time',
+  'battery.health.1': 'unknown',
+  'battery.health.2': 'good',
+  'battery.health.3': 'overheated',
+  'battery.health.4': 'dead',
+  'battery.health.5': 'over voltage',
+  'battery.health.6': 'failure',
+  'battery.health.7': 'cold',
+  'battery.status.1': 'unknown',
+  'battery.status.2': 'charging',
+  'battery.status.3': 'discharging',
+  'battery.status.4': 'not charging',
+  'battery.status.5': 'full',
+  'logs.captures': 'Saved captures',
+  'logs.empty':
+    'No captures yet. The first one is saved by itself when ADB connects.',
+  'logs.local': 'Captures stay on this Mac.',
+  'logs.findings': 'Possible causes',
+  'logs.noFindings':
+    'No known crash pattern in this capture. That does not mean there was no problem.',
+  'logs.findingNote':
+    'These are patterns found in the logs. They may explain the restarts but do not prove it.',
+  'logs.matchedLine': 'Matched line',
+  'col.capture': 'Capture',
+  'col.files': 'Files',
+  'col.size': 'Size',
+  'col.found': 'Findings',
+  'finding.kernel-panic':
+    'The kernel log mentions a kernel panic. A crash in the system core may have restarted the phone.',
+  'finding.thermal-shutdown':
+    'The logs show a thermal shutdown. The phone may have switched off because it overheated.',
+  'finding.watchdog':
+    'The logs have a watchdog entry. The system may have restarted because something stopped responding.',
+  'finding.low-battery-shutdown':
+    'The logs show a low battery shutdown. The phone may have switched off because the battery was too weak.',
+  'account.accounts': 'Accounts on the phone',
+  'account.none': 'The phone reported no accounts.',
+  'account.apps': 'Apps',
+  'account.appsEmpty': 'The phone reported no app list.',
+  'account.showSystem': 'Show system apps',
+  'account.local': 'Account names are shown only here and stay on this Mac.',
+  'account.type.google': 'Google',
+  'account.type.samsung': 'Samsung account',
+  'col.account': 'Account',
+  'col.accountType': 'Type',
+  'col.app': 'Package',
+  'col.version': 'Version',
+  'col.updated': 'Last updated',
+  'account.loading': 'Reading accounts and apps from the phone.',
+  'account.unavailable': 'This could not be read from the phone.',
 };
