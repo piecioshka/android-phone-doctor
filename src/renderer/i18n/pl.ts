@@ -353,6 +353,9 @@ export const pl = {
     'Nie udało się przenieść aplikacji do Kosza. Nic nie zostało usunięte.',
   'settings.confirmUninstall':
     'Odinstalować Android Phone Doctor? Aplikacja trafi do Kosza i się zamknie, a jej historia, ustawienia i zrzuty zostaną usunięte. Skopiowane zdjęcia zostają na miejscu.',
+  'settings.theme': 'Motyw',
+  'settings.themeDark': 'Ciemny',
+  'settings.themeMonokai': 'Monokai',
   'settings.language': 'Język',
   'settings.langPl': 'Polski',
   'settings.langEn': 'English',

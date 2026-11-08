@@ -1,4 +1,5 @@
 import { detectLang, isLang, LANG_STORAGE_KEY, type Lang } from '../i18n';
+import { DEFAULT_THEME, isTheme, THEME_STORAGE_KEY, type Theme } from './theme';
 
 function readStored(key: string): string | null {
   try {
@@ -14,6 +15,15 @@ function writeStored(key: string, value: string): void {
   } catch {
     // Storage can be unavailable; the preference then lasts for this run only.
   }
+}
+
+export function loadTheme(): Theme {
+  const stored = readStored(THEME_STORAGE_KEY);
+  return isTheme(stored) ? stored : DEFAULT_THEME;
+}
+
+export function saveTheme(theme: Theme): void {
+  writeStored(THEME_STORAGE_KEY, theme);
 }
 
 export function loadLang(): Lang {

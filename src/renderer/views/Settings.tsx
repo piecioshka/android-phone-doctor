@@ -11,6 +11,7 @@ import {
   type Lang,
   type TranslationKey,
 } from '../i18n';
+import { THEMES, type Theme } from '../lib/theme';
 
 const ALWAYS_ALLOW = 'always allow';
 
@@ -19,6 +20,8 @@ interface SettingsProps {
   snapshot: PortSnapshot | null;
   lang: Lang;
   onLang: (lang: Lang) => void;
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
   /** Called after the stored history was deleted. */
   onHistoryCleared: () => void;
 }
@@ -237,6 +240,33 @@ function Appearance(props: SettingsProps) {
   );
 }
 
+const THEME_LABELS: Record<Theme, TranslationKey> = {
+  dark: 'settings.themeDark',
+  monokai: 'settings.themeMonokai',
+};
+
+function ThemeCard(props: SettingsProps) {
+  const t = useT();
+  return (
+    <section className="card settings-theme">
+      <h3 className="card-title">{t('settings.theme')}</h3>
+      <div className="actions">
+        {THEMES.map((theme) => (
+          <label key={theme} className="radio">
+            <input
+              type="radio"
+              name="settings-theme"
+              checked={props.theme === theme}
+              onChange={() => props.onTheme(theme)}
+            />
+            {t(THEME_LABELS[theme])}
+          </label>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function UninstallCard() {
   const t = useT();
   const [available, setAvailable] = useState(false);
@@ -301,6 +331,7 @@ export function Settings(props: SettingsProps) {
       <AccessoryCard snapshot={props.snapshot} />
       <DataCard onHistoryCleared={props.onHistoryCleared} />
       <Appearance {...props} />
+      <ThemeCard {...props} />
       <UninstallCard />
       <p className="note muted">{t('tested.samsungOnly')}</p>
     </section>

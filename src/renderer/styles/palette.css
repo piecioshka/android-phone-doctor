@@ -44,3 +44,26 @@
   --pal-button-shadow: 0 1px 1px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
+
+:root[data-theme='monokai'] {
+  --pal-bg: #272822;
+  --pal-bg-panel: #1e1f1c;
+  --pal-border: #3e3d32;
+  --pal-control-border: #75715e;
+  --pal-text: #f8f8f2;
+  --pal-text-muted: #a59f85;
+  --pal-accent: #a6e22e;
+  --pal-accent-text: #1e1f1c;
+  --pal-positive: #a6e22e;
+  --pal-negative: #f92672;
+  --pal-on-positive: #1e1f1c;
+  --pal-on-negative: #11120f;
+  --pal-positive-text: #a6e22e;
+  --pal-negative-text: #ff6e9c;
+  --pal-warning: #fd971f;
+  --pal-warning-text: #fd971f;
+  --pal-on-warning: #1e1f1c;
+  --pal-focus: #66d9ef;
+  --pal-button-bg: #3e3d32;
+  --pal-button-bg-hover: #49483e;
+}

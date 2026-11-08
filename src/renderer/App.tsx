@@ -6,7 +6,8 @@ import { ShortcutSheet } from './components/ShortcutSheet';
 import { Sidebar, type TabId } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
 import { LangContext, translate, type Lang, type TranslationKey } from './i18n';
-import { loadLang, saveLang } from './lib/prefs';
+import { loadLang, loadTheme, saveLang, saveTheme } from './lib/prefs';
+import { applyTheme, type Theme } from './lib/theme';
 import { useAdb } from './lib/useAdb';
 import { useBackend, type Backend } from './lib/useBackend';
 import { Account } from './views/Account';
@@ -63,6 +64,8 @@ interface MainViewProps {
   adb: AdbState | null;
   lang: Lang;
   onLang: (lang: Lang) => void;
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
 }
 
 function MainView(props: MainViewProps) {
@@ -93,6 +96,8 @@ function MainView(props: MainViewProps) {
         snapshot={snapshot}
         lang={lang}
         onLang={props.onLang}
+        theme={props.theme}
+        onTheme={props.onTheme}
         onHistoryCleared={backend.refresh}
       />
     ),
@@ -102,6 +107,7 @@ function MainView(props: MainViewProps) {
 
 export function App() {
   const [lang, setLang] = useState<Lang>(loadLang);
+  const [theme, setTheme] = useState<Theme>(loadTheme);
   const [tab, setTab] = useState<TabId>('overview');
   const [sheetOpen, setSheetOpen] = useState(false);
   const backend = useBackend();
@@ -111,6 +117,11 @@ export function App() {
   const chooseLang = (next: Lang): void => {
     saveLang(next);
     setLang(next);
+  };
+  const chooseTheme = (next: Theme): void => {
+    saveTheme(next);
+    applyTheme(next);
+    setTheme(next);
   };
   const toggleLang = (): void => chooseLang(lang === 'pl' ? 'en' : 'pl');
   return (
@@ -132,6 +143,8 @@ export function App() {
               adb={adb}
               lang={lang}
               onLang={chooseLang}
+              theme={theme}
+              onTheme={chooseTheme}
             />
           </main>
         </div>

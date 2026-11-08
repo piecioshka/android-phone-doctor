@@ -103,11 +103,24 @@ test('the app is dark even when the system prefers light', async () => {
   ).toBe('dark');
 });
 
-test('Settings offers no theme and tells which phones were tested', async () => {
+test('Settings tells which phones were tested', async () => {
   const { page } = launched;
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(page.locator('input[name="settings-theme"]')).toHaveCount(0);
   await expect(page.locator('main')).toContainText('only on Samsung');
+});
+
+test('Settings switches to the Monokai theme and remembers it', async () => {
+  const { page } = launched;
+  const background = (): Promise<string> =>
+    page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  expect(await background()).toBe('rgb(21, 23, 27)');
+  await page.getByRole('radio', { name: 'Monokai' }).check();
+  await expect.poll(background).toBe('rgb(39, 40, 34)');
+  await page.reload();
+  await expect.poll(background).toBe('rgb(39, 40, 34)');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'monokai');
 });
 
 test('question mark opens the shortcut sheet, Esc closes and restores focus', async () => {
