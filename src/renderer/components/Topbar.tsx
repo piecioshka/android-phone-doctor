@@ -16,7 +16,7 @@ export function Topbar(props: TopbarProps) {
   const t = useT();
   return (
     <header className="topbar">
-      <h1 className="logo">Phone Doctor</h1>
+      <h1 className="logo">Android Phone Doctor</h1>
       <span className="topbar-status">
         <span className={props.connected ? 'dot dot-on' : 'dot'} />
         {props.status}

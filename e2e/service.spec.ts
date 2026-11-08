@@ -131,7 +131,7 @@ test('Settings shows adb state, Move off, and the accessory note', async () => {
   );
   await expect(
     page.locator('.settings-destination .option-path'),
-  ).toContainText('Phone Doctor');
+  ).toContainText('Android Phone Doctor');
   expect(await page.locator('main').innerText()).not.toContain(EMAIL);
 });
 

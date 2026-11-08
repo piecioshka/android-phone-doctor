@@ -109,7 +109,9 @@ describe('startCopyFromRequest', () => {
       chooseDestination: vi.fn(),
       currentSnapshot: () => snapshot,
       defaultDestination: () =>
-        snapshot.state.kind === 'usb' ? '/home/Pictures/Phone Doctor/x' : null,
+        snapshot.state.kind === 'usb'
+          ? '/home/Pictures/Android Phone Doctor/x'
+          : null,
       chosenDestination: () => chosen,
     };
     return { files, start, handleSnapshot, setEnabled };
@@ -154,7 +156,7 @@ describe('startCopyFromRequest', () => {
 
     expect(ok).toBe(true);
     expect(start).toHaveBeenCalledWith({
-      destination: '/home/Pictures/Phone Doctor/x',
+      destination: '/home/Pictures/Android Phone Doctor/x',
       roots: ['DCIM'],
     });
   });
@@ -258,7 +260,9 @@ describe('exportReportFlow', () => {
   it('suggests the dated file name and returns only the file name', async () => {
     const { rd, exportPdf, pickPath } = reportDeps('/Users/jan/x/out.pdf');
     const result = await exportReportFlow(rd, request);
-    expect(pickPath).toHaveBeenCalledWith('phone-doctor-report-2026-11-08.pdf');
+    expect(pickPath).toHaveBeenCalledWith(
+      'android-phone-doctor-report-2026-11-08.pdf',
+    );
     expect(exportPdf).toHaveBeenCalledOnce();
     expect(result).toEqual({ ok: true, fileName: 'out.pdf' });
   });

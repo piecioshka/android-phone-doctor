@@ -94,7 +94,7 @@ async function exit(
 describe('defaults', () => {
   it('builds the default destination from the device id', () => {
     expect(defaultDestination('/Users/me', 'abc')).toBe(
-      '/Users/me/Pictures/Phone Doctor/abc',
+      '/Users/me/Pictures/Android Phone Doctor/abc',
     );
     expect(DEFAULT_ROOTS).toEqual(['DCIM', 'Pictures']);
   });

@@ -193,7 +193,7 @@ export const en: Record<TranslationKey, string> = {
   'rescue.destination': 'Destination folder',
   'rescue.copyOnly': 'Copy only',
   'adb.missing':
-    'Phone Doctor needs the Android tool adb to read the phone, and it was not found on this Mac.',
+    'Android Phone Doctor needs the Android tool adb to read the phone, and it was not found on this Mac.',
   'adb.download': 'Download adb from Google',
   'adb.downloadInfo':
     'Downloaded from dl.google.com into the app data folder. It is the only network traffic of this app.',
@@ -300,7 +300,7 @@ export const en: Record<TranslationKey, string> = {
   'report.findings': 'Findings in the latest diagnostic capture',
   'report.noCapture': 'No diagnostic capture from the phone.',
   'report.footer':
-    'Phone Doctor, report from {date}. Values come from observation and are not a diagnosis.',
+    'Android Phone Doctor, report from {date}. Values come from observation and are not a diagnosis.',
   'report.intro':
     'The PDF report gathers the symptoms, connection history, port and phone data, and the results of the latest diagnostic capture. Every value names its source. It is made on this Mac and sent nowhere.',
   'report.includeIdentifiers':

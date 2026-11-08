@@ -10,7 +10,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     'controller-only': 'Port active, phone not talking',
     usb: 'Phone connected',
     copying: 'Copying',
-    open: 'Open Phone Doctor',
+    open: 'Open Android Phone Doctor',
     quit: 'Quit',
   },
   pl: {
@@ -19,7 +19,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     'controller-only': 'Port aktywny, telefon milczy',
     usb: 'Telefon podłączony',
     copying: 'Kopiowanie',
-    open: 'Otwórz Phone Doctor',
+    open: 'Otwórz Android Phone Doctor',
     quit: 'Zakończ',
   },
 };
@@ -61,7 +61,7 @@ export function createTray(options: TrayOptions): TrayHandle {
   tray.on('right-click', () => tray.popUpContextMenu(menu));
   const setStatus = (status: TrayStatus): void => {
     const line = describeStatus(status, localeOf());
-    tray.setToolTip(`Phone Doctor: ${line}`);
+    tray.setToolTip(`Android Phone Doctor: ${line}`);
     menu = Menu.buildFromTemplate([
       { label: line, enabled: false },
       { type: 'separator' },

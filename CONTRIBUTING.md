@@ -20,7 +20,7 @@ npm run dev
 | `npm run build` | Builds main, preload and renderer into `out/` |
 | `npm run package` | Builds and creates an unpacked app in `release/` |
 | `npm run package:dmg` | Builds and creates a DMG in `release/` |
-| `npm run install:app` | Packages and installs `/Applications/Phone Doctor.app` |
+| `npm run install:app` | Packages and installs `/Applications/Android Phone Doctor.app` |
 | `npm test` | Runs unit tests (Vitest) |
 | `npm run e2e` | Runs the Electron end-to-end tests (Playwright) |
 | `npm run lint` | Runs ESLint |

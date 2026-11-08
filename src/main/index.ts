@@ -44,7 +44,7 @@ function createWindow(): BrowserWindow {
     height: 760,
     minWidth: 400,
     minHeight: 480,
-    title: 'Phone Doctor',
+    title: 'Android Phone Doctor',
     backgroundColor: WINDOW_BACKGROUND,
     titleBarStyle: 'hidden',
     trafficLightPosition: {

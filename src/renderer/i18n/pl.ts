@@ -194,7 +194,7 @@ export const pl = {
   'rescue.destination': 'Folder docelowy',
   'rescue.copyOnly': 'Tylko kopiowanie',
   'adb.missing':
-    'Phone Doctor potrzebuje narzędzia adb z Androida, żeby odczytać telefon, a nie znalazł go na tym Macu.',
+    'Android Phone Doctor potrzebuje narzędzia adb z Androida, żeby odczytać telefon, a nie znalazł go na tym Macu.',
   'adb.download': 'Pobierz adb od Google',
   'adb.downloadInfo':
     'Pobranie z dl.google.com do folderu danych aplikacji. To jedyny ruch sieciowy tej aplikacji.',
@@ -302,7 +302,7 @@ export const pl = {
   'report.findings': 'Ślady w ostatnim zapisie diagnostycznym',
   'report.noCapture': 'Brak zapisu diagnostycznego z telefonu.',
   'report.footer':
-    'Phone Doctor, raport z {date}. Wartości pochodzą z obserwacji i nie są diagnozą.',
+    'Android Phone Doctor, raport z {date}. Wartości pochodzą z obserwacji i nie są diagnozą.',
   'report.intro':
     'Raport PDF zbiera objawy, historię połączeń, dane portu i telefonu oraz wyniki ostatniego zapisu diagnostycznego. Każda wartość ma podane źródło. Powstaje na tym Macu i nigdzie nie jest wysyłany.',
   'report.includeIdentifiers': 'Dołącz numer seryjny i adresy kont',

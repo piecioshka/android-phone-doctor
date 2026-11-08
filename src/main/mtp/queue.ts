@@ -44,7 +44,7 @@ function isMtpReady(state: PhoneState): boolean {
 }
 
 export function defaultDestination(home: string, deviceId: string): string {
-  return join(home, 'Pictures', 'Phone Doctor', deviceId);
+  return join(home, 'Pictures', 'Android Phone Doctor', deviceId);
 }
 
 /**

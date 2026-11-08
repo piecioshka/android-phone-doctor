@@ -1,4 +1,4 @@
-// Phone Doctor's bridge to libmtp: one process per USB session, one JSON event per stdout line.
+// Android Phone Doctor's bridge to libmtp: one process per USB session, one JSON event per stdout line.
 //
 // One-shot by design: it exits as soon as the phone disappears and the app starts
 // it again, so a dead USB session never leaves stale state behind. Only the delete

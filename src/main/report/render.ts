@@ -7,6 +7,7 @@ import type {
   ReportPort,
 } from '../../shared/report';
 import { isKey, makeT, type ReportT } from './strings';
+import { REPO_NAME } from '../../shared/repo';
 
 const HIDDEN = '***';
 const PATH_PATTERN = /\/(?:Users|home|private\/var|var\/folders)\/[^\s"'<>]*/g;
@@ -313,8 +314,8 @@ function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-/** `phone-doctor-report-YYYY-MM-DD.pdf` in local time. */
+/** `<repository name>-report-YYYY-MM-DD.pdf` in local time. */
 export function reportFileName(date: Date): string {
   const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  return `phone-doctor-report-${day}.pdf`;
+  return `${REPO_NAME}-report-${day}.pdf`;
 }

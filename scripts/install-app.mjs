@@ -5,11 +5,11 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
-const APP_NAME = 'Phone Doctor';
+const APP_NAME = 'Android Phone Doctor';
 const TARGET = `/Applications/${APP_NAME}.app`;
 const STAGING = `/Applications/.${APP_NAME}.new.app`;
 const OLD = `/Applications/.${APP_NAME}.old.app`;
-const BUILT = 'release/mac-arm64/Phone Doctor.app';
+const BUILT = 'release/mac-arm64/Android Phone Doctor.app';
 
 /**
  * Builds, quits the running app, copies the new one next to the old one and

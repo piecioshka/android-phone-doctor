@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "phone-doctor",
-  "productName": "Phone Doctor",
+  "productName": "Android Phone Doctor",
   "description": "Diagnoses Android phones over USB-C on macOS.",
   "version": "0.1.0",
   "license": "MIT",

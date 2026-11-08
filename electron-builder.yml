@@ -1,5 +1,5 @@
 appId: com.piecioshka.phone-doctor
-productName: Phone Doctor
+productName: Android Phone Doctor
 directories:
   output: release
   buildResources: build
