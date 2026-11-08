@@ -282,9 +282,20 @@ body {
 }
 
 .requires-hint {
+  padding: 0 6px;
+  border: 1px dashed currentcolor;
+  border-radius: 4px;
+  font-size: var(--pal-font-size-xs);
   white-space: nowrap;
-  color: var(--pal-text-muted);
   cursor: help;
+}
+
+.requires-adb {
+  color: var(--pal-warning-text);
+}
+
+.requires-mtp {
+  color: var(--pal-positive-text);
 }
 
 .hourbar {
@@ -634,14 +645,6 @@ select:focus {
   gap: 10px;
   justify-items: start;
   min-width: 0;
-}
-
-.adb-gate .requires-hint {
-  padding: 0 6px;
-  border: 1px solid currentcolor;
-  border-radius: 4px;
-  color: var(--pal-warning-text);
-  font-size: var(--pal-font-size-xs);
 }
 
 .adb-steps {

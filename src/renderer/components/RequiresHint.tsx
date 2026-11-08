@@ -12,7 +12,7 @@ export function RequiresHint({
   const label = compact ? t('requires.adbShort') : full;
   return (
     <span
-      className="requires-hint"
+      className={`requires-hint requires-${need}`}
       title={need === 'adb' ? t('requires.adbHow') : t('requires.mtpHow')}
     >
       {label}

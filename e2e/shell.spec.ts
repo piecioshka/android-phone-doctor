@@ -51,6 +51,15 @@ test('sidebar lists the nine tabs', async () => {
   }
 });
 
+test('requires hints are dashed, ADB and MTP in their own colors', async () => {
+  const adb = launched.page.locator('.requires-adb').first();
+  const mtp = launched.page.locator('.requires-mtp').first();
+  await expect(adb).toHaveCSS('border-top-style', 'dashed');
+  await expect(adb).toHaveCSS('color', 'rgb(245, 166, 35)');
+  await expect(mtp).toHaveCSS('border-top-style', 'dashed');
+  await expect(mtp).toHaveCSS('color', 'rgb(43, 184, 159)');
+});
+
 test('topbar shows the app icon before the name', async () => {
   const icon = launched.page.locator('h1 .logo-icon');
   await expect
