@@ -371,7 +371,6 @@ export const en: Record<TranslationKey, string> = {
   'settings.build': 'Build',
   'settings.theme': 'Theme',
   'settings.themeDark': 'Dark',
-  'settings.themeMonokai': 'Monokai',
   'settings.language': 'Language',
   'settings.langPl': 'Polski',
   'settings.langEn': 'English',

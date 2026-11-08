@@ -141,18 +141,34 @@ test('Settings tells which phones were tested', async () => {
   await expect(page.locator('main')).toContainText('only on Samsung');
 });
 
-test('Settings switches to the Monokai theme and remembers it', async () => {
+test('Settings offers every theme and remembers the choice', async () => {
   const { page } = launched;
   const background = (): Promise<string> =>
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  const select = page.locator('.theme-select');
+  await expect(select).toHaveValue('dark');
+  await expect(select.locator('option')).toHaveCount(22);
   expect(await background()).toBe('rgb(21, 23, 27)');
-  await page.getByRole('radio', { name: 'Monokai' }).check();
-  await expect.poll(background).toBe('rgb(39, 40, 34)');
+  await select.selectOption({ label: 'Monokai Pro' });
+  await expect.poll(background).toBe('rgb(45, 42, 46)');
   await page.reload();
-  await expect.poll(background).toBe('rgb(39, 40, 34)');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'monokai');
+  await expect.poll(background).toBe('rgb(45, 42, 46)');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-theme',
+    'monokaiPro',
+  );
+});
+
+test('a light theme switches the controls to light too', async () => {
+  const { page } = launched;
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.locator('.theme-select').selectOption('monokaiProLight');
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+  await expect(page.locator('body')).toHaveCSS(
+    'background-color',
+    'rgb(250, 244, 242)',
+  );
 });
 
 test('question mark opens the shortcut sheet, Esc closes and restores focus', async () => {

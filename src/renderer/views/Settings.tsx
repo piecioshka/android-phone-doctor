@@ -12,7 +12,7 @@ import {
   type TranslationKey,
 } from '../i18n';
 import { formatBuild } from '../lib/build-info';
-import { THEMES, type Theme } from '../lib/theme';
+import { isTheme, THEME_NAMES, THEMES, type Theme } from '../lib/theme';
 import { useAppVersion } from '../lib/useAppVersion';
 
 const ALWAYS_ALLOW = 'always allow';
@@ -246,29 +246,28 @@ function Appearance(props: SettingsProps) {
   );
 }
 
-const THEME_LABELS: Record<Theme, TranslationKey> = {
-  dark: 'settings.themeDark',
-  monokai: 'settings.themeMonokai',
-};
-
 function ThemeCard(props: SettingsProps) {
   const t = useT();
+  const choose = (value: string): void => {
+    if (isTheme(value)) {
+      props.onTheme(value);
+    }
+  };
   return (
     <section className="card settings-theme">
       <h3 className="card-title">{t('settings.theme')}</h3>
-      <div className="actions">
+      <select
+        className="select theme-select"
+        aria-label={t('settings.theme')}
+        value={props.theme}
+        onChange={(event) => choose(event.target.value)}
+      >
         {THEMES.map((theme) => (
-          <label key={theme} className="radio">
-            <input
-              type="radio"
-              name="settings-theme"
-              checked={props.theme === theme}
-              onChange={() => props.onTheme(theme)}
-            />
-            {t(THEME_LABELS[theme])}
-          </label>
+          <option key={theme} value={theme}>
+            {theme === 'dark' ? t('settings.themeDark') : THEME_NAMES[theme]}
+          </option>
         ))}
-      </div>
+      </select>
     </section>
   );
 }

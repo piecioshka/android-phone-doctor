@@ -372,7 +372,6 @@ export const pl = {
   'settings.build': 'Build',
   'settings.theme': 'Motyw',
   'settings.themeDark': 'Ciemny',
-  'settings.themeMonokai': 'Monokai',
   'settings.language': 'Język',
   'settings.langPl': 'Polski',
   'settings.langEn': 'English',
