@@ -118,6 +118,68 @@ export const pl = {
   'source.usb': 'USB',
   'source.mtp': 'MTP',
   'source.adb': 'ADB',
+  'files.noMtp': 'Telefon nie udostępnia plików przez USB.',
+  'files.noMtpHow':
+    'Odblokuj ekran telefonu i wybierz „Przesyłanie plików” w powiadomieniu USB.',
+  'files.loading': 'Odczyt telefonu',
+  'files.refresh': 'Odśwież',
+  'files.tree': 'Pamięć telefonu',
+  'files.emptyFolder': 'Pusty folder',
+  'files.select': 'Kopiuj ten folder',
+  'files.coveredByParent': 'Wchodzi w skład folderu wyżej',
+  'files.preview': 'Podgląd',
+  'files.noThumb': 'Brak podglądu tego pliku.',
+  'files.pickImage': 'Wybierz zdjęcie, żeby zobaczyć podgląd.',
+  'files.destination': 'Folder docelowy',
+  'files.change': 'Zmień',
+  'files.mode': 'Co zrobić z plikami',
+  'files.modeCopy': 'Kopiuj (telefon zostaje nietknięty)',
+  'files.modeMove': 'Przenieś (usuń z telefonu po skopiowaniu)',
+  'files.start': 'Rozpocznij kopiowanie',
+  'files.cancel': 'Anuluj',
+  'files.noRoots': 'Wybierz co najmniej jeden folder do skopiowania.',
+  'files.selected': 'Wybrane foldery: {count}',
+  'move.disabled':
+    'Przenoszenie jest wyłączone w tej wersji, więc aplikacja niczego nie usuwa z telefonu.',
+  'move.needsStableUsb':
+    'Przenoszenie wymaga najpierw 10 minut nieprzerwanego USB.',
+  'job.title': 'Postęp kopiowania',
+  'job.status.waiting-for-phone': 'Czekam, aż telefon wróci',
+  'job.status.needs-unlock': 'Czekam na odblokowanie telefonu',
+  'job.status.busy': 'Czekam, aż inny program zwolni telefon',
+  'job.status.running': 'Kopiowanie',
+  'job.status.finished': 'Gotowe',
+  'job.status.finished-with-errors':
+    'Zakończone, część plików nie została skopiowana',
+  'job.status.destination-error': 'Nie można zapisać w folderze docelowym',
+  'job.status.cancelled': 'Anulowano',
+  'job.progress': '{done} z {total} plików',
+  'job.skipped': 'Już na komputerze: {count}',
+  'job.failed': 'Nieskopiowane: {count}',
+  'job.current': 'Ostatni plik',
+  'job.destination': 'Zapisano w',
+  'error.busy':
+    'Z telefonu korzystają te programy: {names}. Zamknij je, a kopiowanie ruszy samo.',
+  'error.busyUnknown':
+    'Z telefonu korzysta inny program. Zamknij aplikacje do zdjęć i przesyłania plików i spróbuj ponownie.',
+  'error.needsUnlock':
+    'Odblokuj telefon i wybierz „Przesyłanie plików” w powiadomieniu USB.',
+  'error.noDevice':
+    'Nie widać telefonu z przesyłaniem plików. Sprawdź kabel i tryb USB.',
+  'error.copying':
+    'Trwa kopiowanie, więc przeglądanie jest wstrzymane do jego końca.',
+  'error.generic': 'Pomocnik zgłosił błąd: {detail}',
+  'error.genericNoDetail': 'Pomocnik zgłosił błąd.',
+  'error.destination': 'Nie można zapisywać w folderze docelowym: {detail}',
+  'rescue.intro':
+    'Tryb ratunkowy kopiuje zdjęcia, gdy tylko telefon pojawi się z przesyłaniem plików. Tylko kopiuje i niczego nie usuwa z telefonu.',
+  'rescue.toggle': 'Kopiuj zdjęcia, gdy tylko telefon się pojawi',
+  'rescue.off': 'Wyłączony. Wyłącza się też przy każdym starcie aplikacji.',
+  'rescue.armed':
+    'Włączony. Czekam, aż telefon pojawi się z przesyłaniem plików.',
+  'rescue.folders': 'Foldery: DCIM i Pictures',
+  'rescue.destination': 'Folder docelowy',
+  'rescue.copyOnly': 'Tylko kopiowanie',
 } as const;
 
 export type TranslationKey = keyof typeof pl;

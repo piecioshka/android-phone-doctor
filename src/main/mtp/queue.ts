@@ -1,29 +1,15 @@
 import { EventEmitter } from 'node:events';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  DEFAULT_ROOTS,
+  type CopyJobState,
+  type JobStatus,
+} from '../../shared/files';
 import type { PhoneState, PortSnapshot } from '../../shared/types';
 import type { HelperEvent, HelperProcess, HelperSpawn } from './helper';
 
-export type JobStatus =
-  | 'waiting-for-phone'
-  | 'needs-unlock'
-  | 'busy'
-  | 'running'
-  | 'finished'
-  | 'finished-with-errors'
-  | 'destination-error'
-  | 'cancelled';
-
-export interface CopyJobState {
-  status: JobStatus;
-  total: number;
-  copied: number;
-  skipped: number;
-  failed: string[];
-  current: string | null;
-  destination: string;
-  detail: string | null;
-}
+export type { CopyJobState, JobStatus };
 
 export interface CopyOptions {
   destination: string;
@@ -40,7 +26,7 @@ export interface CopyQueueOptions {
 
 /** Consecutive passes without a copied file after which the job gives up. */
 export const MAX_NO_PROGRESS_PASSES = 3;
-export const DEFAULT_ROOTS: readonly string[] = ['DCIM', 'Pictures'];
+export { DEFAULT_ROOTS };
 const DEFAULT_RETRY_MS = 2000;
 const DEFER_LIST_NAME = 'defer-list.txt';
 

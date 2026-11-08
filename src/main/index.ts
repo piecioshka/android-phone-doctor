@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, watchFile } from 'node:fs';
 import { join } from 'node:path';
 import { app, BrowserWindow, shell } from 'electron';
 import { CHANNELS } from '../shared/api';
 import type { PortSnapshot } from '../shared/types';
+import { startFilesBackend } from './files-backend';
 import { registerIpc } from './ipc';
 import { PortMonitor } from './port/monitor';
 import { isPortSnapshot } from './port/snapshot-guard';
@@ -56,6 +57,39 @@ function broadcast(snapshot: PortSnapshot): void {
   }
 }
 
+const FAKE_POLL_MS = 50;
+
+/** Test hook: rewriting the fake snapshot file simulates the phone changing. */
+function watchFakeSnapshot(
+  path: string,
+  onChange: (snapshot: PortSnapshot) => void,
+): void {
+  watchFile(path, { interval: FAKE_POLL_MS }, () => {
+    try {
+      onChange(loadFakeSnapshot(path));
+    } catch {
+      // A half-written file is picked up on the next change.
+    }
+  });
+}
+
+function startMonitor(
+  store: TimelineStore,
+  onChange: (snapshot: PortSnapshot) => void,
+): void {
+  const monitor = new PortMonitor();
+  let previous: PortSnapshot | null = null;
+  monitor.on('change', (next: PortSnapshot) => {
+    for (const event of eventsForChange(previous, next, next.observedAt)) {
+      store.append(event);
+    }
+    previous = next;
+    onChange(next);
+  });
+  monitor.start();
+  app.on('before-quit', () => monitor.stop());
+}
+
 function startBackend(): void {
   const userData = process.env.PHONE_DOCTOR_USER_DATA;
   if (userData) {
@@ -75,21 +109,24 @@ function startBackend(): void {
       fakePath ? Promise.resolve([]) : readSystemLog(minutes),
     openExternal: (url) => shell.openExternal(url),
   });
+  const files = startFilesBackend({
+    currentSnapshot: () => current,
+    history: () => store.recent(0),
+  });
+  files.handleSnapshot(current);
   if (fakePath) {
+    watchFakeSnapshot(fakePath, (next) => {
+      current = next;
+      files.handleSnapshot(next);
+      broadcast(next);
+    });
     return;
   }
-  const monitor = new PortMonitor();
-  let previous: PortSnapshot | null = null;
-  monitor.on('change', (next: PortSnapshot) => {
-    for (const event of eventsForChange(previous, next, next.observedAt)) {
-      store.append(event);
-    }
-    previous = next;
+  startMonitor(store, (next) => {
     current = next;
+    files.handleSnapshot(next);
     broadcast(next);
   });
-  monitor.start();
-  app.on('before-quit', () => monitor.stop());
 }
 
 void app.whenReady().then(() => {

@@ -1,0 +1,78 @@
+/** Folders copied unless the user picks others. */
+export const DEFAULT_ROOTS: readonly string[] = ['DCIM', 'Pictures'];
+
+export type JobStatus =
+  | 'waiting-for-phone'
+  | 'needs-unlock'
+  | 'busy'
+  | 'running'
+  | 'finished'
+  | 'finished-with-errors'
+  | 'destination-error'
+  | 'cancelled';
+
+export interface CopyJobState {
+  status: JobStatus;
+  total: number;
+  copied: number;
+  skipped: number;
+  failed: string[];
+  current: string | null;
+  destination: string;
+  /** Process names for `busy`, or a short reason for other endings. */
+  detail: string | null;
+}
+
+export interface StorageInfo {
+  id: number;
+  description: string;
+  capacity: number;
+  free: number;
+}
+
+export interface FileEntry {
+  id: number;
+  name: string;
+  folder: boolean;
+  size: number;
+  mtime: number;
+}
+
+export type BrowseFailure =
+  'busy' | 'needs-unlock' | 'no-device' | 'copying' | 'error';
+
+export type BrowseResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; reason: BrowseFailure; detail: string | null };
+
+export type TransferMode = 'copy' | 'move';
+
+export interface StartCopyRequest {
+  /** Folder paths from the top of a storage, such as `DCIM/Camera`. */
+  roots: string[];
+  mode: TransferMode;
+  /** The folder picked with `chooseDestination`, or null for the default. */
+  destination: string | null;
+}
+
+export interface MoveState {
+  allowed: boolean;
+  reasonKey: string | null;
+}
+
+export interface FilesContext {
+  destination: string;
+  move: MoveState;
+}
+
+const ACTIVE_STATUSES: readonly JobStatus[] = [
+  'waiting-for-phone',
+  'needs-unlock',
+  'busy',
+  'running',
+];
+
+/** True while the job still holds the phone or waits to get it back. */
+export function isActiveStatus(status: JobStatus): boolean {
+  return ACTIVE_STATUSES.includes(status);
+}

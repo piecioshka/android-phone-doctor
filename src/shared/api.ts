@@ -1,3 +1,11 @@
+import type {
+  BrowseResult,
+  CopyJobState,
+  FileEntry,
+  FilesContext,
+  StartCopyRequest,
+  StorageInfo,
+} from './files';
 import type { TimelineEvent } from './sessions';
 import type { Verdict } from './verdict';
 import type { PortSnapshot } from './types';
@@ -10,6 +18,17 @@ export const CHANNELS = {
   verdict: 'phone-doctor:verdict',
   importSystemLog: 'phone-doctor:import-system-log',
   openExternal: 'phone-doctor:open-external',
+  filesContext: 'phone-doctor:files-context',
+  storage: 'phone-doctor:storage',
+  children: 'phone-doctor:children',
+  thumb: 'phone-doctor:thumb',
+  chooseDestination: 'phone-doctor:choose-destination',
+  startCopy: 'phone-doctor:start-copy',
+  cancelCopy: 'phone-doctor:cancel-copy',
+  getJob: 'phone-doctor:get-job',
+  jobChanged: 'phone-doctor:job-changed',
+  setRescue: 'phone-doctor:set-rescue',
+  getRescue: 'phone-doctor:get-rescue',
 } as const;
 
 /** The API the preload script exposes as `window.phoneDoctor`. */
@@ -24,4 +43,23 @@ export interface PhoneDoctorApi {
   openExternal(url: string): Promise<void>;
   /** Subscribes to snapshot changes; returns the unsubscribe function. */
   onSnapshot(callback: (snapshot: PortSnapshot) => void): () => void;
+  /** Default destination, Move availability and default copy roots. */
+  getFilesContext(): Promise<FilesContext>;
+  getStorage(): Promise<BrowseResult<StorageInfo[]>>;
+  /** One folder level; parent 0 is the top of the storage. */
+  listChildren(
+    storage: number,
+    parent: number,
+  ): Promise<BrowseResult<FileEntry[]>>;
+  /** The phone's thumbnail as a data URL, only for known image names. */
+  getThumb(id: number): Promise<BrowseResult<string>>;
+  /** Native folder picker; null when cancelled. */
+  chooseDestination(): Promise<string | null>;
+  /** Resolves with false when the request was refused. */
+  startCopy(request: StartCopyRequest): Promise<boolean>;
+  cancelCopy(): Promise<void>;
+  getJob(): Promise<CopyJobState>;
+  onJob(callback: (job: CopyJobState) => void): () => void;
+  setRescue(enabled: boolean): Promise<boolean>;
+  getRescue(): Promise<boolean>;
 }

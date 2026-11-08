@@ -12,11 +12,19 @@ import {
   type Theme,
 } from './lib/prefs';
 import { useBackend } from './lib/useBackend';
+import { Files } from './views/Files';
 import { Overview } from './views/Overview';
 import { Placeholder } from './views/Placeholder';
+import { Rescue } from './views/Rescue';
 import { Timeline } from './views/Timeline';
 
 const REPO_URL = 'https://github.com/piecioshka/help-android';
+const IMPLEMENTED: readonly TabId[] = [
+  'overview',
+  'timeline',
+  'files',
+  'rescue',
+];
 const TEXT_INPUTS = ['INPUT', 'TEXTAREA', 'SELECT'];
 
 function statusKey(snapshot: PortSnapshot | null): TranslationKey {
@@ -100,9 +108,9 @@ export function App() {
             {tab === 'timeline' ? (
               <Timeline events={backend.events} refresh={backend.refresh} />
             ) : null}
-            {tab !== 'overview' && tab !== 'timeline' ? (
-              <Placeholder tab={tab} />
-            ) : null}
+            {tab === 'files' ? <Files snapshot={backend.snapshot} /> : null}
+            {tab === 'rescue' ? <Rescue /> : null}
+            {IMPLEMENTED.includes(tab) ? null : <Placeholder tab={tab} />}
           </main>
         </div>
         <ShortcutSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />

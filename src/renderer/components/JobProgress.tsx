@@ -1,0 +1,62 @@
+import type { CopyJobState, JobStatus } from '../../shared/files';
+import { useT, type TranslationKey } from '../i18n';
+import { HelperError, type ProblemKind } from './HelperError';
+
+const PROBLEMS: Partial<Record<JobStatus, ProblemKind>> = {
+  busy: 'busy',
+  'needs-unlock': 'needs-unlock',
+  'destination-error': 'destination',
+  'finished-with-errors': 'error',
+};
+
+function statusKey(status: JobStatus): TranslationKey {
+  return `job.status.${status}`;
+}
+
+/** A generic ending needs a reason to count as a problem. */
+function problemOf(job: CopyJobState): ProblemKind | undefined {
+  const kind = PROBLEMS[job.status];
+  return kind === 'error' && job.detail === null ? undefined : kind;
+}
+
+export function JobProgress({ job }: { job: CopyJobState }) {
+  const t = useT();
+  const problem = problemOf(job);
+  const done = job.copied + job.skipped;
+  return (
+    <section className="job" aria-label={t('job.title')}>
+      <h3 className="section-title">{t('job.title')}</h3>
+      <p className="job-status" data-status={job.status}>
+        {t(statusKey(job.status))}
+      </p>
+      <progress
+        className="job-bar"
+        max={Math.max(job.total, 1)}
+        value={Math.min(done, Math.max(job.total, 1))}
+        aria-label={t('job.title')}
+      />
+      <p className="job-counts">
+        <span className="job-done">
+          {t('job.progress', { done, total: job.total })}
+        </span>
+        {job.skipped > 0 ? (
+          <span>{t('job.skipped', { count: job.skipped })}</span>
+        ) : null}
+        {job.failed.length > 0 ? (
+          <span>{t('job.failed', { count: job.failed.length })}</span>
+        ) : null}
+      </p>
+      {job.current === null ? null : (
+        <p className="job-current clip" title={job.current}>
+          {t('job.current')}: {job.current}
+        </p>
+      )}
+      <p className="job-destination clip" title={job.destination}>
+        {t('job.destination')}: {job.destination}
+      </p>
+      {problem === undefined ? null : (
+        <HelperError kind={problem} detail={job.detail} />
+      )}
+    </section>
+  );
+}

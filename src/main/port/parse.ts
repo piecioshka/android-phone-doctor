@@ -173,9 +173,11 @@ function parseDevice(entry: RawEntry): UsbDevice | null {
   const interfaces = childrenOf(entry)
     .map(parseInterface)
     .filter((item): item is UsbInterface => item !== null);
+  const serial = firstText('USB Serial Number', entry);
   return {
     vendorId,
     productId,
+    ...(serial === null ? {} : { serial }),
     name:
       firstText('USB Product Name', entry) ??
       firstText('kUSBProductString', entry) ??

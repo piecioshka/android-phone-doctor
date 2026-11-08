@@ -1,0 +1,115 @@
+import { join } from 'node:path';
+import { app, BrowserWindow, dialog } from 'electron';
+import { CHANNELS } from '../shared/api';
+import { MOVE_ENABLED } from '../shared/features';
+import type { CopyJobState, FilesContext } from '../shared/files';
+import { stableUsbMs, type TimelineEvent } from '../shared/sessions';
+import type { PortSnapshot } from '../shared/types';
+import { registerFilesIpc } from './ipc';
+import { Browser } from './mtp/browse';
+import { deviceId } from './mtp/device-id';
+import {
+  createSpawn,
+  findBusyProcesses,
+  resolveHelperPath,
+} from './mtp/helper';
+import { moveAvailability } from './mtp/move-gate';
+import { CopyQueue, DEFAULT_ROOTS, defaultDestination } from './mtp/queue';
+import { RescueMode } from './rescue';
+
+const UNKNOWN_DEVICE_ID = 'unknown-phone';
+
+export interface FilesBackendDeps {
+  currentSnapshot: () => PortSnapshot;
+  history: () => TimelineEvent[];
+}
+
+export interface FilesBackend {
+  /** Feed every port snapshot here, and once at startup. */
+  handleSnapshot: (snapshot: PortSnapshot) => void;
+}
+
+/** Test hook: pretend these programs hold the phone, instead of asking pgrep. */
+function busyFinder(): () => Promise<string[]> {
+  const fake = process.env.PHONE_DOCTOR_FAKE_BUSY;
+  if (fake === undefined || fake === '') {
+    return findBusyProcesses;
+  }
+  return () => Promise.resolve(fake.split(','));
+}
+
+function destinationFor(snapshot: PortSnapshot): string {
+  const { state } = snapshot;
+  const id = state.kind === 'usb' ? deviceId(state.device) : UNKNOWN_DEVICE_ID;
+  return defaultDestination(app.getPath('home'), id);
+}
+
+function broadcastJob(job: CopyJobState): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    win.webContents.send(CHANNELS.jobChanged, job);
+  }
+}
+
+async function pickFolder(): Promise<string | null> {
+  const result = await dialog.showOpenDialog({
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  return result.canceled ? null : (result.filePaths[0] ?? null);
+}
+
+export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
+  const userData = app.getPath('userData');
+  const spawn = createSpawn(
+    resolveHelperPath({
+      env: process.env,
+      packaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+      root: app.getAppPath(),
+    }),
+  );
+  const findBusy = busyFinder();
+  const queue = new CopyQueue({ spawn, appDataPath: userData, findBusy });
+  queue.on('change', broadcastJob);
+  const browser = new Browser({
+    spawn,
+    findBusy,
+    isCopying: () => queue.isCopying(),
+    thumbDir: join(userData, 'thumbs'),
+  });
+  const rescue = new RescueMode({
+    start: (job) => queue.start(job),
+    isCopying: () => queue.isCopying(),
+    destination: () => {
+      const snapshot = deps.currentSnapshot();
+      return snapshot.state.kind === 'usb' ? destinationFor(snapshot) : null;
+    },
+    roots: DEFAULT_ROOTS,
+  });
+  let chosen: string | null = null;
+  const context = (): FilesContext => ({
+    destination: chosen ?? destinationFor(deps.currentSnapshot()),
+    move: moveAvailability({
+      enabled: MOVE_ENABLED,
+      stableUsbMs: stableUsbMs(deps.history(), Date.now()),
+    }),
+  });
+  registerFilesIpc({
+    browser,
+    queue,
+    rescue,
+    context,
+    chooseDestination: async () => {
+      const folder = await pickFolder();
+      chosen = folder ?? chosen;
+      return folder;
+    },
+    defaultDestination: () => destinationFor(deps.currentSnapshot()),
+    chosenDestination: () => chosen,
+  });
+  return {
+    handleSnapshot: (snapshot) => {
+      queue.handleSnapshot(snapshot);
+      rescue.handleSnapshot(snapshot);
+    },
+  };
+}

@@ -1,3 +1,4 @@
+import type { TransferMode } from '../../shared/files';
 import { detectLang, isLang, LANG_STORAGE_KEY, type Lang } from '../i18n';
 
 export type Theme = 'light' | 'dark';
@@ -41,4 +42,15 @@ export function saveLang(lang: Lang): void {
 
 export function saveTheme(theme: Theme): void {
   writeStored(THEME_STORAGE_KEY, theme);
+}
+
+export const MODE_STORAGE_KEY = 'phone-doctor:transfer-mode';
+
+/** Copy is the default; Move is only offered when the backend allows it. */
+export function loadTransferMode(): TransferMode {
+  return readStored(MODE_STORAGE_KEY) === 'move' ? 'move' : 'copy';
+}
+
+export function saveTransferMode(mode: TransferMode): void {
+  writeStored(MODE_STORAGE_KEY, mode);
 }

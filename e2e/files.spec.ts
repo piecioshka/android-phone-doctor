@@ -1,0 +1,122 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+import {
+  launchWithFakeHelper,
+  NO_PHONE,
+  openTab,
+  setSnapshot,
+  USB_MTP,
+  type FakeHelperLaunch,
+} from './helpers';
+
+let launched: FakeHelperLaunch;
+
+test.afterEach(async () => {
+  await launched.app.close();
+});
+
+async function openFiles(mode: 'normal' | 'busy' | 'drop'): Promise<void> {
+  launched = await launchWithFakeHelper(mode, {
+    PHONE_DOCTOR_FAKE_BUSY: 'Image Capture',
+  });
+  await openTab(launched.page, 'Photos and files');
+}
+
+test('the tree renders names as plain text', async () => {
+  await openFiles('normal');
+  const { page } = launched;
+  const tree = page.getByRole('list', { name: 'Phone storage' });
+  await expect(tree).toContainText('Internal storage');
+  await expect(tree).toContainText('DCIM');
+  await expect(tree).toContainText('notes.txt');
+
+  await page.getByRole('button', { name: 'DCIM', exact: true }).click();
+  await page.getByRole('button', { name: 'Camera', exact: true }).click();
+  await expect(tree).toContainText('<b>bold</b>.jpg');
+  await expect(tree.locator('b')).toHaveCount(0);
+});
+
+test('a picture shows its thumbnail, a video does not', async () => {
+  await openFiles('normal');
+  const { page } = launched;
+  await page.getByRole('button', { name: 'DCIM', exact: true }).click();
+  await page.getByRole('button', { name: 'Camera', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'clip.mp4' })).toBeDisabled();
+  await page.getByRole('button', { name: 'IMG_0002.jpg' }).click();
+  const image = page.locator('img.preview-image');
+  await expect(image).toBeVisible();
+  expect(await image.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+});
+
+test('Copy shows progress and ends done', async () => {
+  await openFiles('normal');
+  const { page } = launched;
+  await page.getByRole('button', { name: 'Start copying' }).click();
+  await expect(page.locator('.job-done')).toHaveText(/\d of 3 files/);
+  await expect(page.locator('.job-status')).toHaveText('Done');
+  await expect(page.locator('.job-done')).toHaveText('3 of 3 files');
+});
+
+test('Move is disabled and explains why', async () => {
+  await openFiles('normal');
+  const { page } = launched;
+  const move = page.getByRole('radio', { name: /^Move/ });
+  await expect(move).toBeDisabled();
+  await expect(page.getByRole('radio', { name: /^Copy/ })).toBeChecked();
+  await expect(page.locator('.move-reason')).toContainText(
+    'never deletes anything from the phone',
+  );
+});
+
+test('a busy phone names the program and the tab stays visible', async () => {
+  await openFiles('busy');
+  const { page } = launched;
+  const problem = page.locator('.tree-pane .problem');
+  await expect(problem).toContainText('Image Capture');
+  await expect(problem).toContainText('Close');
+  await expect(page.locator('h2')).toHaveText('Photos and files');
+  await expect(page.getByRole('button', { name: 'Overview' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Start copying' }).click();
+  await expect(page.locator('.job .problem')).toContainText('Image Capture');
+  await expect(page.locator('.job-status')).toHaveText(
+    'Waiting for another program to release the phone',
+  );
+  await expect(page.locator('h2')).toHaveText('Photos and files');
+});
+
+test('a phone drop mid-copy waits, then continues without duplicates', async () => {
+  await openFiles('drop');
+  const { page, scratch } = launched;
+  await page.getByRole('button', { name: 'Start copying' }).click();
+  await expect(page.locator('.job-done')).toHaveText('2 of 4 files');
+
+  setSnapshot(launched, NO_PHONE);
+  await expect(page.locator('.topbar-status')).toContainText('No phone');
+  writeFileSync(join(scratch, 'release'), '');
+  await expect(page.locator('.job-status')).toHaveText(
+    'Waiting for the phone to come back',
+  );
+
+  setSnapshot(launched, { ...USB_MTP, observedAt: 4 });
+  await expect(page.locator('.job-status')).toHaveText('Done');
+  await expect(page.locator('.job-done')).toHaveText('4 of 4 files');
+});
+
+test('the Photos and files view at 1150 px', async () => {
+  await openFiles('normal');
+  const { app, page } = launched;
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]?.setSize(1150, 800);
+  });
+  await page.waitForFunction(() => window.innerWidth === 1150);
+  await page.getByRole('button', { name: 'DCIM', exact: true }).click();
+  await page.getByRole('button', { name: 'Camera', exact: true }).click();
+  await page.getByRole('button', { name: 'IMG_0002.jpg' }).click();
+  await expect(page.locator('img.preview-image')).toBeVisible();
+  mkdirSync(join(process.cwd(), 'tmp'), { recursive: true });
+  await page.screenshot({
+    path: join(process.cwd(), 'tmp', 'task7-files-1150.png'),
+  });
+});

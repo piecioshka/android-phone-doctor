@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { createSpawn, resolveHelperPath } from './helper';
+import { createSpawn, parseHelperEvent, resolveHelperPath } from './helper';
 
 describe('createSpawn', () => {
   it('reports a missing binary once, as a failure', async () => {
@@ -47,5 +47,37 @@ describe('resolveHelperPath', () => {
     expect(resolveHelperPath({ ...base, env: {} })).toBe(
       '/app/release-native/phone-doctor-mtp',
     );
+  });
+});
+
+describe('parseHelperEvent browsing events', () => {
+  it('parses storage, entry and thumb events', () => {
+    expect(
+      parseHelperEvent(
+        '{"event":"storage","id":65537,"description":"Internal","capacity":10,"free":4}',
+      ),
+    ).toEqual({
+      event: 'storage',
+      id: 65537,
+      description: 'Internal',
+      capacity: 10,
+      free: 4,
+    });
+    expect(
+      parseHelperEvent(
+        '{"event":"entry","id":7,"name":"DCIM","folder":true,"size":0,"mtime":5}',
+      ),
+    ).toEqual({
+      event: 'entry',
+      id: 7,
+      name: 'DCIM',
+      folder: true,
+      size: 0,
+      mtime: 5,
+    });
+    expect(parseHelperEvent('{"event":"thumb","id":7}')).toEqual({
+      event: 'thumb',
+      id: 7,
+    });
   });
 });

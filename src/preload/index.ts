@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { CHANNELS, type PhoneDoctorApi } from '../shared/api';
+import type { CopyJobState } from '../shared/files';
 import type { PortSnapshot } from '../shared/types';
 
 const api: PhoneDoctorApi = {
@@ -8,6 +9,25 @@ const api: PhoneDoctorApi = {
   getVerdict: () => ipcRenderer.invoke(CHANNELS.verdict),
   importSystemLog: () => ipcRenderer.invoke(CHANNELS.importSystemLog),
   openExternal: (url) => ipcRenderer.invoke(CHANNELS.openExternal, url),
+  getFilesContext: () => ipcRenderer.invoke(CHANNELS.filesContext),
+  getStorage: () => ipcRenderer.invoke(CHANNELS.storage),
+  listChildren: (storage, parent) =>
+    ipcRenderer.invoke(CHANNELS.children, storage, parent),
+  getThumb: (id) => ipcRenderer.invoke(CHANNELS.thumb, id),
+  chooseDestination: () => ipcRenderer.invoke(CHANNELS.chooseDestination),
+  startCopy: (request) => ipcRenderer.invoke(CHANNELS.startCopy, request),
+  cancelCopy: () => ipcRenderer.invoke(CHANNELS.cancelCopy),
+  getJob: () => ipcRenderer.invoke(CHANNELS.getJob),
+  onJob: (callback) => {
+    const listener = (_event: unknown, job: CopyJobState): void =>
+      callback(job);
+    ipcRenderer.on(CHANNELS.jobChanged, listener);
+    return () => {
+      ipcRenderer.removeListener(CHANNELS.jobChanged, listener);
+    };
+  },
+  setRescue: (enabled) => ipcRenderer.invoke(CHANNELS.setRescue, enabled),
+  getRescue: () => ipcRenderer.invoke(CHANNELS.getRescue),
   onSnapshot: (callback) => {
     const listener = (_event: unknown, snapshot: PortSnapshot): void =>
       callback(snapshot);

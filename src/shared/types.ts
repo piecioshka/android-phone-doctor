@@ -13,6 +13,8 @@ export interface UsbDevice {
   interfaces: UsbInterface[];
   adbEnabled: boolean;
   mtpAvailable: boolean;
+  /** USB serial number when the device reports one. Never shown in the UI. */
+  serial?: string;
 }
 
 export type PhoneState =

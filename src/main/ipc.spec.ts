@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { TimelineEvent } from '../shared/sessions';
-import { importSystemLog, isHttpsUrl, type IpcDeps } from './ipc';
+import {
+  importSystemLog,
+  isHttpsUrl,
+  startCopyFromRequest,
+  type FilesIpcDeps,
+  type IpcDeps,
+} from './ipc';
 import { TimelineStore } from './timeline/store';
 
 vi.mock('electron', () => ({ ipcMain: { handle: vi.fn() } }));
@@ -50,5 +56,79 @@ describe('isHttpsUrl', () => {
     expect(isHttpsUrl('file:///etc/passwd')).toBe(false);
     expect(isHttpsUrl('nope')).toBe(false);
     expect(isHttpsUrl(42)).toBe(false);
+  });
+});
+
+describe('startCopyFromRequest', () => {
+  function filesDeps(chosen: string | null = null) {
+    const start = vi.fn();
+    const files: FilesIpcDeps = {
+      browser: {
+        listStorages: vi.fn(),
+        listChildren: vi.fn(),
+        thumb: vi.fn(),
+      },
+      queue: { start, cancel: vi.fn(), state: vi.fn() },
+      rescue: { setEnabled: vi.fn(), isEnabled: vi.fn() },
+      context: vi.fn(),
+      chooseDestination: vi.fn(),
+      defaultDestination: () => '/home/Pictures/Phone Doctor/x',
+      chosenDestination: () => chosen,
+    };
+    return { files, start };
+  }
+
+  it('copies into the default destination', () => {
+    const { files, start } = filesDeps();
+
+    const ok = startCopyFromRequest(files, {
+      roots: ['DCIM', 'DCIM/Camera'],
+      mode: 'copy',
+      destination: null,
+    });
+
+    expect(ok).toBe(true);
+    expect(start).toHaveBeenCalledWith({
+      destination: '/home/Pictures/Phone Doctor/x',
+      roots: ['DCIM'],
+    });
+  });
+
+  it('accepts only the destination the user picked', () => {
+    const picked = filesDeps('/Volumes/Disk/photos');
+    const other = filesDeps('/Volumes/Disk/photos');
+    const request = { roots: ['DCIM'], mode: 'copy' };
+
+    expect(
+      startCopyFromRequest(picked.files, {
+        ...request,
+        destination: '/Volumes/Disk/photos',
+      }),
+    ).toBe(true);
+    expect(
+      startCopyFromRequest(other.files, { ...request, destination: '/etc' }),
+    ).toBe(false);
+    expect(other.start).not.toHaveBeenCalled();
+  });
+
+  it('refuses Move and malformed requests', () => {
+    const { files, start } = filesDeps();
+
+    expect(
+      startCopyFromRequest(files, {
+        roots: ['DCIM'],
+        mode: 'move',
+        destination: null,
+      }),
+    ).toBe(false);
+    expect(startCopyFromRequest(files, null)).toBe(false);
+    expect(
+      startCopyFromRequest(files, {
+        roots: ['../x'],
+        mode: 'copy',
+        destination: null,
+      }),
+    ).toBe(false);
+    expect(start).not.toHaveBeenCalled();
   });
 });

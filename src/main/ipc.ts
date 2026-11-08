@@ -1,8 +1,13 @@
 import { ipcMain } from 'electron';
 import { CHANNELS } from '../shared/api';
+import type { FilesContext } from '../shared/files';
+import { sanitizeRoots } from '../shared/roots';
 import type { TimelineEvent } from '../shared/sessions';
 import type { PortSnapshot } from '../shared/types';
 import { computeVerdict } from '../shared/verdict';
+import type { Browser } from './mtp/browse';
+import type { CopyQueue } from './mtp/queue';
+import type { RescueMode } from './rescue';
 import { newLogEvents } from './timeline/merge';
 import type { TimelineStore } from './timeline/store';
 
@@ -58,4 +63,91 @@ export function registerIpc(deps: IpcDeps): void {
       await deps.openExternal(url);
     }
   });
+}
+
+export interface FilesIpcDeps {
+  browser: Pick<Browser, 'listStorages' | 'listChildren' | 'thumb'>;
+  queue: Pick<CopyQueue, 'start' | 'cancel' | 'state'>;
+  rescue: Pick<RescueMode, 'setEnabled' | 'isEnabled'>;
+  context: () => FilesContext;
+  /** Native folder picker; null when cancelled. */
+  chooseDestination: () => Promise<string | null>;
+  defaultDestination: () => string;
+  /** The folder the user picked last, the only custom destination allowed. */
+  chosenDestination: () => string | null;
+}
+
+function field(request: unknown, key: string): unknown {
+  if (typeof request !== 'object' || request === null) {
+    return undefined;
+  }
+  return Object.fromEntries(Object.entries(request))[key];
+}
+
+function destinationFor(deps: FilesIpcDeps, wanted: unknown): string | null {
+  if (wanted === null) {
+    return deps.defaultDestination();
+  }
+  return typeof wanted === 'string' && wanted === deps.chosenDestination()
+    ? wanted
+    : null;
+}
+
+/** Validates a renderer request and starts a copy. Move is never started. */
+export function startCopyFromRequest(
+  deps: FilesIpcDeps,
+  request: unknown,
+): boolean {
+  const roots = sanitizeRoots(field(request, 'roots'));
+  const destination = destinationFor(deps, field(request, 'destination'));
+  if (roots === null || destination === null) {
+    return false;
+  }
+  if (field(request, 'mode') !== 'copy') {
+    return false;
+  }
+  deps.queue.start({ destination, roots });
+  return true;
+}
+
+function wholeNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : null;
+}
+
+const BAD_ARGUMENT = {
+  ok: false,
+  reason: 'error',
+  detail: 'invalid argument',
+} as const;
+
+export function registerFilesIpc(deps: FilesIpcDeps): void {
+  ipcMain.handle(CHANNELS.filesContext, () => deps.context());
+  ipcMain.handle(CHANNELS.storage, () => deps.browser.listStorages());
+  ipcMain.handle(
+    CHANNELS.children,
+    (_event, storage: unknown, parent: unknown) => {
+      const s = wholeNumber(storage);
+      const p = wholeNumber(parent);
+      return s === null || p === null
+        ? BAD_ARGUMENT
+        : deps.browser.listChildren(s, p);
+    },
+  );
+  ipcMain.handle(CHANNELS.thumb, (_event, id: unknown) => {
+    const n = wholeNumber(id);
+    return n === null ? BAD_ARGUMENT : deps.browser.thumb(n);
+  });
+  ipcMain.handle(CHANNELS.chooseDestination, () => deps.chooseDestination());
+  ipcMain.handle(CHANNELS.startCopy, (_event, request: unknown) =>
+    startCopyFromRequest(deps, request),
+  );
+  ipcMain.handle(CHANNELS.cancelCopy, () => deps.queue.cancel());
+  ipcMain.handle(CHANNELS.getJob, () => deps.queue.state());
+  ipcMain.handle(CHANNELS.setRescue, (_event, enabled: unknown) => {
+    deps.rescue.setEnabled(enabled === true);
+    return deps.rescue.isEnabled();
+  });
+  ipcMain.handle(CHANNELS.getRescue, () => deps.rescue.isEnabled());
 }

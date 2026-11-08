@@ -18,7 +18,23 @@ export type HelperEvent =
   | { event: 'copied'; path: string; size: number }
   | { event: 'skipped'; path: string }
   | { event: 'failed'; path: string; reason: string }
-  | { event: 'finished'; copied: number; skipped: number; failed: number };
+  | { event: 'finished'; copied: number; skipped: number; failed: number }
+  | {
+      event: 'storage';
+      id: number;
+      description: string;
+      capacity: number;
+      free: number;
+    }
+  | {
+      event: 'entry';
+      id: number;
+      name: string;
+      folder: boolean;
+      size: number;
+      mtime: number;
+    }
+  | { event: 'thumb'; id: number };
 
 export interface HelperHandlers {
   onEvent: (event: HelperEvent) => void;
@@ -65,6 +81,10 @@ function readText(source: Record<string, unknown>, key: string): string {
   return typeof value === 'string' ? value : '';
 }
 
+function readFlag(source: Record<string, unknown>, key: string): boolean {
+  return source[key] === true;
+}
+
 type Source = Record<string, unknown>;
 
 const BUILDERS = new Map<string, (source: Source) => HelperEvent>([
@@ -86,6 +106,28 @@ const BUILDERS = new Map<string, (source: Source) => HelperEvent>([
       reason: readText(s, 'reason'),
     }),
   ],
+  [
+    'storage',
+    (s) => ({
+      event: 'storage',
+      id: readNumber(s, 'id'),
+      description: readText(s, 'description'),
+      capacity: readNumber(s, 'capacity'),
+      free: readNumber(s, 'free'),
+    }),
+  ],
+  [
+    'entry',
+    (s) => ({
+      event: 'entry',
+      id: readNumber(s, 'id'),
+      name: readText(s, 'name'),
+      folder: readFlag(s, 'folder'),
+      size: readNumber(s, 'size'),
+      mtime: readNumber(s, 'mtime'),
+    }),
+  ],
+  ['thumb', (s) => ({ event: 'thumb', id: readNumber(s, 'id') })],
   [
     'finished',
     (s) => ({
