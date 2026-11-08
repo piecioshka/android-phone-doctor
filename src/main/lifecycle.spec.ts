@@ -125,7 +125,7 @@ describe('repository constant', () => {
     const offenders = sourceFiles('src').filter(
       (path) =>
         !path.endsWith('shared/repo.ts') &&
-        readFileSync(path, 'utf8').includes('help-android'),
+        readFileSync(path, 'utf8').includes('android-phone-doctor'),
     );
     expect(offenders).toEqual([]);
   });

@@ -31,7 +31,7 @@ Your Android phone keeps restarting, the screen stays black, and the photos on i
 
 ## Download 📥
 
-Get the latest DMG from [Releases](https://github.com/piecioshka/help-android/releases/latest) and drag **Phone Doctor** to Applications.
+Get the latest DMG from [Releases](https://github.com/piecioshka/android-phone-doctor/releases/latest) and drag **Phone Doctor** to Applications.
 
 The app is signed for free, not notarized, so macOS blocks the first launch:
 

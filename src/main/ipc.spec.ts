@@ -56,7 +56,9 @@ describe('importSystemLog', () => {
 
 describe('isHttpsUrl', () => {
   it('accepts only https URLs', () => {
-    expect(isHttpsUrl('https://github.com/piecioshka/help-android')).toBe(true);
+    expect(
+      isHttpsUrl('https://github.com/piecioshka/android-phone-doctor'),
+    ).toBe(true);
     expect(isHttpsUrl('http://example.com')).toBe(false);
     expect(isHttpsUrl('file:///etc/passwd')).toBe(false);
     expect(isHttpsUrl('nope')).toBe(false);
