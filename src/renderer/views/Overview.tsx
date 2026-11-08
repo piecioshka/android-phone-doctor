@@ -69,7 +69,7 @@ function DebuggingValue({ state }: { state: PhoneState }) {
   }
   return (
     <>
-      {t('value.noAdbInterface')} <RequiresHint need="adb" />
+      {t('value.noAdbInterface')} <RequiresHint need="adb" compact />
     </>
   );
 }

@@ -28,6 +28,7 @@ export const en: Record<TranslationKey, string> = {
   'certainty.possible': 'Possible',
   'requires.adb': 'requires ADB',
   'requires.mtp': 'requires MTP',
+  'requires.adbShort': '(?)',
   'requires.adbHow':
     'Turn on USB debugging in the phone developer options and accept this computer.',
   'requires.mtpHow':
@@ -48,7 +49,7 @@ export const en: Record<TranslationKey, string> = {
   'field.screenLock': 'Screen lock',
   'value.none': 'none',
   'value.adbInterface': 'ADB visible in USB interfaces',
-  'value.noAdbInterface': 'no ADB interface visible',
+  'value.noAdbInterface': 'no ADB interface',
   'value.unknown': 'unknown',
   'mode.none': 'no phone',
   'mode.controllerOnly': 'USB-C controller only',

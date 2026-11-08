@@ -72,6 +72,7 @@ export class Browser {
   private queue: Promise<unknown> = Promise.resolve();
   private readonly names = new Map<number, string>();
   private readonly running = new Set<HelperProcess>();
+  private disposed = false;
 
   constructor(private readonly options: BrowserOptions) {}
 
@@ -135,6 +136,9 @@ export class Browser {
     args: string[],
     build: (events: HelperEvent[]) => T,
   ): Promise<BrowseResult<T>> {
+    if (this.disposed) {
+      return fail('error', 'the app is quitting');
+    }
     if (this.options.isCopying()) {
       return fail('copying');
     }
@@ -164,6 +168,7 @@ export class Browser {
 
   /** Stops any browsing helper that is still running (used on quit). */
   dispose(): void {
+    this.disposed = true;
     for (const child of this.running) {
       child.kill();
     }

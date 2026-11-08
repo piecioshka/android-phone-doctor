@@ -1,13 +1,21 @@
 import { useT } from '../i18n';
 
-export function RequiresHint({ need }: { need: 'adb' | 'mtp' }) {
+export function RequiresHint({
+  need,
+  compact = false,
+}: {
+  need: 'adb' | 'mtp';
+  compact?: boolean;
+}) {
   const t = useT();
+  const full = need === 'adb' ? t('requires.adb') : t('requires.mtp');
+  const label = compact ? t('requires.adbShort') : full;
   return (
     <span
       className="requires-hint"
       title={need === 'adb' ? t('requires.adbHow') : t('requires.mtpHow')}
     >
-      {need === 'adb' ? t('requires.adb') : t('requires.mtp')}
+      {label}
     </span>
   );
 }

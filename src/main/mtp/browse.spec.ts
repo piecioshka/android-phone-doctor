@@ -198,4 +198,24 @@ describe('Browser.dispose', () => {
       expect(kill).toHaveBeenCalledTimes(1);
     });
   });
+
+  it('does not spawn a run that was queued behind a running one', async () => {
+    const spawn = vi.fn<HelperSpawn>((_args, handlers) => ({
+      kill: () => handlers.onExit(null),
+    }));
+    const instance = new Browser({
+      spawn,
+      isCopying: () => false,
+      findBusy: () => Promise.resolve([]),
+      thumbDir,
+    });
+    void instance.listStorages();
+    const queued = instance.listChildren(1, 0);
+    await Promise.resolve();
+    expect(spawn).toHaveBeenCalledTimes(1);
+    instance.dispose();
+    const result = await queued;
+    expect(result.ok).toBe(false);
+    expect(spawn).toHaveBeenCalledTimes(1);
+  });
 });

@@ -25,6 +25,7 @@ export const pl = {
   'certainty.observed': 'Zaobserwowano',
   'certainty.possible': 'Możliwe',
   'requires.adb': 'wymaga ADB',
+  'requires.adbShort': '(?)',
   'requires.mtp': 'wymaga MTP',
   'requires.adbHow':
     'Włącz debugowanie USB w opcjach programisty telefonu i zaakceptuj ten komputer.',
@@ -46,7 +47,7 @@ export const pl = {
   'field.screenLock': 'Blokada ekranu',
   'value.none': 'brak',
   'value.adbInterface': 'ADB widoczny w interfejsach USB',
-  'value.noAdbInterface': 'nie widać interfejsu ADB',
+  'value.noAdbInterface': 'brak interfejsu ADB',
   'value.unknown': 'nieznany',
   'mode.none': 'brak telefonu',
   'mode.controllerOnly': 'tylko kontroler USB-C',
