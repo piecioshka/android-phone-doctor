@@ -22,7 +22,8 @@ export type HelperEvent =
 
 export interface HelperHandlers {
   onEvent: (event: HelperEvent) => void;
-  onExit: (code: number | null) => void;
+  /** `failure` is set when the helper could not start; `code` null is death by signal. */
+  onExit: (code: number | null, failure?: string) => void;
 }
 
 export interface HelperProcess {
@@ -128,8 +129,17 @@ export function createSpawn(helperPath: string): HelperSpawn {
       }
     });
     child.stderr.resume();
-    child.on('error', () => handlers.onExit(null));
-    child.on('close', (code) => handlers.onExit(code));
+    let exited = false;
+    const exitOnce = (code: number | null, failure?: string): void => {
+      if (!exited) {
+        exited = true;
+        handlers.onExit(code, failure);
+      }
+    };
+    child.on('error', (error) =>
+      exitOnce(null, `cannot start the helper: ${error.message}`),
+    );
+    child.on('close', (code) => exitOnce(code));
     return { kill: () => void child.kill('SIGTERM') };
   };
 }

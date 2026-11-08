@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,6 +24,10 @@ const USB: PhoneState = {
     mtpAvailable: true,
   },
 };
+const CHARGING: PhoneState =
+  USB.kind === 'usb'
+    ? { ...USB, device: { ...USB.device, mtpAvailable: false } }
+    : USB;
 const NONE: PhoneState = { kind: 'none' };
 const RETRY_MS = 2000;
 
@@ -77,8 +81,12 @@ function last(launches: Launch[]): Launch {
   return launch;
 }
 
-async function exit(launches: Launch[], code: number | null): Promise<void> {
-  last(launches).handlers.onExit(code);
+async function exit(
+  launches: Launch[],
+  code: number | null,
+  failure?: string,
+): Promise<void> {
+  last(launches).handlers.onExit(code, failure);
   await vi.advanceTimersByTimeAsync(0);
 }
 
@@ -255,6 +263,113 @@ describe('CopyQueue exit codes', () => {
     await vi.advanceTimersByTimeAsync(RETRY_MS);
 
     expect(queue.state().status).toBe('running');
+  });
+});
+
+describe('CopyQueue resilience', () => {
+  it('does not launch on a charging-only snapshot and burns no pass', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    queue.start({ destination: '/dest', roots: ['DCIM'] });
+    await exit(launches, 4);
+
+    queue.handleSnapshot({ state: CHARGING });
+    expect(launches).toHaveLength(1);
+    expect(queue.state().status).toBe('waiting-for-phone');
+
+    queue.handleSnapshot({ state: USB });
+    expect(launches).toHaveLength(2);
+    expect(queue.state().status).toBe('running');
+  });
+
+  it('keeps waiting through repeated charging-only passes of a restart', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    queue.start({ destination: '/dest', roots: ['DCIM'] });
+    await exit(launches, 4);
+
+    for (let i = 0; i < 5; i += 1) {
+      queue.handleSnapshot({ state: NONE });
+      queue.handleSnapshot({ state: CHARGING });
+    }
+
+    expect(launches).toHaveLength(1);
+    expect(queue.state().status).toBe('waiting-for-phone');
+  });
+
+  it('launches the helper without the defer list when it cannot be written', () => {
+    const blocker = join(appData, 'blocker');
+    writeFileSync(blocker, 'a file, not a folder');
+    const { spawn, launches } = scripted();
+    const queue = new CopyQueue({
+      spawn,
+      appDataPath: blocker,
+      findBusy: () => Promise.resolve([]),
+      retryMs: RETRY_MS,
+    });
+
+    begin(queue);
+
+    expect(launches).toHaveLength(1);
+    expect(last(launches).args).toEqual(['copy', '/dest', 'DCIM']);
+    expect(queue.state().status).toBe('running');
+  });
+
+  it('treats death by signal like exit 4 and resumes with the phone', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    queue.start({ destination: '/dest', roots: ['DCIM'] });
+
+    await exit(launches, null);
+    expect(queue.state().status).toBe('waiting-for-phone');
+    queue.handleSnapshot({ state: USB });
+
+    expect(launches).toHaveLength(2);
+  });
+
+  it('retries death by signal while the phone is visible, up to the limit', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    begin(queue);
+
+    for (let pass = 0; pass < MAX_NO_PROGRESS_PASSES; pass += 1) {
+      await exit(launches, null);
+      await vi.advanceTimersByTimeAsync(RETRY_MS);
+    }
+
+    expect(queue.state().status).toBe('finished-with-errors');
+    expect(launches).toHaveLength(MAX_NO_PROGRESS_PASSES);
+  });
+
+  it('reports a helper that cannot start and does not retry', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    begin(queue);
+
+    await exit(launches, null, 'cannot start the helper: ENOENT');
+    await vi.advanceTimersByTimeAsync(60_000);
+    queue.handleSnapshot({ state: NONE });
+    queue.handleSnapshot({ state: USB });
+
+    expect(queue.state()).toMatchObject({
+      status: 'finished-with-errors',
+      detail: 'cannot start the helper: ENOENT',
+    });
+    expect(launches).toHaveLength(1);
+  });
+
+  it('does not count exit 2 toward the no-progress limit', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    begin(queue);
+
+    for (let pass = 0; pass < MAX_NO_PROGRESS_PASSES + 2; pass += 1) {
+      await exit(launches, 2);
+      await vi.advanceTimersByTimeAsync(RETRY_MS);
+    }
+
+    expect(queue.state().status).toBe('running');
+    expect(launches).toHaveLength(MAX_NO_PROGRESS_PASSES + 3);
   });
 });
 

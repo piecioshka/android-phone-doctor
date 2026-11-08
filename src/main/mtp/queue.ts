@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PortSnapshot } from '../../shared/types';
+import type { PhoneState, PortSnapshot } from '../../shared/types';
 import type { HelperEvent, HelperProcess, HelperSpawn } from './helper';
 
 export type JobStatus =
@@ -50,6 +50,11 @@ const ACTIVE: readonly JobStatus[] = [
   'busy',
   'running',
 ];
+
+/** A charging-only phone is on USB but gives the helper nothing to open. */
+function isMtpReady(state: PhoneState): boolean {
+  return state.kind === 'usb' && state.device.mtpAvailable;
+}
 
 export function defaultDestination(home: string, deviceId: string): string {
   return join(home, 'Pictures', 'Phone Doctor', deviceId);
@@ -137,7 +142,7 @@ export class CopyQueue extends EventEmitter {
 
   /** Feed every port snapshot here: the phone coming back resumes the job. */
   handleSnapshot(snapshot: Pick<PortSnapshot, 'state'>): void {
-    const visible = snapshot.state.kind === 'usb';
+    const visible = isMtpReady(snapshot.state);
     if (!visible) {
       this.noProgressPasses = 0;
     }
@@ -153,12 +158,13 @@ export class CopyQueue extends EventEmitter {
     const pass = this.pass;
     this.passCopied = 0;
     this.setStatus('running');
-    this.writeDeferList();
     const { destination, roots } = this.job;
-    const args = ['copy', '--defer-list', this.deferListPath(), destination];
-    this.child = this.spawn([...args, ...roots], {
+    const defer = this.writeDeferList()
+      ? ['--defer-list', this.deferListPath()]
+      : [];
+    this.child = this.spawn(['copy', ...defer, destination, ...roots], {
       onEvent: (event) => this.onEvent(pass, event),
-      onExit: (code) => this.onExit(pass, code),
+      onExit: (code, failure) => this.onExit(pass, code, failure),
     });
   }
 
@@ -167,10 +173,15 @@ export class CopyQueue extends EventEmitter {
   }
 
   /** Files that failed before go last, so they cannot starve the rest. */
-  private writeDeferList(): void {
-    mkdirSync(this.appDataPath, { recursive: true });
-    const lines = [...this.failedPaths].map((path) => `${path}\n`);
-    writeFileSync(this.deferListPath(), lines.join(''));
+  private writeDeferList(): boolean {
+    try {
+      mkdirSync(this.appDataPath, { recursive: true });
+      const lines = [...this.failedPaths].map((path) => `${path}\n`);
+      writeFileSync(this.deferListPath(), lines.join(''));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private onEvent(pass: number, event: HelperEvent): void {
@@ -215,7 +226,7 @@ export class CopyQueue extends EventEmitter {
     }
   }
 
-  private onExit(pass: number, code: number | null): void {
+  private onExit(pass: number, code: number | null, failure?: string): void {
     if (pass !== this.pass) {
       return;
     }
@@ -223,7 +234,12 @@ export class CopyQueue extends EventEmitter {
     if (this.passCopied > 0) {
       this.noProgressPasses = 0;
     }
-    void this.afterExit(code);
+    if (failure === undefined) {
+      void this.afterExit(code);
+    } else {
+      this.detail = failure;
+      this.finish('finished-with-errors');
+    }
   }
 
   private async afterExit(code: number | null): Promise<void> {
@@ -245,7 +261,9 @@ export class CopyQueue extends EventEmitter {
       this.retryLater('needs-unlock');
     } else if (code === 7) {
       this.retryLater('busy');
-    } else if (code === 2 || code === 4 || code === 5) {
+    } else if (code === 2) {
+      this.afterNoDevice();
+    } else if (code === 4 || code === 5 || code === null) {
       this.afterIncompletePass();
     } else if (code === 6) {
       this.detail = this.lastReason;
@@ -256,7 +274,16 @@ export class CopyQueue extends EventEmitter {
     }
   }
 
-  /** Exit 2, 4 and 5: the pass ended early, with the phone gone or some files failed. */
+  /** Exit 2: no phone to open. Not a failed attempt, so it is never counted. */
+  private afterNoDevice(): void {
+    if (this.phoneVisible) {
+      this.retryLater('waiting-for-phone');
+    } else {
+      this.setStatus('waiting-for-phone');
+    }
+  }
+
+  /** Exit 4, 5 and death by signal (a crash while the phone dropped): the pass ended early, with the phone gone or some files failed. */
   private afterIncompletePass(): void {
     if (!this.phoneVisible) {
       this.setStatus('waiting-for-phone');
