@@ -51,8 +51,6 @@ export interface StartCopyRequest {
   /** Folder paths from the top of a storage, such as `DCIM/Camera`. */
   roots: string[];
   mode: TransferMode;
-  /** The folder picked with `chooseDestination`, or null for the default. */
-  destination: string | null;
 }
 
 export interface MoveState {

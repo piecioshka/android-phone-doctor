@@ -84,13 +84,11 @@ function field(request: unknown, key: string): unknown {
   return Object.fromEntries(Object.entries(request))[key];
 }
 
-function destinationFor(deps: FilesIpcDeps, wanted: unknown): string | null {
-  if (wanted === null) {
-    return deps.defaultDestination();
-  }
-  return typeof wanted === 'string' && wanted === deps.chosenDestination()
-    ? wanted
-    : null;
+/** The picked folder if any, otherwise the default. Main is the only owner. */
+export function resolveDestination(
+  deps: Pick<FilesIpcDeps, 'chosenDestination' | 'defaultDestination'>,
+): string {
+  return deps.chosenDestination() ?? deps.defaultDestination();
 }
 
 /** Validates a renderer request and starts a copy. Move is never started. */
@@ -99,14 +97,13 @@ export function startCopyFromRequest(
   request: unknown,
 ): boolean {
   const roots = sanitizeRoots(field(request, 'roots'));
-  const destination = destinationFor(deps, field(request, 'destination'));
-  if (roots === null || destination === null) {
+  if (roots === null) {
     return false;
   }
   if (field(request, 'mode') !== 'copy') {
     return false;
   }
-  deps.queue.start({ destination, roots });
+  deps.queue.start({ destination: resolveDestination(deps), roots });
   return true;
 }
 

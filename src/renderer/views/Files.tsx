@@ -25,12 +25,15 @@ function isInside(path: string, parent: string): boolean {
   return path.startsWith(`${parent}/`);
 }
 
-function useContextInfo(snapshot: PortSnapshot | null): FilesContext | null {
+function useContextInfo(
+  snapshot: PortSnapshot | null,
+): [FilesContext | null, () => void] {
   const [info, setInfo] = useState<FilesContext | null>(null);
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     void window.phoneDoctor.getFilesContext().then(setInfo);
-  }, [snapshot?.observedAt]);
-  return info;
+  }, [snapshot?.observedAt, version]);
+  return [info, () => setVersion((value) => value + 1)];
 }
 
 function useSelection(initial: readonly string[]) {
@@ -196,22 +199,18 @@ function Actions(props: ActionsProps) {
   );
 }
 
-function useTransfer(info: FilesContext | null) {
-  const [chosen, setChosen] = useState<string | null>(null);
+function useTransfer(info: FilesContext | null, onPicked: () => void) {
   const [mode, setMode] = useState<TransferMode>(loadTransferMode);
   const changeMode = (next: TransferMode): void => {
     saveTransferMode(next);
     setMode(next);
   };
   const pickFolder = (): void => {
-    void window.phoneDoctor.chooseDestination().then((folder) => {
-      setChosen(folder ?? chosen);
-    });
+    void window.phoneDoctor.chooseDestination().then(onPicked);
   };
   return {
-    chosen,
     mode: info?.move.allowed === true ? mode : 'copy',
-    destination: chosen ?? info?.destination ?? '',
+    destination: info?.destination ?? '',
     changeMode,
     pickFolder,
   };
@@ -223,12 +222,12 @@ interface FilesProps {
 
 export function Files({ snapshot }: FilesProps) {
   const t = useT();
-  const info = useContextInfo(snapshot);
+  const [info, reloadInfo] = useContextInfo(snapshot);
   const job = useJob();
   const { selected, covered, toggle } = useSelection(DEFAULT_ROOTS);
   const [picked, setPicked] = useState<FileEntry | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const transfer = useTransfer(info);
+  const transfer = useTransfer(info, reloadInfo);
   const active = job !== null && isActiveStatus(job.status);
   const ready = mtpReady(snapshot);
   const roots = normalizeRoots([...selected]);
@@ -236,7 +235,6 @@ export function Files({ snapshot }: FilesProps) {
     void window.phoneDoctor.startCopy({
       roots,
       mode: transfer.mode,
-      destination: transfer.chosen,
     });
   };
   return (

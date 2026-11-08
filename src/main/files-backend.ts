@@ -76,18 +76,20 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
     isCopying: () => queue.isCopying(),
     thumbDir: join(userData, 'thumbs'),
   });
+  let chosen: string | null = null;
+  const resolved = (): string =>
+    chosen ?? destinationFor(deps.currentSnapshot());
   const rescue = new RescueMode({
     start: (job) => queue.start(job),
     isCopying: () => queue.isCopying(),
     destination: () => {
       const snapshot = deps.currentSnapshot();
-      return snapshot.state.kind === 'usb' ? destinationFor(snapshot) : null;
+      return snapshot.state.kind === 'usb' ? resolved() : null;
     },
     roots: DEFAULT_ROOTS,
   });
-  let chosen: string | null = null;
   const context = (): FilesContext => ({
-    destination: chosen ?? destinationFor(deps.currentSnapshot()),
+    destination: resolved(),
     move: moveAvailability({
       enabled: MOVE_ENABLED,
       stableUsbMs: stableUsbMs(deps.history(), Date.now()),

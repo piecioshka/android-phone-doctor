@@ -56,6 +56,10 @@ test('Copy shows progress and ends done', async () => {
   await expect(page.locator('.job-done')).toHaveText(/\d of 3 files/);
   await expect(page.locator('.job-status')).toHaveText('Done');
   await expect(page.locator('.job-done')).toHaveText('3 of 3 files');
+  const shown = await page.locator('.option-path').innerText();
+  await expect(page.locator('.job-destination')).toHaveText(
+    `Saved in: ${shown}`,
+  );
 });
 
 test('Move is disabled and explains why', async () => {

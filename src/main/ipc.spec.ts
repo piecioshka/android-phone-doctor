@@ -78,13 +78,12 @@ describe('startCopyFromRequest', () => {
     return { files, start };
   }
 
-  it('copies into the default destination', () => {
+  it('copies into the default destination when none was picked', () => {
     const { files, start } = filesDeps();
 
     const ok = startCopyFromRequest(files, {
       roots: ['DCIM', 'DCIM/Camera'],
       mode: 'copy',
-      destination: null,
     });
 
     expect(ok).toBe(true);
@@ -94,41 +93,31 @@ describe('startCopyFromRequest', () => {
     });
   });
 
-  it('accepts only the destination the user picked', () => {
-    const picked = filesDeps('/Volumes/Disk/photos');
-    const other = filesDeps('/Volumes/Disk/photos');
-    const request = { roots: ['DCIM'], mode: 'copy' };
+  it('copies into the picked destination, ignoring any path in the request', () => {
+    const { files, start } = filesDeps('/Volumes/Disk/photos');
 
-    expect(
-      startCopyFromRequest(picked.files, {
-        ...request,
-        destination: '/Volumes/Disk/photos',
-      }),
-    ).toBe(true);
-    expect(
-      startCopyFromRequest(other.files, { ...request, destination: '/etc' }),
-    ).toBe(false);
-    expect(other.start).not.toHaveBeenCalled();
+    startCopyFromRequest(files, {
+      roots: ['DCIM'],
+      mode: 'copy',
+      destination: '/etc',
+    });
+
+    expect(start).toHaveBeenCalledWith({
+      destination: '/Volumes/Disk/photos',
+      roots: ['DCIM'],
+    });
   });
 
   it('refuses Move and malformed requests', () => {
     const { files, start } = filesDeps();
 
-    expect(
-      startCopyFromRequest(files, {
-        roots: ['DCIM'],
-        mode: 'move',
-        destination: null,
-      }),
-    ).toBe(false);
+    expect(startCopyFromRequest(files, { roots: ['DCIM'], mode: 'move' })).toBe(
+      false,
+    );
     expect(startCopyFromRequest(files, null)).toBe(false);
-    expect(
-      startCopyFromRequest(files, {
-        roots: ['../x'],
-        mode: 'copy',
-        destination: null,
-      }),
-    ).toBe(false);
+    expect(startCopyFromRequest(files, { roots: ['../x'], mode: 'copy' })).toBe(
+      false,
+    );
     expect(start).not.toHaveBeenCalled();
   });
 });
