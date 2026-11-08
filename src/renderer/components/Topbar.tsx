@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { useT, type Lang } from '../i18n';
+import { useAppVersion } from '../lib/useAppVersion';
 import { GithubMark } from './GithubMark';
 
 const FLAGS: Record<Lang, string> = { pl: '🇵🇱', en: '🇬🇧' };
@@ -15,10 +15,7 @@ interface TopbarProps {
 
 export function Topbar(props: TopbarProps) {
   const t = useT();
-  const [version, setVersion] = useState('');
-  useEffect(() => {
-    void window.phoneDoctor.getAppVersion().then(setVersion);
-  }, []);
+  const version = useAppVersion();
   return (
     <header className="topbar">
       <h1 className="logo">

@@ -11,7 +11,9 @@ import {
   type Lang,
   type TranslationKey,
 } from '../i18n';
+import { formatBuild } from '../lib/build-info';
 import { THEMES, type Theme } from '../lib/theme';
+import { useAppVersion } from '../lib/useAppVersion';
 
 const ALWAYS_ALLOW = 'always allow';
 
@@ -319,6 +321,26 @@ function UninstallCard() {
   );
 }
 
+function AboutCard() {
+  const t = useT();
+  const version = useAppVersion();
+  return (
+    <section className="card settings-about">
+      <h3 className="card-title">{t('settings.about')}</h3>
+      <div className="field">
+        <span className="field-label muted">{t('settings.version')}</span>
+        <span className="field-value about-version">{version}</span>
+      </div>
+      <div className="field">
+        <span className="field-label muted">{t('settings.build')}</span>
+        <span className="field-value about-build">
+          {formatBuild(__APP_COMMIT__, __APP_COMMIT_TIMESTAMP__)}
+        </span>
+      </div>
+    </section>
+  );
+}
+
 export function Settings(props: SettingsProps) {
   const t = useT();
   const [info, reload] = useFilesContext();
@@ -337,6 +359,7 @@ export function Settings(props: SettingsProps) {
       <Appearance {...props} />
       <ThemeCard {...props} />
       <UninstallCard />
+      <AboutCard />
       <p className="note muted">{t('tested.samsungOnly')}</p>
     </section>
   );

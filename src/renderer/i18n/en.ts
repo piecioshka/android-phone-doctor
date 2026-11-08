@@ -366,6 +366,9 @@ export const en: Record<TranslationKey, string> = {
     'The app could not be moved to the Trash. Nothing was deleted.',
   'settings.confirmUninstall':
     'Uninstall Android Phone Doctor? The app goes to the Trash and quits, and its history, settings and captures are deleted. Copied photos stay where they are.',
+  'settings.about': 'About',
+  'settings.version': 'Version',
+  'settings.build': 'Build',
   'settings.theme': 'Theme',
   'settings.themeDark': 'Dark',
   'settings.themeMonokai': 'Monokai',

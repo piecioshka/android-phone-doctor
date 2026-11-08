@@ -77,6 +77,15 @@ test('the app version sits on the right, next to the actions', async () => {
   );
 });
 
+test('Settings shows the version and the build commit with its date', async () => {
+  const { page } = launched;
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.locator('.about-version')).toHaveText(/^\d+\.\d+\.\d+$/);
+  await expect(page.locator('.about-build')).toHaveText(
+    /^[0-9a-f]{7} \(\d{4}-\d{2}-\d{2} \d{2}:\d{2}\)$/,
+  );
+});
+
 test('uninstall is offered but disabled outside an installed app', async () => {
   await launched.page
     .getByRole('button', { name: 'Settings', exact: true })

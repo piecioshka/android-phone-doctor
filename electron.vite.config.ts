@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
@@ -19,6 +20,17 @@ function relaxDevCsp() {
   };
 }
 
+function git(args: string[]): string {
+  try {
+    return execFileSync('git', args, {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
+}
+
 export default defineConfig({
   main: {
     build: { rollupOptions: { input: resolve('src/main/index.ts') } },
@@ -29,6 +41,12 @@ export default defineConfig({
   renderer: {
     root: resolve('src/renderer'),
     plugins: [react(), relaxDevCsp()],
+    define: {
+      __APP_COMMIT__: JSON.stringify(
+        git(['rev-parse', '--short=7', 'HEAD']) || 'unknown',
+      ),
+      __APP_COMMIT_TIMESTAMP__: Number(git(['log', '-1', '--format=%ct'])) || 0,
+    },
     build: { rollupOptions: { input: resolve('src/renderer/index.html') } },
   },
 });
