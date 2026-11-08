@@ -37,9 +37,12 @@ const TOPBAR_HEIGHT = 40;
 const TRAFFIC_LIGHT_SIZE = 14;
 const TRAFFIC_LIGHT_X = 14;
 const WINDOW_BACKGROUND = '#15171b';
+/** Test hook: end-to-end runs must never open a window on the developer's screen. */
+const HEADLESS = process.env.PHONE_DOCTOR_HEADLESS === '1';
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
+    show: !HEADLESS,
     width: 1100,
     height: 760,
     minWidth: 400,
@@ -56,6 +59,7 @@ function createWindow(): BrowserWindow {
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
+      backgroundThrottling: !HEADLESS,
     },
   });
   const devUrl = process.env.ELECTRON_RENDERER_URL;
@@ -172,15 +176,22 @@ interface Lifecycle {
   release: () => void;
 }
 
-/** Keeps the Mac awake only while a copy runs, and mirrors state in the tray. */
-function createLifecycle(): Lifecycle {
-  const tray: TrayHandle = createTray({
+function makeTray(): TrayHandle {
+  if (HEADLESS) {
+    return { setStatus: () => undefined };
+  }
+  return createTray({
     onOpen: showWindow,
     onQuit: () => {
       quitting = true;
       app.quit();
     },
   });
+}
+
+/** Keeps the Mac awake only while a copy runs, and mirrors state in the tray. */
+function createLifecycle(): Lifecycle {
+  const tray = makeTray();
   let job: CopyJobState | null = null;
   let kind: PortSnapshot['state']['kind'] = 'none';
   let blockerId: number | null = null;
@@ -262,6 +273,9 @@ function startBackend(): void {
 
 void app.whenReady().then(() => {
   nativeTheme.themeSource = 'dark';
+  if (HEADLESS) {
+    app.dock?.hide();
+  }
   startBackend();
   mainWindow = createWindow();
   app.on('activate', showWindow);

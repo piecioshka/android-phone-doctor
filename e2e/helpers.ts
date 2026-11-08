@@ -17,7 +17,11 @@ export function cleanEnv(): Record<string, string> {
       env[key] = value;
     }
   }
-  return { ...env, PHONE_DOCTOR_HELPER: FAKE_HELPER };
+  return {
+    ...env,
+    PHONE_DOCTOR_HELPER: FAKE_HELPER,
+    PHONE_DOCTOR_HEADLESS: '1',
+  };
 }
 
 export const CONTROLLER_ONLY = {
