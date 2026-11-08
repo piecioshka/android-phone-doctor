@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ANDROID_VENDORS } from '../../main/port/modes';
+import { ANDROID_VENDORS } from '../../shared/vendors';
 import type { TimelineEvent } from '../../shared/sessions';
 import type { PhoneState, PortSnapshot } from '../../shared/types';
 import type { Verdict } from '../../shared/verdict';
@@ -57,11 +57,19 @@ function portNameOf(state: PhoneState): string | null {
   return state.kind === 'none' ? null : state.port;
 }
 
-function debuggingText(state: PhoneState, t: Translate): string {
+function DebuggingValue({ state }: { state: PhoneState }) {
+  const t = useT();
   if (state.kind !== 'usb') {
-    return t('value.unknown');
+    return <>{t('value.unknown')}</>;
   }
-  return state.device.adbEnabled ? t('value.enabled') : t('value.disabled');
+  if (state.device.adbEnabled) {
+    return <>{t('value.adbInterface')}</>;
+  }
+  return (
+    <>
+      {t('value.noAdbInterface')} <RequiresHint need="adb" />
+    </>
+  );
 }
 
 function lockText(snapshot: PortSnapshot, t: Translate): string {
@@ -130,7 +138,7 @@ function ConnectionCard({ snapshot }: { snapshot: PortSnapshot }) {
         {modeText(state, t)}
       </Field>
       <Field label={t('field.debugging')} source="usb">
-        {debuggingText(state, t)}
+        <DebuggingValue state={state} />
       </Field>
       <Field label={t('field.macosLock')} source="ioreg">
         {lockText(snapshot, t)}
