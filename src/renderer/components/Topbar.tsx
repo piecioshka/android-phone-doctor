@@ -22,13 +22,13 @@ export function Topbar(props: TopbarProps) {
   return (
     <header className="topbar">
       <h1 className="logo">Android Phone Doctor</h1>
-      {version === '' ? null : (
-        <span className="topbar-version">v{version}</span>
-      )}
       <span className="topbar-status">
         <span className={props.connected ? 'dot dot-on' : 'dot'} />
         {props.status}
       </span>
+      {version === '' ? null : (
+        <span className="topbar-version">v{version}</span>
+      )}
       <div className="topbar-actions">
         <button
           type="button"

@@ -56,6 +56,18 @@ test('topbar shows the app version', async () => {
   );
 });
 
+test('the app version sits on the right, next to the actions', async () => {
+  const { page } = launched;
+  const version = await page.locator('.topbar-version').boundingBox();
+  const actions = await page.locator('.topbar-actions').boundingBox();
+  const width = page.viewportSize()?.width ?? 0;
+  expect(version?.x ?? 0).toBeGreaterThan(width / 2);
+  expect((version?.x ?? 0) + (version?.width ?? 0)).toBeCloseTo(
+    (actions?.x ?? 0) - 12,
+    0,
+  );
+});
+
 test('uninstall is offered but disabled outside an installed app', async () => {
   await launched.page
     .getByRole('button', { name: 'Settings', exact: true })

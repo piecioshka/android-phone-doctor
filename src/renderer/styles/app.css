@@ -59,6 +59,7 @@ body {
 
 .topbar-status {
   display: flex;
+  flex: 1;
   align-items: center;
   min-width: 0;
   overflow: hidden;
@@ -84,7 +85,6 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
   -webkit-app-region: no-drag;
 }
 
