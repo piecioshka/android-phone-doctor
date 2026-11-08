@@ -30,6 +30,39 @@ npm run dev
 
 `install:app` builds first and leaves the installed app untouched when the build fails. The app is signed ad hoc (`identity: "-"`).
 
+## Architecture
+
+- `src/main`: Electron main process. Port monitoring (`port/`), timeline store (`timeline/`), MTP copy queue and browser (`mtp/`), adb diagnostics (`adb/`), service report (`report/`), IPC.
+- `src/preload`: the only bridge to the renderer. It may require only `electron`.
+- `src/renderer`: React UI (sandboxed, context isolated), styles in CSS files only.
+- `src/shared`: types and pure logic used by both sides (verdicts, sessions, the repository constant in `repo.ts`).
+- `native/`: C helper `phone-doctor-mtp` built on libmtp. `npm run bundle:native` builds it into `release-native/` with its libraries relinked next to it. It needs `brew install libmtp pkgconf`.
+
+## Background operation
+
+- Closing the window hides it (`decideOnWindowClose`). The app keeps recording the timeline and keeps any copy going until the tray's Quit item ends it.
+- The tray icon (or the dock icon) reopens the window. There is no login item.
+- Sleep is blocked (`powerSaveBlocker`) only while a copy is `running`.
+- The tray icon is a template image rendered from `build/tray-icon.svg`:
+
+```bash
+rsvg-convert -w 16 -h 16 build/tray-icon.svg -o build/tray-iconTemplate.png
+rsvg-convert -w 32 -h 32 build/tray-icon.svg -o build/tray-iconTemplate@2x.png
+```
+
+## Testing
+
+- Unit tests sit next to the code as `*.spec.ts`.
+- E2E tests (`e2e/`) launch the built app against fixture snapshots (`PHONE_DOCTOR_FAKE_SNAPSHOT`) and a fake helper, never real hardware. Run `npm run build` before `npm run e2e`.
+- Screenshots in `docs/` are taken the same way with fake data, so no personal data appears.
+
+## CI and release
+
+- `ci.yml` runs format check, lint, typecheck, unit tests, build and e2e on every push and pull request.
+- `release.yml` runs on a tag matching `v*`: it builds the DMG with `npm run package:dmg` on `macos-latest` and attaches it to a GitHub Release.
+- `electron-builder.yml` sets `minimumSystemVersion` to the `minos` of the bundled native binaries (check with `otool -l release-native/phone-doctor-mtp`). Raise it when the build machine changes.
+- The repository name is defined once in `src/shared/repo.ts`.
+
 ## Conventions
 
 - Code, comments and tests in American English, Conventional Commits.

@@ -24,6 +24,8 @@ export interface FilesBackendDeps {
   settings: SettingsStore;
   currentSnapshot: () => PortSnapshot;
   history: () => TimelineEvent[];
+  /** Called with every copy job update. */
+  onJobChange?: (job: CopyJobState) => void;
 }
 
 export interface FilesBackend {
@@ -71,7 +73,10 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
   );
   const findBusy = busyFinder();
   const queue = new CopyQueue({ spawn, appDataPath: userData, findBusy });
-  queue.on('change', broadcastJob);
+  queue.on('change', (job: CopyJobState) => {
+    broadcastJob(job);
+    deps.onJobChange?.(job);
+  });
   const browser = new Browser({
     spawn,
     findBusy,

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { AdbState } from '../shared/adb';
+import { REPO_URL } from '../shared/repo';
 import type { PortSnapshot } from '../shared/types';
 import { ShortcutSheet } from './components/ShortcutSheet';
 import { Sidebar, type TabId } from './components/Sidebar';
@@ -24,7 +25,6 @@ import { Rescue } from './views/Rescue';
 import { Settings } from './views/Settings';
 import { Timeline } from './views/Timeline';
 
-const REPO_URL = 'https://github.com/piecioshka/help-android';
 const TEXT_INPUTS = ['INPUT', 'TEXTAREA', 'SELECT'];
 
 function statusKey(snapshot: PortSnapshot | null): TranslationKey {

@@ -1,18 +1,24 @@
 import { readFileSync, watchFile } from 'node:fs';
 import { join } from 'node:path';
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, powerSaveBlocker, shell } from 'electron';
 import { CHANNELS } from '../shared/api';
+import type { CopyJobState } from '../shared/files';
 import type { PortSnapshot } from '../shared/types';
 import { startAdbBackend } from './adb-backend';
 import { startFilesBackend, type FilesBackend } from './files-backend';
 import { registerIpc } from './ipc';
+import { decideOnWindowClose, shouldBlockSleep, trayStatus } from './lifecycle';
 import { PortMonitor } from './port/monitor';
 import { isPortSnapshot } from './port/snapshot-guard';
 import { startServiceBackend } from './service-backend';
 import { SettingsStore } from './settings';
+import { createTray, type TrayHandle } from './tray';
 import { eventsForChange } from './timeline/changes';
 import { TimelineStore } from './timeline/store';
 import { readSystemLog } from './timeline/system-log';
+
+let quitting = false;
+let mainWindow: BrowserWindow | null = null;
 
 const TOPBAR_HEIGHT = 40;
 const TRAFFIC_LIGHT_SIZE = 14;
@@ -43,6 +49,12 @@ function createWindow(): BrowserWindow {
   } else {
     void win.loadFile(join(__dirname, '../renderer/index.html'));
   }
+  win.on('close', (event) => {
+    if (!quitting && decideOnWindowClose() === 'hide') {
+      event.preventDefault();
+      win.hide();
+    }
+  });
   return win;
 }
 
@@ -96,6 +108,7 @@ function startMonitor(
 function startServices(
   store: TimelineStore,
   currentSnapshot: () => PortSnapshot,
+  onJobChange: (job: CopyJobState) => void,
 ): FilesBackend {
   const settings = new SettingsStore({
     path: join(app.getPath('userData'), 'settings.json'),
@@ -104,11 +117,59 @@ function startServices(
     settings,
     currentSnapshot,
     history: () => store.recent(0),
+    onJobChange,
   });
   files.handleSnapshot(currentSnapshot());
   const adb = startAdbBackend();
   startServiceBackend({ settings, store, adb, currentSnapshot });
   return files;
+}
+
+function showWindow(): void {
+  if (mainWindow === null || mainWindow.isDestroyed()) {
+    mainWindow = createWindow();
+  }
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+interface Lifecycle {
+  onJob: (job: CopyJobState) => void;
+  onSnapshot: (snapshot: PortSnapshot) => void;
+}
+
+/** Keeps the Mac awake only while a copy runs, and mirrors state in the tray. */
+function createLifecycle(): Lifecycle {
+  const tray: TrayHandle = createTray({
+    onOpen: showWindow,
+    onQuit: () => {
+      quitting = true;
+      app.quit();
+    },
+  });
+  let job: CopyJobState | null = null;
+  let kind: PortSnapshot['state']['kind'] = 'none';
+  let blockerId: number | null = null;
+  const refresh = (): void => {
+    tray.setStatus(trayStatus(kind, job));
+    const block = shouldBlockSleep(job);
+    if (block && blockerId === null) {
+      blockerId = powerSaveBlocker.start('prevent-app-suspension');
+    } else if (!block && blockerId !== null) {
+      powerSaveBlocker.stop(blockerId);
+      blockerId = null;
+    }
+  };
+  return {
+    onJob: (next) => {
+      job = next;
+      refresh();
+    },
+    onSnapshot: (snapshot) => {
+      kind = snapshot.state.kind;
+      refresh();
+    },
+  };
 }
 
 function startBackend(): void {
@@ -130,10 +191,13 @@ function startBackend(): void {
       fakePath ? Promise.resolve([]) : readSystemLog(minutes),
     openExternal: (url) => shell.openExternal(url),
   });
-  const files = startServices(store, () => current);
+  const lifecycle = createLifecycle();
+  lifecycle.onSnapshot(current);
+  const files = startServices(store, () => current, lifecycle.onJob);
   if (fakePath) {
     watchFakeSnapshot(fakePath, (next) => {
       current = next;
+      lifecycle.onSnapshot(next);
       files.handleSnapshot(next);
       broadcast(next);
     });
@@ -141,6 +205,7 @@ function startBackend(): void {
   }
   startMonitor(store, (next) => {
     current = next;
+    lifecycle.onSnapshot(next);
     files.handleSnapshot(next);
     broadcast(next);
   });
@@ -148,14 +213,16 @@ function startBackend(): void {
 
 void app.whenReady().then(() => {
   startBackend();
-  createWindow();
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
-    }
-  });
+  mainWindow = createWindow();
+  app.on('activate', showWindow);
+});
+
+// The window hides on close; the app lives on in the menu bar until the
+// tray's Quit item sets `quitting`.
+app.on('before-quit', () => {
+  quitting = true;
 });
 
 app.on('window-all-closed', () => {
-  app.quit();
+  // Stay in the menu bar; the tray's Quit item ends the app.
 });

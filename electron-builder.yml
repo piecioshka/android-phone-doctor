@@ -11,7 +11,12 @@ extraResources:
     to: native
   - from: build/licenses
     to: licenses
+  - from: build
+    to: .
+    filter:
+      - tray-iconTemplate*.png
 mac:
+  minimumSystemVersion: '26.0'
   identity: '-'
   hardenedRuntime: false
   icon: build/icon.icns
