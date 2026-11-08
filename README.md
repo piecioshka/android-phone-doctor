@@ -56,6 +56,15 @@ Android Phone Doctor then lives in the menu bar. Closing the window keeps it run
 
 Changed your mind? **Settings** > **Uninstall** moves the app to the Trash and deletes its data. Your copied photos stay where they are.
 
+## Get more details with adb 🔋
+
+Copying photos does not need adb. The **Battery**, **Logs and crashes** and **Account and apps** tabs do.
+
+1. Open one of those tabs and click **Download adb from Google**. If you prefer Homebrew, run `brew install --cask android-platform-tools` and the app finds it on its own.
+2. On the phone, open **Settings** > **About phone** > **Software information** and tap **Build number** 7 times. The exact menu names can differ outside Samsung.
+3. Go to **Settings** > **Developer options** and turn on **USB debugging**.
+4. Plug the phone in and accept the prompt to trust this Mac. The phone has to stay on long enough for you to tap it.
+
 ## Compatibility 💻
 
 - Apple Silicon Macs only
