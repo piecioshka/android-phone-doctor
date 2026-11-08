@@ -83,7 +83,7 @@ function cableVendorOf(cc: RawEntry | undefined): number | null {
     (child) => text(child, 'IORegistryEntryName') === CABLE_ENTRY_NAME,
   );
   const metadata = metadataOf(cable);
-  return num(metadata, "Vendor ID (SOP')") ?? num(metadata, 'Vendor ID (SOP)');
+  return num(metadata, 'Vendor ID');
 }
 
 function firstText(

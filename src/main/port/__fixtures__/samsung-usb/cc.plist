@@ -21,8 +21,25 @@
           <string>SOP'</string>
           <key>Metadata</key>
           <dict>
-            <key>Vendor ID (SOP')</key>
-            <integer>4660</integer>
+            <key>VDOs</key>
+            <array>
+              <data>rAUAHA==</data>
+              <data>JgoAAA==</data>
+              <data>AAGBFw==</data>
+              <data>UEAIoQ==</data>
+            </array>
+            <key>Product Type Description</key>
+            <string>Passive Cable</string>
+            <key>Product ID</key>
+            <integer>6017</integer>
+            <key>Vendor ID</key>
+            <integer>1452</integer>
+            <key>VDO Count</key>
+            <integer>4</integer>
+            <key>bcdDevice</key>
+            <integer>256</integer>
+            <key>Product Type</key>
+            <integer>3</integer>
           </dict>
         </dict>
       </array>

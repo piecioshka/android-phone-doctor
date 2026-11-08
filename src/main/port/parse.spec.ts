@@ -86,7 +86,8 @@ describe('parseSnapshot', () => {
       usbActive: true,
       authorization: 'Policy Authorized',
       accessoryProfile: 'Always Allow',
-      cableVendorId: 0x1234,
+      vendorId: 0x04e8,
+      cableVendorId: 0x05ac,
       connectionCount: 5,
     });
   });
