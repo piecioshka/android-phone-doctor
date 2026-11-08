@@ -19,12 +19,12 @@ SHORT_SESSION_SECONDS = 120
 LOOP_THRESHOLD = 3
 
 USB_MODES = {
-    (0x04E8, 0x6860): "Samsung: Android albo recovery (MTP/ADB)",
+    (0x04E8, 0x6860): "Samsung: Android or recovery (MTP/ADB)",
     (0x04E8, 0x685D): "Samsung: Download Mode (Odin)",
-    (0x04E8, 0x1234): "Samsung: awaryjny bootloader USB Exynos (prawdopodobnie)",
-    (0x05C6, 0x9008): "Qualcomm EDL 9008: bootloader uszkodzony albo wymuszony",
-    (0x0E8D, 0x0003): "MediaTek BROM: tryb awaryjny",
-    (0x0E8D, 0x2000): "MediaTek Preloader: wczesny etap startu",
+    (0x04E8, 0x1234): "Samsung: Exynos USB emergency bootloader (likely)",
+    (0x05C6, 0x9008): "Qualcomm EDL 9008: bootloader damaged or forced",
+    (0x0E8D, 0x0003): "MediaTek BROM: emergency mode",
+    (0x0E8D, 0x2000): "MediaTek Preloader: early boot stage",
     (0x18D1, 0xD00D): "Fastboot",
 }
 
@@ -89,7 +89,7 @@ def take_snapshot():
 
 
 def label_device(vid, pid, name):
-    mode = USB_MODES.get((vid, pid), "nieznany tryb")
+    mode = USB_MODES.get((vid, pid), "unknown mode")
     return f"{vid:04x}:{pid:04x} {name} - {mode}"
 
 
@@ -108,20 +108,20 @@ def classify(snapshot):
 def describe(snapshot):
     state = classify(snapshot)
     if state == "none":
-        lines = ["Telefon niewidoczny: port nie widzi Samsunga, brak urządzenia USB"]
+        lines = ["Phone not visible: the port does not see a Samsung and there is no USB device"]
     elif state == "cc-only":
-        lines = ["Kontroler USB-C telefonu odpowiada, ale nie ma transmisji danych USB"]
+        lines = ["The phone's USB-C controller responds, but there is no USB data"]
     elif state == "cc-anonymous":
-        lines = ["Port wykrywa podłączenie, ale urządzenie się nie przedstawia i nie ma danych USB"]
+        lines = ["The port detects a connection, but the device does not identify itself and there is no USB data"]
     else:
-        lines = [f"Urządzenie na USB: {state[4:]}"]
+        lines = [f"Device on USB: {state[4:]}"]
     for port in snapshot["ports"]:
-        vid = f"{port['vid']:04x}" if port["vid"] is not None else "brak"
-        pid = f"{port['pid']:04x}" if port["pid"] is not None else "brak"
+        vid = f"{port['vid']:04x}" if port["vid"] is not None else "none"
+        pid = f"{port['pid']:04x}" if port["pid"] is not None else "none"
         lines.append(
-            f"  {port['name']}: PD {vid}:{pid}, dane USB: "
-            f"{'tak' if port['usb_active'] else 'nie'}, macOS: {port['authorization']}, "
-            f"pytanie o zgodę: {'TAK' if port['prompt_pending'] else 'nie'}"
+            f"  {port['name']}: PD {vid}:{pid}, USB data: "
+            f"{'yes' if port['usb_active'] else 'no'}, macOS: {port['authorization']}, "
+            f"consent prompt: {'YES' if port['prompt_pending'] else 'no'}"
         )
     return lines
 
@@ -136,28 +136,28 @@ def verdict_for(sessions):
     usb = [duration for state, duration in sessions if state.startswith("usb:")]
     cc_drops = sum(1 for state, _ in sessions if state == "none")
     if len(usb) >= LOOP_THRESHOLD and max(usb) < SHORT_SESSION_SECONDS:
-        return "Pętla restartów: telefon startuje do USB i po chwili znika"
+        return "Restart loop: the phone reaches USB and disappears shortly after"
     if usb:
-        return "Telefon doszedł do USB: sprawdź tryb powyżej i uruchom adb_capture.py"
+        return "The phone reached USB: check the mode above and run adb_capture.py"
     if cc_drops >= LOOP_THRESHOLD:
-        return "Port wielokrotnie tracił telefon: podejrzany kabel, gniazdo albo zasilanie"
+        return "The port lost the phone repeatedly: suspect the cable, the socket or the power supply"
     if any(state == "cc-only" for state, _ in sessions):
-        return "Kontroler USB-C żyje, ale USB nie wstało: główny procesor nie startuje albo macOS blokuje dane"
+        return "The USB-C controller is alive, but USB did not come up: the main processor is not starting or macOS is blocking data"
     if any(state == "cc-anonymous" for state, _ in sessions):
-        return "Port wykrywa wtyczkę, ale telefon milczy: rozładowany, wyłączony albo uszkodzony"
-    return "Mac nie zobaczył telefonu: sprawdź kabel i gniazdo"
+        return "The port detects a plug, but the phone is silent: discharged, off or damaged"
+    return "The Mac did not see the phone: check the cable and the socket"
 
 
 def summarize(timeline, end_time):
     sessions = sessions_of(timeline, end_time)
-    lines = ["", "PODSUMOWANIE"]
+    lines = ["", "SUMMARY"]
     totals = {}
     for state, duration in sessions:
         count, seconds = totals.get(state, (0, 0.0))
         totals[state] = (count + 1, seconds + duration)
     for state, (count, seconds) in totals.items():
-        lines.append(f"  {state}: {count} raz(y), łącznie {seconds:.0f} s")
-    lines.append(f"Wniosek: {verdict_for(sessions)}")
+        lines.append(f"  {state}: {count} time(s), {seconds:.0f} s in total")
+    lines.append(f"Verdict: {verdict_for(sessions)}")
     return lines
 
 
@@ -195,9 +195,9 @@ def watch(interval, seconds):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--once", action="store_true", help="pokaż stan i zakończ")
-    parser.add_argument("--interval", type=float, default=0.5, help="co ile sekund sprawdzać")
-    parser.add_argument("--seconds", type=float, help="zakończ po tylu sekundach")
+    parser.add_argument("--once", action="store_true", help="show the state and exit")
+    parser.add_argument("--interval", type=float, default=0.5, help="polling interval in seconds")
+    parser.add_argument("--seconds", type=float, help="stop after this many seconds")
     args = parser.parse_args()
     if args.once:
         print("\n".join(describe(take_snapshot())))

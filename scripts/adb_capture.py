@@ -64,22 +64,22 @@ def run_command(serial, name, command, directory):
                 timeout=COMMAND_TIMEOUT_SECONDS,
                 check=False,
             )
-        status = f"kod {result.returncode}"
+        status = f"exit code {result.returncode}"
     except subprocess.TimeoutExpired:
-        status = "przekroczony czas"
+        status = "timed out"
     print(f"  {name}: {status}, {path.stat().st_size} B", flush=True)
 
 
 def capture(serial):
     directory = LOG_DIR / f"adb-capture-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
     directory.mkdir(parents=True, exist_ok=True)
-    print(f"[{timestamp()}] Zbieram dane z {serial} do {directory}", flush=True)
+    print(f"[{timestamp()}] Capturing data from {serial} to {directory}", flush=True)
     for name, command in COMMANDS:
         if list_devices().get(serial) not in READABLE_STATES:
-            print(f"[{timestamp()}] Telefon zniknął przed krokiem {name}", flush=True)
+            print(f"[{timestamp()}] Phone disappeared before step {name}", flush=True)
             return
         run_command(serial, name, command, directory)
-    print(f"[{timestamp()}] Gotowe", flush=True)
+    print(f"[{timestamp()}] Done", flush=True)
 
 
 def poll(captured, reported):
@@ -87,10 +87,10 @@ def poll(captured, reported):
     devices = list_devices()
     for serial, state in devices.items():
         if (serial, state) not in reported:
-            print(f"[{timestamp()}] adb widzi {serial}: {state}", flush=True)
+            print(f"[{timestamp()}] adb sees {serial}: {state}", flush=True)
             reported.add((serial, state))
             if state == "unauthorized":
-                print("  Debugowanie USB jest włączone, ale ten Mac nie jest autoryzowany", flush=True)
+                print("  USB debugging is on, but this Mac is not authorized", flush=True)
         if state in READABLE_STATES and serial not in captured:
             capture(serial)
             captured.add(serial)
@@ -100,12 +100,12 @@ def poll(captured, reported):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seconds", type=float, help="zakończ po tylu sekundach")
+    parser.add_argument("--seconds", type=float, help="stop after this many seconds")
     args = parser.parse_args()
     if shutil.which("adb") is None:
-        raise SystemExit("Brak adb. Zainstaluj: brew install --cask android-platform-tools")
+        raise SystemExit("adb not found. Install it with: brew install --cask android-platform-tools")
 
-    print("Czekam na telefon w adb (Ctrl+C kończy)", flush=True)
+    print("Waiting for the phone in adb (Ctrl+C stops)", flush=True)
     captured, reported = set(), set()
     started = time.monotonic()
     try:

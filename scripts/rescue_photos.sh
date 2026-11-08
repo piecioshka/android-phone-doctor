@@ -15,7 +15,7 @@ if [ ! -x "$BINARY" ] || [ "$SOURCE" -nt "$BINARY" ]; then
   clang -O2 -Wall -o "$BINARY" "$SOURCE" $(pkg-config --cflags --libs libmtp) || exit 1
 fi
 
-echo "Zdjęcia trafią do: $DESTINATION"
+echo "Photos will be saved to: $DESTINATION"
 previous=""
 incomplete=0
 while true; do
@@ -23,21 +23,21 @@ while true; do
   code=$?
   case "$code" in
     0)
-      echo "GOTOWE: wszystkie zdjęcia są na Macu"
+      echo "DONE: all photos are on the Mac"
       exit 0
       ;;
-    2) message="Czekam na telefon..." ;;
-    3) message="Telefon jest, ale nie udostępnia plików: odblokuj go i wybierz Przesyłanie plików" ;;
-    4) message="Telefon zniknął, czekam aż wróci..." ;;
+    2) message="Waiting for the phone..." ;;
+    3) message="The phone is connected but not sharing files: unlock it and choose File transfer" ;;
+    4) message="The phone disappeared, waiting for it to come back..." ;;
     5)
       incomplete=$((incomplete + 1))
       if [ "$incomplete" -ge "$MAX_INCOMPLETE_PASSES" ]; then
-        echo "Koniec: część plików nie dała się skopiować, szczegóły powyżej"
+        echo "Stopped: some files could not be copied, see the details above"
         exit 1
       fi
-      message="Ponawiam pliki z błędami..."
+      message="Retrying the files that failed..."
       ;;
-    *) message="Program przerwany (kod $code), ponawiam..." ;;
+    *) message="Program interrupted (exit code $code), retrying..." ;;
   esac
   if [ "$message" != "$previous" ]; then
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $message"

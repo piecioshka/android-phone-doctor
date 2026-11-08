@@ -183,11 +183,11 @@ static int copy_all(LIBMTP_mtpdevice_t *device, const char *destination) {
                 fflush(stdout);
             } else {
                 failed++;
-                printf("[%zu/%zu] BŁĄD: %s\n", i + 1, item_count, items[i].path);
+                printf("[%zu/%zu] ERROR: %s\n", i + 1, item_count, items[i].path);
                 fflush(stdout);
                 if (!phone_attached()) {
                     free(target);
-                    printf("Telefon zniknął. Skopiowano teraz: %zu, wcześniej: %zu\n", copied, skipped);
+                    printf("The phone disappeared. Copied now: %zu, already copied: %zu\n", copied, skipped);
                     return EXIT_LOST;
                 }
                 LIBMTP_Clear_Errorstack(device);
@@ -195,7 +195,7 @@ static int copy_all(LIBMTP_mtpdevice_t *device, const char *destination) {
         }
         free(target);
     }
-    printf("Przebieg skończony. Skopiowano: %zu, wcześniej: %zu, błędy: %zu\n", copied, skipped, failed);
+    printf("Pass finished. Copied: %zu, already copied: %zu, errors: %zu\n", copied, skipped, failed);
     return failed ? EXIT_SOME_FAILED : EXIT_DONE;
 }
 
@@ -211,7 +211,7 @@ static int rescue(LIBMTP_mtpdevice_t *device, const char *destination) {
     int listing_failed = LIBMTP_Get_Errorstack(device) != NULL;
     LIBMTP_Clear_Errorstack(device);
     qsort(items, item_count, sizeof *items, compare_items);
-    printf("Na telefonie: %zu plików\n", item_count);
+    printf("On the phone: %zu files\n", item_count);
     fflush(stdout);
     int result = copy_all(device, destination);
     return result == EXIT_DONE && listing_failed ? EXIT_SOME_FAILED : result;
