@@ -5,6 +5,7 @@
 - macOS on Apple Silicon
 - Node from `.nvmrc` (`nvm use`)
 - `brew install libmtp pkgconf` for the native helper
+- `brew install poppler` for the end-to-end tests, which read the generated PDF
 
 ## Setup
 
