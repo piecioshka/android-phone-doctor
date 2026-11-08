@@ -92,7 +92,7 @@ test('a capture is saved once and Logs explains the kernel panic', async () => {
   const folders = readdirSync(captures);
   expect(folders).toHaveLength(1);
   expect(folders[0]).toMatch(/^\d{4}-\d{2}-\d{2}-\d{6}$/);
-  expect(readdirSync(join(captures, folders[0] ?? ''))).toHaveLength(12);
+  expect(readdirSync(join(captures, folders[0] ?? ''))).toHaveLength(13);
   await page.waitForTimeout(800);
   expect(readdirSync(captures)).toHaveLength(1);
 });

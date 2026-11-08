@@ -16,7 +16,11 @@ const MAX_LINE_LENGTH = 300;
 const PATTERNS: readonly { pattern: LogPattern; regex: RegExp }[] = [
   { pattern: 'kernel-panic', regex: /kernel panic/i },
   { pattern: 'thermal-shutdown', regex: /thermal[ _-]?shutdown/i },
-  { pattern: 'watchdog', regex: /watchdog/i },
+  {
+    pattern: 'watchdog',
+    regex:
+      /WATCHDOG KILLING SYSTEM PROCESS|Watchdog: \*\*\* WATCHDOG|BUG: soft lockup|watchdog: BUG/i,
+  },
   {
     pattern: 'low-battery-shutdown',
     regex: /low[ _-]?battery[ _-]?shutdown|shutdown.*(low|critical).*battery/i,
@@ -24,10 +28,14 @@ const PATTERNS: readonly { pattern: LogPattern; regex: RegExp }[] = [
 ];
 
 /** Looks for known crash and shutdown patterns; one finding per pattern. */
-export function explainLog(text: string): LogFinding[] {
+export function explainLog(
+  text: string,
+  exclude: readonly LogPattern[] = [],
+): LogFinding[] {
   const lines = text.split(/\r?\n/);
   const findings: LogFinding[] = [];
-  for (const { pattern, regex } of PATTERNS) {
+  const active = PATTERNS.filter((entry) => !exclude.includes(entry.pattern));
+  for (const { pattern, regex } of active) {
     const line = lines.find((candidate) => regex.test(candidate));
     if (line !== undefined) {
       findings.push({

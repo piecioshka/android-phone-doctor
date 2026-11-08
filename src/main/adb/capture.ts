@@ -1,13 +1,12 @@
-import {
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { mkdir, open, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CaptureSummary } from '../../shared/adb';
-import { explainLog, type LogFinding } from '../../shared/log-patterns';
+import {
+  explainLog,
+  type LogFinding,
+  type LogPattern,
+} from '../../shared/log-patterns';
 import type { AdbClient } from './client';
 
 export const COMMAND_TIMEOUT_MS = 30_000;
@@ -47,16 +46,22 @@ export const CAPTURE_STEPS: readonly CaptureStep[] = [
   { name: '12-dropbox', command: 'dumpsys dropbox --print' },
 ];
 
-/** Files worth scanning for crash patterns; props and storage are not. */
-const ANALYZED = [
-  '04-logcat-crash',
-  '07-thermal',
-  '08-pstore',
-  '09-last-kmsg',
-  '10-kernel-log',
-  '11-logcat',
-  '12-dropbox',
+/**
+ * Files worth scanning for crash patterns; props and storage are not. The
+ * watchdog signals only count in the kernel, crash and dropbox files.
+ */
+const ANALYZED: readonly { name: string; exclude: readonly LogPattern[] }[] = [
+  { name: '04-logcat-crash', exclude: [] },
+  { name: '07-thermal', exclude: ['watchdog'] },
+  { name: '08-pstore', exclude: [] },
+  { name: '09-last-kmsg', exclude: [] },
+  { name: '10-kernel-log', exclude: [] },
+  { name: '11-logcat', exclude: ['watchdog'] },
+  { name: '12-dropbox', exclude: [] },
 ];
+
+export const FINDINGS_FILE = 'findings.json';
+const CAPTURE_DIR_PATTERN = /^\d{4}-\d{2}-\d{2}-\d{6}$/;
 
 function pad(value: number, width = 2): string {
   return String(value).padStart(width, '0');
@@ -99,10 +104,11 @@ async function stillReadable(
 /** Runs every step in order, saving each output to its own file. */
 export async function runCapture(run: CaptureRun): Promise<CaptureResult> {
   const dir = join(run.baseDir, captureDirName(run.now));
-  mkdirSync(dir, { recursive: true });
+  await mkdir(dir, { recursive: true });
   let steps = 0;
   for (const step of CAPTURE_STEPS) {
     if (!(await stillReadable(run.client, run.serial))) {
+      await finishCapture(run.baseDir, dir);
       return { dir, steps, complete: false };
     }
     const result = await run.client.shell(
@@ -110,30 +116,90 @@ export async function runCapture(run: CaptureRun): Promise<CaptureResult> {
       step.command,
       run.timeoutMs ?? COMMAND_TIMEOUT_MS,
     );
-    writeFileSync(join(dir, `${step.name}.txt`), result.output);
+    await writeFile(join(dir, `${step.name}.txt`), result.output);
     steps += 1;
     run.onStep?.(step.name, result.output);
   }
+  await finishCapture(run.baseDir, dir);
   return { dir, steps, complete: true };
 }
 
-function readCapped(path: string): string {
-  const text = readFileSync(path, 'utf8');
-  return text.length > MAX_ANALYZED_BYTES
-    ? text.slice(0, MAX_ANALYZED_BYTES)
-    : text;
+/** The last `maxBytes` bytes of a file, or null when it does not exist. */
+async function readTail(
+  path: string,
+  maxBytes: number,
+): Promise<string | null> {
+  let handle;
+  try {
+    handle = await open(path, 'r');
+  } catch {
+    return null;
+  }
+  try {
+    const { size } = await handle.stat();
+    const length = Math.min(size, maxBytes);
+    const buffer = Buffer.alloc(length);
+    await handle.read(buffer, 0, length, size - length);
+    return buffer.toString('utf8');
+  } finally {
+    await handle.close();
+  }
 }
 
-function findingsFor(dir: string, files: string[]): LogFinding[] {
+/** Scans the step files once and stores the findings next to them. */
+export async function analyzeCapture(
+  dir: string,
+  maxBytes = MAX_ANALYZED_BYTES,
+): Promise<LogFinding[]> {
   const found = new Map<string, LogFinding>();
-  for (const name of ANALYZED) {
-    if (files.includes(`${name}.txt`)) {
-      for (const finding of explainLog(readCapped(join(dir, `${name}.txt`)))) {
-        found.set(finding.pattern, found.get(finding.pattern) ?? finding);
-      }
+  for (const { name, exclude } of ANALYZED) {
+    const text = await readTail(join(dir, `${name}.txt`), maxBytes);
+    for (const finding of text === null ? [] : explainLog(text, exclude)) {
+      found.set(finding.pattern, found.get(finding.pattern) ?? finding);
     }
   }
-  return [...found.values()];
+  const findings = [...found.values()];
+  await writeFile(join(dir, FINDINGS_FILE), JSON.stringify(findings));
+  return findings;
+}
+
+/** Deletes the oldest capture folders beyond `keep`; nothing else is touched. */
+export async function pruneCaptures(
+  baseDir: string,
+  keep = KEPT_CAPTURES,
+): Promise<void> {
+  const entries = await readdir(baseDir, { withFileTypes: true });
+  const old = entries
+    .filter(
+      (entry) => entry.isDirectory() && CAPTURE_DIR_PATTERN.test(entry.name),
+    )
+    .map((entry) => entry.name)
+    .sort()
+    .reverse()
+    .slice(keep);
+  for (const name of old) {
+    await rm(join(baseDir, name), { recursive: true, force: true });
+  }
+}
+
+async function finishCapture(baseDir: string, dir: string): Promise<void> {
+  try {
+    await analyzeCapture(dir);
+    await pruneCaptures(baseDir);
+  } catch {
+    // Analysis and cleanup are best effort; the saved files stay.
+  }
+}
+
+function readFindings(dir: string): LogFinding[] {
+  try {
+    const parsed: unknown = JSON.parse(
+      readFileSync(join(dir, FINDINGS_FILE), 'utf8'),
+    );
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
 function summarize(baseDir: string, id: string): CaptureSummary {
@@ -143,14 +209,14 @@ function summarize(baseDir: string, id: string): CaptureSummary {
     (sum, name) => sum + statSync(join(dir, name)).size,
     0,
   );
-  return { id, files: files.length, bytes, findings: findingsFor(dir, files) };
+  return { id, files: files.length, bytes, findings: readFindings(dir) };
 }
 
-/** Newest captures first, with the crash patterns found in each. */
+/** Newest captures first, with the findings stored when each was taken. */
 export function listCaptures(baseDir: string): CaptureSummary[] {
   try {
     return readdirSync(baseDir)
-      .filter((name) => /^\d{4}-\d{2}-\d{2}-\d{6}/.test(name))
+      .filter((name) => CAPTURE_DIR_PATTERN.test(name))
       .sort()
       .reverse()
       .slice(0, KEPT_CAPTURES)

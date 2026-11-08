@@ -4,14 +4,17 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  analyzeCapture,
   CAPTURE_STEPS,
   captureDirName,
   listCaptures,
+  pruneCaptures,
   runCapture,
 } from './capture';
 
@@ -82,7 +85,8 @@ describe('runCapture', () => {
     });
     expect(result.complete).toBe(true);
     expect(result.dir).toBe(join(baseDir, '2026-11-08-100000'));
-    expect(readdirSync(result.dir)).toHaveLength(12);
+    expect(readdirSync(result.dir)).toHaveLength(13);
+    expect(existsSync(join(result.dir, 'findings.json'))).toBe(true);
     expect(readFileSync(join(result.dir, '02-battery.txt'), 'utf8')).toBe(
       'out: dumpsys battery',
     );
@@ -106,7 +110,7 @@ describe('runCapture', () => {
 });
 
 describe('listCaptures', () => {
-  it('lists newest first with findings from the logs', () => {
+  it('lists newest first with the findings stored by the analysis', async () => {
     const baseDir = scratch();
     const older = join(baseDir, '2026-11-07-100000');
     const newer = join(baseDir, '2026-11-08-100000');
@@ -118,6 +122,8 @@ describe('listCaptures', () => {
       'Kernel panic - not syncing',
     );
     writeFileSync(join(newer, '05-getprop.txt'), '[persist.x.watchdog]: [1]');
+    await analyzeCapture(older);
+    await analyzeCapture(newer);
     const captures = listCaptures(baseDir);
     expect(captures.map((capture) => capture.id)).toEqual([
       '2026-11-08-100000',
@@ -129,7 +135,87 @@ describe('listCaptures', () => {
     expect(captures[1]?.findings).toEqual([]);
   });
 
+  it('does not read the step files to list findings', async () => {
+    const baseDir = scratch();
+    const dir = join(baseDir, '2026-11-08-100000');
+    mkdirSync(dir);
+    writeFileSync(join(dir, '10-kernel-log.txt'), 'Kernel panic - not syncing');
+    await analyzeCapture(dir);
+    rmSync(join(dir, '10-kernel-log.txt'));
+    expect(listCaptures(baseDir)[0]?.findings).toHaveLength(1);
+  });
+
   it('returns an empty list when the folder does not exist', () => {
     expect(listCaptures(join(scratch(), 'missing'))).toEqual([]);
   });
 });
+
+describe('analyzeCapture', () => {
+  it('analyzes only the tail of a file over the cap', async () => {
+    const dir = scratch();
+    const filler = 'x'.repeat(200);
+    writeFileSync(
+      join(dir, '10-kernel-log.txt'),
+      `Kernel panic head\n${filler}\n`,
+    );
+    expect(await analyzeCapture(dir, 100)).toEqual([]);
+    writeFileSync(
+      join(dir, '10-kernel-log.txt'),
+      `${filler}\nKernel panic tail\n`,
+    );
+    const findings = await analyzeCapture(dir, 100);
+    expect(findings.map((finding) => finding.line)).toEqual([
+      'Kernel panic tail',
+    ]);
+  });
+
+  it('counts a plain Watchdog tag in the logcat as nothing', async () => {
+    const dir = scratch();
+    writeFileSync(join(dir, '11-logcat.txt'), 'BUG: soft lockup');
+    expect(await analyzeCapture(dir)).toEqual([]);
+    writeFileSync(join(dir, '12-dropbox.txt'), 'BUG: soft lockup');
+    expect(await analyzeCapture(dir)).toHaveLength(1);
+  });
+});
+
+describe('pruneCaptures', () => {
+  it('keeps the 20 newest captures and leaves other folders alone', async () => {
+    const baseDir = scratch();
+    for (let day = 1; day <= 22; day += 1) {
+      mkdirSync(join(baseDir, `2026-10-${pad2(day)}-120000`));
+    }
+    mkdirSync(join(baseDir, 'notes'));
+    mkdirSync(join(baseDir, '2026-10-01-120000-keep'));
+    await pruneCaptures(baseDir);
+    const names = readdirSync(baseDir).sort();
+    expect(names).toContain('notes');
+    expect(names).toContain('2026-10-01-120000-keep');
+    const captures = names.filter((name) =>
+      /^\d{4}-\d{2}-\d{2}-\d{6}$/.test(name),
+    );
+    expect(captures).toHaveLength(20);
+    expect(captures[0]).toBe('2026-10-03-120000');
+    expect(captures[19]).toBe('2026-10-22-120000');
+  });
+
+  it('runs after a capture', async () => {
+    const baseDir = scratch();
+    for (let day = 1; day <= 20; day += 1) {
+      mkdirSync(join(baseDir, `2026-09-${pad2(day)}-120000`));
+    }
+    await runCapture({
+      client: fakeClient(['device']),
+      serial: 'AB12',
+      baseDir,
+      now: new Date(2026, 10, 8, 10, 0, 0),
+    });
+    const names = readdirSync(baseDir);
+    expect(names).toHaveLength(20);
+    expect(names).toContain('2026-11-08-100000');
+    expect(names).not.toContain('2026-09-01-120000');
+  });
+});
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}

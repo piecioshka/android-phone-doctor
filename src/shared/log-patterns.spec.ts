@@ -25,9 +25,32 @@ describe('explainLog', () => {
   });
 
   it('reports each pattern once, with the first line', () => {
-    const findings = explainLog('watchdog one\nwatchdog two');
+    const findings = explainLog('BUG: soft lockup one\nBUG: soft lockup two');
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.line).toBe('watchdog one');
+    expect(findings[0]?.line).toBe('BUG: soft lockup one');
+  });
+
+  it('ignores a plain Watchdog tag in a healthy log', () => {
+    expect(
+      explainLog(
+        '11-08 10:00:00.000  1000  1234 I Watchdog: Checking heartbeat',
+      ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    'E Watchdog: *** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler',
+    'I Watchdog: *** WATCHDOG KILLING SYSTEM PROCESS',
+    '<3>[ 50.1] BUG: soft lockup - CPU#1 stuck for 22s',
+    '<3>[ 50.1] watchdog: BUG: soft lockup - CPU#0 stuck',
+  ])('finds the real watchdog signal: %s', (line) => {
+    expect(explainLog(line).map((finding) => finding.pattern)).toEqual([
+      'watchdog',
+    ]);
+  });
+
+  it('can leave a pattern out', () => {
+    expect(explainLog('BUG: soft lockup', ['watchdog'])).toEqual([]);
   });
 
   it('finds nothing in clean logs', () => {
