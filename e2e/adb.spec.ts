@@ -122,13 +122,18 @@ test('values read earlier stay visible and are marked as last known', async () =
   await openWithFakeAdb('device', 'Overview');
   const { page } = launched;
   await expect(field(page, 'Model')).toContainText('SM-A546B');
+  const battery = page.getByRole('button', { name: 'Battery', exact: true });
+  const overview = page.getByRole('button', { name: 'Overview', exact: true });
+  // The battery is read on its own schedule, so wait for it before going offline.
+  await battery.click();
+  await expect(page.locator('.battery-card')).toContainText('4.12 V');
   writeFileSync(join(adbDir, 'state'), 'none');
   const stamp = /Last known, read \d{4}-\d{2}-\d{2} \d{2}:\d{2}/;
-  await expect(field(page, 'Model')).toContainText(stamp);
-  await expect(field(page, 'Model')).toContainText('SM-A546B');
-  await page.getByRole('button', { name: 'Battery', exact: true }).click();
   await expect(page.locator('.battery-card')).toContainText(stamp);
   await expect(page.locator('.battery-card')).toContainText('4.12 V');
+  await overview.click();
+  await expect(field(page, 'Model')).toContainText(stamp);
+  await expect(field(page, 'Model')).toContainText('SM-A546B');
 });
 
 test('only read-only commands reach the phone', async () => {

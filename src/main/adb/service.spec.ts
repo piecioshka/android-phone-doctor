@@ -149,6 +149,31 @@ describe('AdbService last known values', () => {
     expect(lastKnown?.readAt).toBeGreaterThan(0);
   });
 
+  it('keeps them when the phone dies halfway through a reading', async () => {
+    const state = { value: 'device' };
+    const { service, shell } = setup(state);
+    await service.tick();
+    state.value = 'none';
+    await service.tick();
+
+    state.value = 'device';
+    shell.mockImplementation(() =>
+      Promise.resolve({
+        output: "error: device 'AB12' not found",
+        code: 1,
+        timedOut: false,
+      }),
+    );
+    await service.tick();
+    state.value = 'none';
+    await service.tick();
+
+    const { lastKnown } = service.state();
+    expect(lastKnown?.battery?.level).toBe(87);
+    expect(lastKnown?.props?.model).toBe('SM-A546B');
+    expect(lastKnown?.accounts).toHaveLength(3);
+  });
+
   it('keeps them when adb itself is gone', async () => {
     const path: { value: string | null } = { value: '/fake/adb' };
     const { service } = setup({ value: 'device' }, () => path.value);

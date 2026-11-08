@@ -43,6 +43,14 @@ function propsFrom(text: string): PhoneProps {
   };
 }
 
+/**
+ * A phone that dies mid-read answers with an adb error, which parses to nothing.
+ * Such a reading must never replace the values read earlier.
+ */
+function hasAnyValue(fields: object): boolean {
+  return Object.values(fields).some((value) => value !== null);
+}
+
 /** The phone on USB if adb lists it, else a real phone before an emulator. */
 function pickDevice(
   devices: AdbDevice[],
@@ -239,8 +247,10 @@ export class AdbService extends EventEmitter {
   private onCaptureStep(name: string, output: string): void {
     if (name === '05-getprop') {
       const props = propsFrom(output);
-      this.remember({ props });
-      this.update({ props });
+      if (hasAnyValue(props)) {
+        this.remember({ props });
+        this.update({ props });
+      }
     } else if (name === '02-battery') {
       this.pendingDumpsys = output;
     } else if (name === '03-battery-sysfs') {
@@ -250,6 +260,9 @@ export class AdbService extends EventEmitter {
 
   private recordBattery(dumpsys: string, sysfs: string): void {
     const battery = parseBattery(dumpsys, sysfs);
+    if (!hasAnyValue(battery)) {
+      return;
+    }
     this.remember({ battery });
     if (battery.level === null) {
       this.update({ battery });
@@ -292,6 +305,9 @@ export class AdbService extends EventEmitter {
         'dumpsys account',
         SHELL_TIMEOUT_MS,
       );
+      if (accounts.code !== 0) {
+        return;
+      }
       const parsed = parseAccounts(accounts.output);
       this.remember({ accounts: parsed });
       this.update({ accounts: parsed });
