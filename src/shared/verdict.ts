@@ -22,6 +22,8 @@ const LOOP_MIN_SESSIONS = 3;
 const SHORT_SESSION_MS = 120_000;
 const MEDIAN_TOLERANCE = 0.3;
 const PLUG_OUT_DROPS = 3;
+export const VERDICT_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const UNPLUG_TOLERANCE_MS = 2000;
 
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -58,7 +60,15 @@ function lastUsbLossAt(events: TimelineEvent[]): number | null {
   const last = sortEvents(events)
     .filter((item) => ['usb-up', 'usb-down', 'plug-out'].includes(item.kind))
     .at(-1);
-  return last?.kind === 'usb-down' ? last.at : null;
+  if (last?.kind !== 'usb-down') {
+    return null;
+  }
+  const unplugged = events.some(
+    (item) =>
+      item.kind === 'plug-out' &&
+      Math.abs(item.at - last.at) <= UNPLUG_TOLERANCE_MS,
+  );
+  return unplugged ? null : last.at;
 }
 
 function verdictForState(current: PortSnapshot): Verdict {
@@ -80,10 +90,11 @@ function verdictForState(current: PortSnapshot): Verdict {
 }
 
 export function computeVerdict(
-  events: TimelineEvent[],
+  allEvents: TimelineEvent[],
   current: PortSnapshot,
   now: number,
 ): Verdict {
+  const events = allEvents.filter((item) => item.at >= now - VERDICT_WINDOW_MS);
   const loop = detectLoop(events);
   if (loop !== null) {
     return loop;

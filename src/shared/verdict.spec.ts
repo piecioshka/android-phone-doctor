@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PortInfo, PortSnapshot } from './types';
 import type { TimelineEvent } from './sessions';
-import { computeVerdict } from './verdict';
+import { VERDICT_WINDOW_MS, computeVerdict } from './verdict';
 
 const SECOND = 1000;
 
@@ -90,6 +90,54 @@ describe('computeVerdict restart loop', () => {
     const { events, end } = sessionsOf([20, 20, 20]);
     events.push(event('usb-up', end));
     expect(computeVerdict(events, USB, end + SECOND).key).toBe('restart-loop');
+  });
+});
+
+describe('computeVerdict window and unplugging', () => {
+  it('ignores a loop older than the window', () => {
+    const { events, end } = sessionsOf([30, 30, 30]);
+    const verdict = computeVerdict(events, NONE, end + VERDICT_WINDOW_MS);
+    expect(verdict.key).toBe('no-phone');
+  });
+
+  it('still reports a loop inside the window', () => {
+    const { events, end } = sessionsOf([30, 30, 30]);
+    const verdict = computeVerdict(events, NONE, end + VERDICT_WINDOW_MS / 2);
+    expect(verdict.key).toBe('restart-loop');
+  });
+
+  it('ignores old plug-outs and a stale USB loss', () => {
+    const events = [
+      event('plug-out', 1000),
+      event('plug-out', 2000),
+      event('plug-out', 3000),
+      event('usb-up', 4000),
+      event('usb-down', 5000),
+    ];
+    const verdict = computeVerdict(events, NONE, VERDICT_WINDOW_MS + 6000);
+    expect(verdict.key).toBe('no-phone');
+  });
+
+  it('treats a plug-out 1 s before usb-down as an unplug', () => {
+    const events = [
+      event('usb-up', 0),
+      event('plug-out', 99 * SECOND),
+      event('usb-down', 100 * SECOND),
+    ];
+    const verdict = computeVerdict(events, NONE, 110 * SECOND);
+    expect(verdict.key).not.toBe('usb-lost-possible-restart');
+  });
+
+  it('keeps a possible restart when the plug-out was 10 s earlier', () => {
+    const events = [
+      event('usb-up', 0),
+      event('plug-out', 100 * SECOND),
+      event('plug-in', 103 * SECOND),
+      event('usb-up', 104 * SECOND),
+      event('usb-down', 110 * SECOND),
+    ];
+    const verdict = computeVerdict(events, NONE, 120 * SECOND);
+    expect(verdict.key).toBe('usb-lost-possible-restart');
   });
 });
 
