@@ -6,6 +6,11 @@ directories:
 files:
   - out/**/*
   - package.json
+extraResources:
+  - from: release-native
+    to: native
+  - from: build/licenses
+    to: licenses
 mac:
   identity: '-'
   hardenedRuntime: false

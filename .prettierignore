@@ -4,6 +4,7 @@ out/
 release/
 types/
 native/build/
+release-native/
 package-lock.json
 playwright-report/
 test-results/

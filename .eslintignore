@@ -4,6 +4,7 @@ out/
 release/
 types/
 native/build/
+release-native/
 tmp/
 .superpowers/
 rescued-photos/

@@ -1,0 +1,560 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+const NATIVE = fileURLToPath(new URL('..', import.meta.url));
+const BUILD = join(NATIVE, 'build');
+const HELPER = join(BUILD, 'phone-doctor-mtp-fake');
+const CAMERA = '00010001/DCIM/Camera';
+const PICTURES = '00010001/Pictures';
+
+interface HelperEvent {
+  event: string;
+  [key: string]: unknown;
+}
+
+interface Run {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+  events: HelperEvent[];
+}
+
+let destination: string;
+
+function run(args: string[], env: Record<string, string> = {}): Run {
+  const result = spawnSync(HELPER, args, {
+    env: { PATH: process.env.PATH, ...env },
+    encoding: 'utf8',
+    timeout: 20000,
+  });
+  const lines = result.stdout.split('\n').filter((line) => line !== '');
+  return {
+    status: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+    events: lines.map((line): HelperEvent => JSON.parse(line)),
+  };
+}
+
+function copy(env: Record<string, string> = {}): Run {
+  return run(['copy', destination, 'DCIM', 'Pictures'], env);
+}
+
+function named(result: Run, name: string): HelperEvent[] {
+  return result.events.filter((event) => event.event === name);
+}
+
+function first(result: Run, name: string): HelperEvent {
+  const [match] = named(result, name);
+  if (match === undefined) {
+    throw new Error(`no ${name} event in: ${result.stdout}`);
+  }
+  return match;
+}
+
+function allFiles(directory: string): string[] {
+  const entries = readdirSync(directory, { recursive: true, encoding: 'utf8' });
+  return entries.filter((entry) => statSync(join(directory, entry)).isFile());
+}
+
+function partFiles(): string[] {
+  return allFiles(destination).filter((file) => file.endsWith('.part'));
+}
+
+function seedFile(relative: string, content: string): string {
+  const path = join(destination, relative);
+  mkdirSync(join(path, '..'), { recursive: true });
+  writeFileSync(path, content);
+  return path;
+}
+
+beforeAll(() => {
+  execFileSync('make', ['-C', NATIVE, 'build/phone-doctor-mtp-fake'], {
+    stdio: 'pipe',
+  });
+});
+
+beforeEach(() => {
+  destination = mkdtempSync(join(BUILD, 'test-destination-'));
+});
+
+afterEach(() => {
+  chmodSync(destination, 0o755);
+  rmSync(destination, { recursive: true, force: true });
+});
+
+describe('copy order and selection', () => {
+  it('copies photos before videos and newest first', () => {
+    const result = copy();
+
+    expect(result.status).toBe(0);
+    expect(result.events[0]).toEqual({ event: 'listed', total: 4 });
+    expect(named(result, 'copied')).toEqual([
+      {
+        event: 'copied',
+        index: 1,
+        total: 4,
+        path: `${CAMERA}/new.jpg`,
+        size: 4,
+      },
+      {
+        event: 'copied',
+        index: 2,
+        total: 4,
+        path: `${PICTURES}/shot.png`,
+        size: 6,
+      },
+      {
+        event: 'copied',
+        index: 3,
+        total: 4,
+        path: `${CAMERA}/old.jpg`,
+        size: 3,
+      },
+      {
+        event: 'copied',
+        index: 4,
+        total: 4,
+        path: `${CAMERA}/newest.mp4`,
+        size: 7,
+      },
+    ]);
+    expect(result.events.at(-1)).toEqual({
+      event: 'finished',
+      copied: 4,
+      skipped: 0,
+      failed: 0,
+    });
+  });
+
+  it('keeps the modification time of the phone file', () => {
+    copy();
+
+    const info = statSync(join(destination, CAMERA, 'new.jpg'));
+    expect(info.mtimeMs).toBe(3000000);
+  });
+
+  it('skips hidden folders and unsafe names and stays in the given roots', () => {
+    copy();
+
+    expect(allFiles(destination).sort()).toEqual([
+      `${CAMERA}/new.jpg`,
+      `${CAMERA}/newest.mp4`,
+      `${CAMERA}/old.jpg`,
+      `${PICTURES}/shot.png`,
+    ]);
+  });
+
+  it('copies only the requested root', () => {
+    const result = run(['copy', destination, 'Pictures']);
+
+    expect(result.status).toBe(0);
+    expect(allFiles(destination)).toEqual([`${PICTURES}/shot.png`]);
+  });
+
+  it('keeps library chatter off the JSON stream', () => {
+    const result = copy();
+
+    expect(result.stdout).not.toContain('Device 0');
+    expect(result.stderr).toContain('Device 0');
+  });
+});
+
+describe('copy across restarts', () => {
+  it('exits 4 when the phone dies, without finished or .part files', () => {
+    const result = copy({ FAKE_DIE_AFTER: '2' });
+
+    expect(result.status).toBe(4);
+    expect(named(result, 'copied')).toHaveLength(2);
+    expect(named(result, 'failed')).toEqual([]);
+    expect(named(result, 'finished')).toEqual([]);
+    expect(partFiles()).toEqual([]);
+  });
+
+  it('skips finished files on the second run', () => {
+    copy({ FAKE_DIE_AFTER: '2' });
+
+    const result = copy();
+
+    expect(result.status).toBe(0);
+    expect(named(result, 'skipped')).toEqual([
+      { event: 'skipped', path: `${CAMERA}/new.jpg` },
+      { event: 'skipped', path: `${PICTURES}/shot.png` },
+    ]);
+    expect(result.events.at(-1)).toEqual({
+      event: 'finished',
+      copied: 2,
+      skipped: 2,
+      failed: 0,
+    });
+  });
+
+  it('exits 4 and removes the .part when a transfer hangs', () => {
+    const result = copy({ FAKE_HANG_ID: '31' });
+
+    expect(result.status).toBe(4);
+    expect(partFiles()).toEqual([]);
+  });
+
+  it('exits 4 when the phone dies during listing', () => {
+    const result = copy({ FAKE_DIE_DURING_LIST: '1' });
+
+    expect(result.status).toBe(4);
+    expect(named(result, 'finished')).toEqual([]);
+  });
+});
+
+describe('copy version conflicts', () => {
+  it('writes a different size next to the original', () => {
+    const original = seedFile(`${CAMERA}/new.jpg`, 'original bytes');
+
+    const result = copy();
+
+    expect(result.status).toBe(0);
+    expect(readFileSync(original, 'utf8')).toBe('original bytes');
+    const version = join(destination, CAMERA, 'new-version-3000.jpg');
+    expect(readFileSync(version, 'utf8')).toBe('xxxx');
+    expect(first(result, 'copied').path).toBe(`${CAMERA}/new-version-3000.jpg`);
+  });
+
+  it('skips an already saved version on the next run', () => {
+    seedFile(`${CAMERA}/new.jpg`, 'original bytes');
+    copy();
+
+    const result = copy();
+
+    expect(result.status).toBe(0);
+    expect(named(result, 'copied')).toEqual([]);
+    expect(named(result, 'skipped')).toContainEqual({
+      event: 'skipped',
+      path: `${CAMERA}/new-version-3000.jpg`,
+    });
+  });
+
+  it('never overwrites an existing version of another size', () => {
+    seedFile(`${CAMERA}/new.jpg`, 'original bytes');
+    const version = seedFile(`${CAMERA}/new-version-3000.jpg`, 'older version');
+
+    const result = copy();
+
+    expect(result.status).toBe(5);
+    expect(readFileSync(version, 'utf8')).toBe('older version');
+    expect(first(result, 'failed').path).toBe(`${CAMERA}/new-version-3000.jpg`);
+  });
+});
+
+describe('copy with nothing to show', () => {
+  it('exits 3 without finished when no files are visible', () => {
+    const result = copy({ FAKE_EMPTY: '1' });
+
+    expect(result.status).toBe(3);
+    expect(result.events).toEqual([]);
+  });
+
+  it('exits 3 without finished when there is no storage', () => {
+    const result = copy({ FAKE_NO_STORAGE: '1' });
+
+    expect(result.status).toBe(3);
+    expect(result.events).toEqual([]);
+  });
+
+  it('exits 2 when no phone is attached', () => {
+    expect(copy({ FAKE_NO_DEVICE: '1' }).status).toBe(2);
+    expect(run(['info'], { FAKE_NO_DEVICE: '1' }).status).toBe(2);
+  });
+
+  it('exits 7 with the library report when the phone is busy', () => {
+    const result = copy({ FAKE_BUSY: '1' });
+
+    expect(result.status).toBe(7);
+    expect(result.events).toHaveLength(1);
+    expect(first(result, 'busy').detail).toContain('device is busy');
+  });
+
+  it('exits 7 with a fixed detail when the library says nothing', () => {
+    const result = run(['info'], { FAKE_BUSY: 'silent' });
+
+    expect(result.status).toBe(7);
+    expect(result.events).toEqual([
+      { event: 'busy', detail: 'unable to open the MTP device' },
+    ]);
+  });
+});
+
+describe('copy with an incomplete listing or failed files', () => {
+  it('exits 5 when libmtp reports an error during listing', () => {
+    const result = copy({ FAKE_LIST_ERROR: '1' });
+
+    expect(result.status).toBe(5);
+    expect(named(result, 'failed')).toEqual([
+      {
+        event: 'failed',
+        path: '',
+        reason: 'listing incomplete: listing cut short',
+      },
+    ]);
+    expect(result.events.at(-1)).toMatchObject({ copied: 4, failed: 1 });
+  });
+
+  it('exits 5 when a folder tree is too deep to list', () => {
+    expect(copy({ FAKE_DEEP: '1' }).status).toBe(5);
+  });
+
+  it('ignores errors left on the stack before listing', () => {
+    expect(copy({ FAKE_STALE_ERROR: '1' }).status).toBe(0);
+  });
+
+  it('exits 5 and carries on when one file fails', () => {
+    const result = copy({ FAKE_FAIL_ID: '31' });
+
+    expect(result.status).toBe(5);
+    expect(first(result, 'failed').path).toBe(`${CAMERA}/new.jpg`);
+    expect(named(result, 'copied')).toHaveLength(3);
+    expect(partFiles()).toEqual([]);
+  });
+
+  it('rejects a transfer that delivered too few bytes', () => {
+    const result = copy({ FAKE_SHORT_ID: '31' });
+
+    expect(result.status).toBe(5);
+    expect(existsSync(join(destination, CAMERA, 'new.jpg'))).toBe(false);
+    expect(partFiles()).toEqual([]);
+  });
+});
+
+describe('copy with an impossible file name', () => {
+  it('fails that one file and carries on', () => {
+    const result = copy({ FAKE_LONG_NAME: '1' });
+
+    expect(result.status).toBe(5);
+    expect(first(result, 'failed').reason).toBe('File name too long');
+    expect(named(result, 'copied')).toHaveLength(4);
+  });
+});
+
+describe('copy with a bad destination', () => {
+  it('exits 6 at once when the destination cannot be created', () => {
+    chmodSync(destination, 0o555);
+
+    const result = copy();
+
+    expect(result.status).toBe(6);
+    expect(result.events.map((event) => event.event)).toEqual([
+      'listed',
+      'failed',
+    ]);
+    expect(first(result, 'failed').path).toBe(`${CAMERA}/new.jpg`);
+  });
+
+  it('exits 6 when only the final folder is read-only', () => {
+    const camera = join(destination, CAMERA);
+    mkdirSync(camera, { recursive: true });
+    chmodSync(camera, 0o555);
+
+    const result = copy();
+
+    chmodSync(camera, 0o755);
+    expect(result.status).toBe(6);
+    expect(first(result, 'failed').reason).toBe('Permission denied');
+  });
+
+  it('exits 6 at once when the disk is full, leaving no .part', () => {
+    const result = copy({ FAKE_DISK_FULL: '1' });
+
+    expect(result.status).toBe(6);
+    expect(named(result, 'copied')).toEqual([]);
+    expect(named(result, 'finished')).toEqual([]);
+    expect(first(result, 'failed').reason).toBe('No space left on device');
+    expect(partFiles()).toEqual([]);
+  });
+
+  it('prefers the destination error over a phone failure', () => {
+    seedFile(`${CAMERA}/new.jpg`, 'xxxx');
+    const camera = join(destination, CAMERA);
+    chmodSync(camera, 0o555);
+
+    const result = copy({ FAKE_DIE_AFTER: '1' });
+
+    chmodSync(camera, 0o755);
+    expect(result.status).toBe(6);
+    expect(first(result, 'failed').path).toBe(`${CAMERA}/old.jpg`);
+  });
+
+  it('exits 6 when a failed file cannot fit on the disk', () => {
+    const result = copy({ FAKE_HUGE: '1' });
+
+    expect(result.status).toBe(6);
+    expect(first(result, 'failed').reason).toBe('No space left on device');
+    expect(partFiles()).toEqual([]);
+  });
+});
+
+describe('JSON output', () => {
+  it('escapes quotes, backslashes and controls and keeps UTF-8', () => {
+    const result = copy({ FAKE_ODD_NAMES: '1' });
+    const paths = named(result, 'copied').map((event) => event.path);
+
+    expect(result.status).toBe(0);
+    expect(paths).toContain(`${PICTURES}/we"ird\\name.jpg`);
+    expect(paths).toContain(`${PICTURES}/tab\there.jpg`);
+    expect(paths).toContain(`${PICTURES}/zażółć.jpg`);
+    expect(result.stdout).toContain('we\\"ird\\\\name.jpg');
+    expect(result.stdout).toContain('tab\\u0009here.jpg');
+    expect(result.stdout).toContain('zażółć.jpg');
+  });
+
+  it('escapes storage descriptions', () => {
+    const result = run(['info']);
+
+    expect(result.status).toBe(0);
+    expect(result.events).toEqual([
+      {
+        event: 'storage',
+        id: 65537,
+        description: 'Internal "shared" storage',
+        capacity: 128000000000,
+        free: 42000000000,
+      },
+    ]);
+  });
+});
+
+describe('info, children and thumb', () => {
+  it('exits 3 from info when no storage is visible', () => {
+    expect(run(['info'], { FAKE_NO_STORAGE: '1' }).status).toBe(3);
+  });
+
+  it('lists the children of a folder', () => {
+    const result = run(['children', '65537', '10']);
+
+    expect(result.status).toBe(0);
+    expect(result.events).toContainEqual({
+      event: 'entry',
+      id: 31,
+      name: 'new.jpg',
+      folder: false,
+      size: 4,
+      mtime: 3000,
+    });
+    expect(result.events).toHaveLength(3);
+  });
+
+  it('marks folders and accepts the root parent', () => {
+    const result = run(['children', '65537', '4294967295']);
+
+    expect(result.events).toContainEqual({
+      event: 'entry',
+      id: 1,
+      name: 'DCIM',
+      folder: true,
+      size: 0,
+      mtime: 0,
+    });
+  });
+
+  it('exits 5 when listing children reports an error', () => {
+    const result = run(['children', '65537', '10'], { FAKE_LIST_ERROR: '1' });
+
+    expect(result.status).toBe(5);
+  });
+
+  it('writes a thumbnail', () => {
+    const out = join(destination, 'thumbs', 'a.jpg');
+
+    const result = run(['thumb', '31', out]);
+
+    expect(result.status).toBe(0);
+    expect(result.events).toEqual([{ event: 'thumb', id: 31 }]);
+    expect(readFileSync(out, 'utf8')).toBe('thumb');
+    expect(partFiles()).toEqual([]);
+  });
+
+  it('exits 5 when the phone has no thumbnail', () => {
+    const out = join(destination, 'a.jpg');
+
+    const result = run(['thumb', '31', out], { FAKE_NO_THUMB: '1' });
+
+    expect(result.status).toBe(5);
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it('exits 6 when a thumbnail cannot be stored', () => {
+    chmodSync(destination, 0o555);
+
+    const result = run(['thumb', '31', join(destination, 'a.jpg')]);
+
+    expect(result.status).toBe(6);
+  });
+
+  it('exits 64 on bad arguments', () => {
+    expect(run([]).status).toBe(64);
+    expect(run(['nonsense']).status).toBe(64);
+    expect(run(['copy', destination]).status).toBe(64);
+    expect(run(['thumb', 'abc', 'out']).status).toBe(64);
+  });
+});
+
+describe('delete', () => {
+  let log: string;
+
+  function deleted(): string {
+    return existsSync(log) ? readFileSync(log, 'utf8') : '';
+  }
+
+  function remove(id: string, size: string): Run {
+    return run(['delete', id, size], { FAKE_DELETE_LOG: log });
+  }
+
+  beforeEach(() => {
+    log = join(destination, 'deleted.log');
+  });
+
+  it('deletes when the phone reports the expected size', () => {
+    const result = remove('31', '4');
+
+    expect(result.status).toBe(0);
+    expect(result.events).toEqual([{ event: 'deleted', id: 31 }]);
+    expect(deleted()).toBe('31\n');
+  });
+
+  it('refuses when the phone reports a different size', () => {
+    const result = remove('31', '5');
+
+    expect(result.status).toBe(5);
+    expect(result.events[0]).toMatchObject({ event: 'failed', path: '31' });
+    expect(deleted()).toBe('');
+  });
+
+  it('refuses when the object cannot be found', () => {
+    const result = remove('777', '4');
+
+    expect(result.status).toBe(5);
+    expect(result.events[0]).toMatchObject({ event: 'failed', path: '777' });
+    expect(deleted()).toBe('');
+  });
+
+  it('refuses to delete a folder even when the size matches', () => {
+    const result = remove('10', '0');
+
+    expect(result.status).toBe(5);
+    expect(deleted()).toBe('');
+  });
+
+  it('refuses a malformed size', () => {
+    expect(remove('31', '4x').status).toBe(64);
+    expect(deleted()).toBe('');
+  });
+});
