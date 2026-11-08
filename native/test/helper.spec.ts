@@ -262,6 +262,49 @@ describe('copy on a dead session', () => {
   });
 });
 
+describe('copy defer list', () => {
+  function deferList(lines: string[]): string {
+    const path = join(destination, '..', `defer-${process.pid}.txt`);
+    writeFileSync(path, `${lines.join('\n')}\n`);
+    return path;
+  }
+
+  it('copies listed paths after every other item, keeping their order', () => {
+    const list = deferList([`${CAMERA}/new.jpg`, `${PICTURES}/shot.png`]);
+    const result = run([
+      'copy',
+      '--defer-list',
+      list,
+      destination,
+      'DCIM',
+      'Pictures',
+    ]);
+    rmSync(list);
+
+    expect(result.status).toBe(0);
+    expect(named(result, 'copied').map((event) => event.path)).toEqual([
+      `${CAMERA}/old.jpg`,
+      `${CAMERA}/newest.mp4`,
+      `${CAMERA}/new.jpg`,
+      `${PICTURES}/shot.png`,
+    ]);
+  });
+
+  it('ignores a list file that does not exist', () => {
+    const result = run([
+      'copy',
+      '--defer-list',
+      join(destination, 'missing.txt'),
+      destination,
+      'DCIM',
+      'Pictures',
+    ]);
+
+    expect(result.status).toBe(0);
+    expect(named(result, 'copied')[0]?.path).toBe(`${CAMERA}/new.jpg`);
+  });
+});
+
 describe('copy roots', () => {
   it('accepts a nested folder and keeps the phone path', () => {
     const result = run(['copy', destination, 'DCIM/Camera']);

@@ -8,9 +8,12 @@
 //   info                                                  storage events
 //   children <storage> <parent>                           entry events
 //   thumb <id> <out>                                      thumb event
-//   copy <destination> <root>...                          listed, copied, skipped, failed, finished events
+//   copy [--defer-list <file>] <destination> <root>...     listed, copied, skipped, failed, finished events
 //   delete <id> <expected_size> <expected_name> <expected_mtime>   deleted event, or failed with nothing deleted
 // A <root> is a folder path from the top of a storage, such as DCIM or DCIM/Camera.
+// --defer-list names a file with one path per line, as in the path field of events. Those items
+// are copied after every other item, so files that keep failing cannot starve the rest.
+// A missing or unreadable list is ignored.
 // Object ids may be reassigned between sessions, so delete must match size, name and mtime.
 
 #include <libmtp.h>
@@ -55,6 +58,7 @@ typedef struct {
     uint64_t size;
     time_t mtime;
     int is_video;
+    int deferred;
     char *path;
 } item_t;
 
@@ -258,6 +262,7 @@ static void add_item(const LIBMTP_file_t *file, const char *prefix) {
     item->size = file->filesize;
     item->mtime = file->modificationdate;
     item->is_video = is_video_name(file->filename);
+    item->deferred = 0;
     if (asprintf(&item->path, "%s/%s", prefix, file->filename) < 0) abort();
 }
 
@@ -330,9 +335,27 @@ static int collect_root(LIBMTP_mtpdevice_t *device, uint32_t storage, const char
     return found;
 }
 
+// Marks the items listed in the defer file. Failing to read the file marks nothing.
+static void mark_deferred(const char *list_path) {
+    FILE *list = fopen(list_path, "r");
+    if (list == NULL) return;
+    char *line = NULL;
+    size_t capacity = 0;
+    ssize_t length;
+    while ((length = getline(&line, &capacity, list)) >= 0) {
+        while (length > 0 && (line[length - 1] == '\n' || line[length - 1] == '\r')) line[--length] = '\0';
+        for (size_t i = 0; i < item_count; i++) {
+            if (strcmp(items[i].path, line) == 0) items[i].deferred = 1;
+        }
+    }
+    free(line);
+    fclose(list);
+}
+
 // Photos before videos, so large videos cannot eat a short working window.
 static int compare_items(const void *left, const void *right) {
     const item_t *a = left, *b = right;
+    if (a->deferred != b->deferred) return a->deferred - b->deferred;
     if (a->is_video != b->is_video) return a->is_video - b->is_video;
     if (a->mtime != b->mtime) return a->mtime > b->mtime ? -1 : 1;
     return strcmp(a->path, b->path);
@@ -505,6 +528,12 @@ static int finish_with_no_files(char *const *roots, int root_count, const int *m
 }
 
 static int run_copy(LIBMTP_mtpdevice_t *device, int argc, char **argv) {
+    const char *defer_list = NULL;
+    if (argc >= 4 && strcmp(argv[0], "--defer-list") == 0) {
+        defer_list = argv[1];
+        argv += 2;
+        argc -= 2;
+    }
     if (LIBMTP_Get_Storage(device, LIBMTP_STORAGE_SORTBY_NOTSORTED) != 0 || device->storage == NULL) {
         return locked_or_lost();
     }
@@ -516,6 +545,7 @@ static int run_copy(LIBMTP_mtpdevice_t *device, int argc, char **argv) {
     collect_roots(device, roots, root_count, missing);
     if (item_count == 0) return finish_with_no_files(roots, root_count, missing);
 
+    if (defer_list != NULL) mark_deferred(defer_list);
     qsort(items, item_count, sizeof *items, compare_items);
     event_begin("listed");
     field_number("total", item_count);
@@ -705,7 +735,7 @@ int main(int argc, char **argv) {
     if (command == NULL) {
         fprintf(stderr,
                 "Usage: %s info | children <storage> <parent> | thumb <id> <out> | "
-                "copy <destination> <root>... | delete <id> <expected_size> <expected_name> <expected_mtime>\n",
+                "copy [--defer-list <file>] <destination> <root>... | delete <id> <expected_size> <expected_name> <expected_mtime>\n",
                 argv[0]);
         return EXIT_USAGE;
     }

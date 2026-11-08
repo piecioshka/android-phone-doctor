@@ -1,0 +1,298 @@
+import { EventEmitter } from 'node:events';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { PortSnapshot } from '../../shared/types';
+import type { HelperEvent, HelperProcess, HelperSpawn } from './helper';
+
+export type JobStatus =
+  | 'waiting-for-phone'
+  | 'needs-unlock'
+  | 'busy'
+  | 'running'
+  | 'finished'
+  | 'finished-with-errors'
+  | 'destination-error'
+  | 'cancelled';
+
+export interface CopyJobState {
+  status: JobStatus;
+  total: number;
+  copied: number;
+  skipped: number;
+  failed: string[];
+  current: string | null;
+  destination: string;
+  detail: string | null;
+}
+
+export interface CopyOptions {
+  destination: string;
+  roots: string[];
+}
+
+export interface CopyQueueOptions {
+  spawn: HelperSpawn;
+  /** Folder for the defer list, a file the helper reads before each pass. */
+  appDataPath: string;
+  findBusy: () => Promise<string[]>;
+  retryMs?: number;
+}
+
+/** Consecutive passes without a copied file after which the job gives up. */
+export const MAX_NO_PROGRESS_PASSES = 3;
+export const DEFAULT_ROOTS: readonly string[] = ['DCIM', 'Pictures'];
+const DEFAULT_RETRY_MS = 2000;
+const DEFER_LIST_NAME = 'defer-list.txt';
+
+const ACTIVE: readonly JobStatus[] = [
+  'waiting-for-phone',
+  'needs-unlock',
+  'busy',
+  'running',
+];
+
+export function defaultDestination(home: string, deviceId: string): string {
+  return join(home, 'Pictures', 'Phone Doctor', deviceId);
+}
+
+/**
+ * Copies photos in repeated helper passes. The helper is one-shot, so every
+ * lost phone, locked screen or busy port ends a pass and a new one is started
+ * when the cause is gone. Only one helper process runs at a time.
+ */
+export class CopyQueue extends EventEmitter {
+  private readonly spawn: HelperSpawn;
+  private readonly appDataPath: string;
+  private readonly findBusy: () => Promise<string[]>;
+  private readonly retryMs: number;
+  private job: CopyOptions = { destination: '', roots: [] };
+  private status: JobStatus = 'cancelled';
+  private total = 0;
+  private current: string | null = null;
+  private detail: string | null = null;
+  private lastReason: string | null = null;
+  private readonly copiedPaths = new Set<string>();
+  private readonly skippedPaths = new Set<string>();
+  private readonly failedPaths = new Set<string>();
+  private child: HelperProcess | null = null;
+  private timer: NodeJS.Timeout | null = null;
+  private phoneVisible = false;
+  private noProgressPasses = 0;
+  private passCopied = 0;
+  private pass = 0;
+  private idle = true;
+
+  constructor(options: CopyQueueOptions) {
+    super();
+    this.spawn = options.spawn;
+    this.appDataPath = options.appDataPath;
+    this.findBusy = options.findBusy;
+    this.retryMs = options.retryMs ?? DEFAULT_RETRY_MS;
+  }
+
+  /** True while a job holds the phone, so browsing must be refused. */
+  isCopying(): boolean {
+    return !this.idle && ACTIVE.includes(this.status);
+  }
+
+  state(): CopyJobState {
+    return {
+      status: this.status,
+      total: this.total,
+      copied: this.copiedPaths.size,
+      skipped: this.skippedPaths.size,
+      failed: [...this.failedPaths],
+      current: this.current,
+      destination: this.job.destination,
+      detail: this.detail,
+    };
+  }
+
+  start(options: CopyOptions): void {
+    if (this.isCopying()) {
+      return;
+    }
+    this.job = options;
+    this.idle = false;
+    this.total = 0;
+    this.current = null;
+    this.detail = null;
+    this.noProgressPasses = 0;
+    this.copiedPaths.clear();
+    this.skippedPaths.clear();
+    this.failedPaths.clear();
+    this.launch();
+  }
+
+  cancel(): void {
+    if (!this.isCopying()) {
+      return;
+    }
+    this.pass += 1;
+    this.clearTimer();
+    this.child?.kill();
+    this.child = null;
+    this.setStatus('cancelled');
+  }
+
+  /** Feed every port snapshot here: the phone coming back resumes the job. */
+  handleSnapshot(snapshot: Pick<PortSnapshot, 'state'>): void {
+    const visible = snapshot.state.kind === 'usb';
+    if (!visible) {
+      this.noProgressPasses = 0;
+    }
+    this.phoneVisible = visible;
+    if (visible && this.isCopying() && this.status === 'waiting-for-phone') {
+      this.launch();
+    }
+  }
+
+  private launch(): void {
+    this.clearTimer();
+    this.pass += 1;
+    const pass = this.pass;
+    this.passCopied = 0;
+    this.setStatus('running');
+    this.writeDeferList();
+    const { destination, roots } = this.job;
+    const args = ['copy', '--defer-list', this.deferListPath(), destination];
+    this.child = this.spawn([...args, ...roots], {
+      onEvent: (event) => this.onEvent(pass, event),
+      onExit: (code) => this.onExit(pass, code),
+    });
+  }
+
+  private deferListPath(): string {
+    return join(this.appDataPath, DEFER_LIST_NAME);
+  }
+
+  /** Files that failed before go last, so they cannot starve the rest. */
+  private writeDeferList(): void {
+    mkdirSync(this.appDataPath, { recursive: true });
+    const lines = [...this.failedPaths].map((path) => `${path}\n`);
+    writeFileSync(this.deferListPath(), lines.join(''));
+  }
+
+  private onEvent(pass: number, event: HelperEvent): void {
+    if (pass !== this.pass) {
+      return;
+    }
+    this.applyEvent(event);
+    this.emit('change', this.state());
+  }
+
+  private applyEvent(event: HelperEvent): void {
+    if (event.event === 'listed') {
+      this.total = event.total;
+    } else if (event.event === 'copied') {
+      this.markCopied(event.path);
+    } else if (event.event === 'skipped') {
+      this.markSkipped(event.path);
+    } else if (event.event === 'failed') {
+      this.markFailed(event);
+    }
+  }
+
+  private markCopied(path: string): void {
+    this.copiedPaths.add(path);
+    this.failedPaths.delete(path);
+    this.current = path;
+    this.passCopied += 1;
+  }
+
+  private markSkipped(path: string): void {
+    if (!this.copiedPaths.has(path)) {
+      this.skippedPaths.add(path);
+    }
+  }
+
+  private markFailed(event: { path: string; reason: string }): void {
+    this.lastReason = event.reason;
+    if (event.path === '') {
+      this.detail = event.reason;
+    } else {
+      this.failedPaths.add(event.path);
+    }
+  }
+
+  private onExit(pass: number, code: number | null): void {
+    if (pass !== this.pass) {
+      return;
+    }
+    this.child = null;
+    if (this.passCopied > 0) {
+      this.noProgressPasses = 0;
+    }
+    void this.afterExit(code);
+  }
+
+  private async afterExit(code: number | null): Promise<void> {
+    const pass = this.pass;
+    if (code === 7) {
+      const holders = await this.findBusy();
+      if (pass !== this.pass) {
+        return;
+      }
+      this.detail = holders.length > 0 ? holders.join(', ') : null;
+    }
+    this.applyExit(code);
+  }
+
+  private applyExit(code: number | null): void {
+    if (code === 0) {
+      this.finish('finished');
+    } else if (code === 3) {
+      this.retryLater('needs-unlock');
+    } else if (code === 7) {
+      this.retryLater('busy');
+    } else if (code === 2 || code === 4 || code === 5) {
+      this.afterIncompletePass();
+    } else if (code === 6) {
+      this.detail = this.lastReason;
+      this.finish('destination-error');
+    } else {
+      this.detail = `helper exited with code ${String(code)}`;
+      this.finish('finished-with-errors');
+    }
+  }
+
+  /** Exit 2, 4 and 5: the pass ended early, with the phone gone or some files failed. */
+  private afterIncompletePass(): void {
+    if (!this.phoneVisible) {
+      this.setStatus('waiting-for-phone');
+      return;
+    }
+    if (this.passCopied === 0) {
+      this.noProgressPasses += 1;
+    }
+    if (this.noProgressPasses >= MAX_NO_PROGRESS_PASSES) {
+      this.finish('finished-with-errors');
+      return;
+    }
+    this.retryLater('running');
+  }
+
+  private retryLater(status: JobStatus): void {
+    this.setStatus(status);
+    this.clearTimer();
+    this.timer = setTimeout(() => this.launch(), this.retryMs);
+  }
+
+  private finish(status: JobStatus): void {
+    this.clearTimer();
+    this.idle = true;
+    this.setStatus(status);
+  }
+
+  private setStatus(status: JobStatus): void {
+    this.status = status;
+    this.emit('change', this.state());
+  }
+
+  private clearTimer(): void {
+    if (this.timer !== null) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+  }
+}
