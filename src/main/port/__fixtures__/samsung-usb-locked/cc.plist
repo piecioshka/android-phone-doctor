@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <array>
+    <dict>
+      <key>TransportDescription</key>
+      <string>Port-USB-C@3/CC</string>
+      <key>Active</key>
+      <true/>
+      <key>Metadata</key>
+      <dict>
+        <key>Vendor ID (SOP)</key>
+        <integer>1256</integer>
+        <key>Product ID (SOP)</key>
+        <integer>26720</integer>
+      </dict>
+    </dict>
+  </array>
+</plist>

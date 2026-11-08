@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <array>
+    <dict>
+      <key>IORegistryEntryName</key>
+      <string>USB Hub</string>
+      <key>idVendor</key>
+      <integer>1507</integer>
+      <key>idProduct</key>
+      <integer>1552</integer>
+      <key>USB Product Name</key>
+      <string>USB Hub</string>
+      <key>IORegistryEntryChildren</key>
+      <array>
+        <dict>
+          <key>IORegistryEntryName</key>
+          <string>IOUSBHostInterface</string>
+          <key>bInterfaceClass</key>
+          <integer>9</integer>
+          <key>bInterfaceSubClass</key>
+          <integer>0</integer>
+          <key>bInterfaceProtocol</key>
+          <integer>1</integer>
+        </dict>
+        <dict>
+          <key>IORegistryEntryName</key>
+          <string>USB Keyboard</string>
+          <key>idVendor</key>
+          <integer>1133</integer>
+          <key>idProduct</key>
+          <integer>49948</integer>
+          <key>USB Product Name</key>
+          <string>USB Keyboard</string>
+          <key>IORegistryEntryChildren</key>
+          <array>
+            <dict>
+              <key>IORegistryEntryName</key>
+              <string>IOUSBHostInterface</string>
+              <key>bInterfaceClass</key>
+              <integer>3</integer>
+              <key>bInterfaceSubClass</key>
+              <integer>1</integer>
+              <key>bInterfaceProtocol</key>
+              <integer>1</integer>
+            </dict>
+          </array>
+        </dict>
+      </array>
+    </dict>
+  </array>
+</plist>

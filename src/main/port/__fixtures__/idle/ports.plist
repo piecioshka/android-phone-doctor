@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <array>
+    <dict>
+      <key>PortDescription</key>
+      <string>Port-USB-C@1</string>
+      <key>ConnectionActive</key>
+      <false/>
+      <key>ConnectionCount</key>
+      <integer>4</integer>
+    </dict>
+    <dict>
+      <key>PortDescription</key>
+      <string>Port-USB-C@2</string>
+      <key>ConnectionActive</key>
+      <false/>
+      <key>ConnectionCount</key>
+      <integer>0</integer>
+    </dict>
+    <dict>
+      <key>PortDescription</key>
+      <string>Port-USB-C@3</string>
+      <key>ConnectionActive</key>
+      <false/>
+      <key>ConnectionCount</key>
+      <integer>6</integer>
+    </dict>
+  </array>
+</plist>

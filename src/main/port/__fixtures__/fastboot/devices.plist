@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <array>
+    <dict>
+      <key>IORegistryEntryName</key>
+      <string>Android Bootloader Interface</string>
+      <key>idVendor</key>
+      <integer>6353</integer>
+      <key>idProduct</key>
+      <integer>53261</integer>
+      <key>USB Product Name</key>
+      <string>Android Bootloader Interface</string>
+      <key>IORegistryEntryChildren</key>
+      <array>
+        <dict>
+          <key>IORegistryEntryName</key>
+          <string>IOUSBHostInterface</string>
+          <key>bInterfaceClass</key>
+          <integer>255</integer>
+          <key>bInterfaceSubClass</key>
+          <integer>66</integer>
+          <key>bInterfaceProtocol</key>
+          <integer>3</integer>
+        </dict>
+      </array>
+    </dict>
+  </array>
+</plist>

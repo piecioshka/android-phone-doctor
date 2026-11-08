@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <array>
+    <dict>
+      <key>IORegistryEntryName</key>
+      <string>SM-S918B</string>
+      <key>idVendor</key>
+      <integer>1256</integer>
+      <key>idProduct</key>
+      <integer>26720</integer>
+      <key>USB Product Name</key>
+      <string>SM-S918B</string>
+      <key>IORegistryEntryChildren</key>
+      <array>
+        <dict>
+          <key>IORegistryEntryName</key>
+          <string>IOUSBHostInterface</string>
+          <key>bInterfaceClass</key>
+          <integer>6</integer>
+          <key>bInterfaceSubClass</key>
+          <integer>1</integer>
+          <key>bInterfaceProtocol</key>
+          <integer>1</integer>
+          <key>kUSBString</key>
+          <string>MTP</string>
+        </dict>
+        <dict>
+          <key>IORegistryEntryName</key>
+          <string>IOUSBHostInterface</string>
+          <key>bInterfaceClass</key>
+          <integer>255</integer>
+          <key>bInterfaceSubClass</key>
+          <integer>66</integer>
+          <key>bInterfaceProtocol</key>
+          <integer>1</integer>
+          <key>kUSBString</key>
+          <string>ADB Interface</string>
+        </dict>
+      </array>
+    </dict>
+  </array>
+</plist>
