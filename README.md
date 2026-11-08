@@ -1,5 +1,23 @@
 # Android Phone Doctor 🩺
 
+<!-- prettier-ignore-start -->
+
+[![github-ci](https://github.com/piecioshka/android-phone-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/piecioshka/android-phone-doctor/actions/workflows/ci.yml)
+[![release](https://github.com/piecioshka/android-phone-doctor/actions/workflows/release.yml/badge.svg)](https://github.com/piecioshka/android-phone-doctor/actions/workflows/release.yml)
+![version](https://img.shields.io/badge/version-0.1.0-orange.svg)
+[![Platforms](https://img.shields.io/badge/platforms-macOS-lightgrey?logo=apple)](#download-)
+[![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
+![typescript](https://img.shields.io/badge/TypeScript-6-3178c6.svg?logo=typescript&logoColor=white)
+![vitest](https://img.shields.io/badge/tested%20with-Vitest-6e9f18.svg?logo=vitest&logoColor=white)
+![playwright](https://img.shields.io/badge/e2e-Playwright-2ead33.svg)
+![eslint](https://img.shields.io/badge/linted%20with-ESLint-4b32c3.svg?logo=eslint&logoColor=white)
+![prettier](https://img.shields.io/badge/code%20style-Prettier-f7b93e.svg?logo=prettier&logoColor=black)
+[![conventional commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196.svg?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
+![unofficial](https://img.shields.io/badge/not%20affiliated%20with-Google-555555.svg)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://piecioshka.mit-license.org)
+
+<!-- prettier-ignore-end -->
+
 ![Android Phone Doctor: save your photos between the crashes](docs/hero.png)
 
 **Your phone keeps restarting and your photos are still on it.** The screen goes black after a few seconds, you cannot unlock it long enough to do anything, and every repair shop starts with "we may have to wipe it".
