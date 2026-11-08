@@ -4,6 +4,7 @@
 
 - macOS on Apple Silicon
 - Node from `.nvmrc` (`nvm use`)
+- `brew install libmtp pkgconf` for the native helper
 
 ## Setup
 
@@ -11,6 +12,8 @@
 npm ci
 npm run dev
 ```
+
+`npm ci` also activates the Git hooks. In a clone where they are missing (`git config core.hooksPath` is empty), run `npm run prepare`.
 
 ## Scripts
 
@@ -54,11 +57,12 @@ rsvg-convert -w 32 -h 32 build/tray-icon.svg -o build/tray-iconTemplate@2x.png
 
 - Unit tests sit next to the code as `*.spec.ts`.
 - E2E tests (`e2e/`) launch the built app against fixture snapshots (`PHONE_DOCTOR_FAKE_SNAPSHOT`) and a fake helper, never real hardware. Run `npm run build` before `npm run e2e`.
-- Screenshots in `docs/` are taken the same way with fake data, so no personal data appears.
+- Screenshots in `docs/` are taken the same way with fake data, so no personal data appears. `docs/hero.png` is the README banner, a 1280x640 page rendered at 2x from those screenshots.
 
 ## CI and release
 
 - `ci.yml` runs format check, lint, typecheck, unit tests, build and e2e on every push and pull request.
+- The `pre-push` hook runs the same steps through `npm run ci`, so a failing push never leaves the machine.
 - `release.yml` runs on a tag matching `v*`: it builds the DMG with `npm run package:dmg` on `macos-latest` and attaches it to a GitHub Release.
 - `electron-builder.yml` sets `minimumSystemVersion` to the `minos` of the bundled native binaries (check with `otool -l release-native/phone-doctor-mtp`). Raise it when the build machine changes.
 - The repository name is defined once in `src/shared/repo.ts`.

@@ -1,14 +1,16 @@
-<p align="center">
-  <img src="build/icon.svg" alt="Android Phone Doctor icon" width="128" height="128">
-</p>
-
 # Android Phone Doctor 🩺
 
-Your Android phone keeps restarting, the screen stays black, and the photos on it might be gone for good. Plug it into your Mac, and Android Phone Doctor tells you in one sentence what the USB-C port actually sees, while it copies your pictures off the phone every time it comes back for a few seconds.
+![Android Phone Doctor: save your photos between the crashes](docs/hero.png)
 
-<p align="center">
-  <img src="docs/screenshot-overview.png" alt="Overview tab with a restart loop verdict" width="860">
-</p>
+**Your phone keeps restarting and your photos are still on it.** The screen goes black after a few seconds, you cannot unlock it long enough to do anything, and every repair shop starts with "we may have to wipe it".
+
+Android Phone Doctor turns those few seconds into a backup. Plug the phone into your Mac, and the app copies your pictures every time the phone comes back, picking up exactly where it stopped. It also tells you in one sentence what the USB-C port really sees, so you know what you are dealing with before you pay for a repair.
+
+## How it works 🚑
+
+1. **Plug in the phone** with a USB-C cable. No setup on the phone and no USB debugging.
+2. **Turn on Rescue mode.** The app waits in the menu bar, even with the window closed.
+3. **Let it loop.** Each time the phone comes up, more photos land on your Mac, and files already copied are skipped.
 
 ## Features ✨
 
@@ -25,9 +27,19 @@ Your Android phone keeps restarting, the screen stays black, and the photos on i
 - 🔒 Nothing leaves your Mac _(no telemetry, no accounts, the phone is never written to, and the app downloads nothing except adb, and only when you ask)_
 <!-- prettier-ignore-end -->
 
-<p align="center">
-  <img src="docs/screenshot-files.png" alt="Photos and files tab with a picture preview" width="860">
-</p>
+## See it in action 📸
+
+**Pick what to save.** Browse the phone like a folder, preview a picture, and choose where it goes.
+
+![Photos and files tab with a picture preview](docs/screenshot-files.png)
+
+**See the pattern.** Every plug-in, drop and uptime period, so "it keeps dying" becomes a fact you can show.
+
+![Timeline tab with USB uptime periods and events](docs/screenshot-timeline.png)
+
+**Get the verdict first.** One card says what is going on and what to do next.
+
+![Overview tab with a restart loop verdict](docs/screenshot-overview.png)
 
 ## Download 📥
 
@@ -41,6 +53,8 @@ The app is signed for free, not notarized, so macOS blocks the first launch:
 4. Confirm with your password and open the app again.
 
 Android Phone Doctor then lives in the menu bar. Closing the window keeps it running, and the menu bar icon brings it back.
+
+Changed your mind? **Settings** > **Uninstall** moves the app to the Trash and deletes its data. Your copied photos stay where they are.
 
 ## Compatibility 💻
 
