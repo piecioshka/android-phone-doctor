@@ -13,6 +13,7 @@ import {
   analyzeCapture,
   CAPTURE_STEPS,
   captureDirName,
+  clearCaptures,
   listCaptures,
   pruneCaptures,
   runCapture,
@@ -219,3 +220,22 @@ describe('pruneCaptures', () => {
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
+
+describe('clearCaptures', () => {
+  it('removes only folders named like captures', async () => {
+    const base = scratch();
+    mkdirSync(join(base, '2026-11-01-101010'));
+    writeFileSync(join(base, '2026-11-01-101010', 'x.txt'), 'x');
+    mkdirSync(join(base, '2026-11-02-101010'));
+    mkdirSync(join(base, 'keep-me'));
+    writeFileSync(join(base, 'notes.txt'), 'n');
+    await clearCaptures(base);
+    expect(readdirSync(base).sort()).toEqual(['keep-me', 'notes.txt']);
+  });
+
+  it('does nothing when the folder does not exist', async () => {
+    await expect(
+      clearCaptures(join(scratch(), 'missing')),
+    ).resolves.toBeUndefined();
+  });
+});

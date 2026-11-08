@@ -35,6 +35,10 @@ export function translate(
 
 export const LangContext = createContext<Lang>('en');
 
+export function useLang(): Lang {
+  return useContext(LangContext);
+}
+
 export function useT(): Translate {
   const lang = useContext(LangContext);
   return (key, params) => translate(lang, key, params);

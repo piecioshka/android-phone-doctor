@@ -6,7 +6,9 @@ import type {
   FilesContext,
   StartCopyRequest,
   StorageInfo,
+  TransferMode,
 } from './files';
+import type { ExportReportResult, ReportLang } from './report';
 import type { TimelineEvent } from './sessions';
 import type { Verdict } from './verdict';
 import type { PortSnapshot } from './types';
@@ -34,6 +36,10 @@ export const CHANNELS = {
   adbChanged: 'phone-doctor:adb-changed',
   adbInstall: 'phone-doctor:adb-install',
   captures: 'phone-doctor:captures',
+  setDefaultAction: 'phone-doctor:set-default-action',
+  clearHistory: 'phone-doctor:clear-history',
+  clearCaptures: 'phone-doctor:clear-captures',
+  exportReport: 'phone-doctor:export-report',
 } as const;
 
 /** The API the preload script exposes as `window.phoneDoctor`. */
@@ -72,5 +78,16 @@ export interface PhoneDoctorApi {
   installAdb(): Promise<boolean>;
   /** Saved ADB captures, newest first, with the crash patterns found. */
   listCaptures(): Promise<CaptureSummary[]>;
+  /** Stores the action the Files view starts in; Move is refused while off. */
+  setDefaultAction(action: TransferMode): Promise<void>;
+  /** Deletes the stored timeline. */
+  clearHistory(): Promise<void>;
+  /** Deletes the saved ADB capture folders. */
+  clearCaptures(): Promise<void>;
+  /** Asks where to save, then writes the PDF; resolves with the file name. */
+  exportReport(request: {
+    includeIdentifiers: boolean;
+    lang: ReportLang;
+  }): Promise<ExportReportResult>;
   onAdb(callback: (state: AdbState) => void): () => void;
 }

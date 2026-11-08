@@ -5,11 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { TimelineEvent } from '../shared/sessions';
 import {
+  exportReportFlow,
   importSystemLog,
   isHttpsUrl,
   startCopyFromRequest,
   type FilesIpcDeps,
   type IpcDeps,
+  type ReportIpcDeps,
 } from './ipc';
 import { TimelineStore } from './timeline/store';
 
@@ -119,5 +121,76 @@ describe('startCopyFromRequest', () => {
       false,
     );
     expect(start).not.toHaveBeenCalled();
+  });
+});
+
+describe('exportReportFlow', () => {
+  const request = { includeIdentifiers: false, lang: 'en' };
+
+  function reportDeps(path: string | null) {
+    const exportPdf = vi.fn(() => Promise.resolve());
+    const pickPath = vi.fn(() => Promise.resolve(path));
+    const rd: ReportIpcDeps = {
+      build: () => ({
+        generatedAt: 0,
+        verdict: { key: 'no-phone', params: {}, certainty: 'observed' },
+        eventCount: 0,
+        sessions: [],
+        phone: {
+          stateKind: 'none',
+          usbName: null,
+          modeKey: null,
+          adbEnabled: null,
+          mtpAvailable: null,
+          usbSerial: null,
+          adb: null,
+        },
+        ports: [],
+        battery: null,
+        accounts: null,
+        capture: null,
+        identifiers: [],
+      }),
+      pickPath,
+      exportPdf,
+      now: () => new Date(2026, 10, 8, 12, 0),
+    };
+    return { rd, exportPdf, pickPath };
+  }
+
+  it('suggests the dated file name and returns only the file name', async () => {
+    const { rd, exportPdf, pickPath } = reportDeps('/Users/jan/x/out.pdf');
+    const result = await exportReportFlow(rd, request);
+    expect(pickPath).toHaveBeenCalledWith('phone-doctor-report-2026-11-08.pdf');
+    expect(exportPdf).toHaveBeenCalledOnce();
+    expect(result).toEqual({ ok: true, fileName: 'out.pdf' });
+  });
+
+  it('writes nothing when the dialog is cancelled', async () => {
+    const { rd, exportPdf } = reportDeps(null);
+    expect(await exportReportFlow(rd, request)).toEqual({
+      ok: false,
+      reason: 'cancelled',
+    });
+    expect(exportPdf).not.toHaveBeenCalled();
+  });
+
+  it('refuses a malformed request', async () => {
+    const { rd, pickPath } = reportDeps('/x.pdf');
+    const bad = { includeIdentifiers: 'yes', lang: 'de' };
+    expect(await exportReportFlow(rd, bad)).toEqual({
+      ok: false,
+      reason: 'error',
+    });
+    expect(pickPath).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed write', async () => {
+    const { rd } = reportDeps('/x.pdf');
+    rd.exportPdf = () => Promise.reject(new Error('disk full'));
+    expect(await exportReportFlow(rd, request)).toEqual({
+      ok: false,
+      reason: 'error',
+    });
   });
 });

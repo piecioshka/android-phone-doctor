@@ -16,10 +16,12 @@ import {
 import { moveAvailability } from './mtp/move-gate';
 import { CopyQueue, DEFAULT_ROOTS, defaultDestination } from './mtp/queue';
 import { RescueMode } from './rescue';
+import type { SettingsStore } from './settings';
 
 const UNKNOWN_DEVICE_ID = 'unknown-phone';
 
 export interface FilesBackendDeps {
+  settings: SettingsStore;
   currentSnapshot: () => PortSnapshot;
   history: () => TimelineEvent[];
 }
@@ -76,9 +78,9 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
     isCopying: () => queue.isCopying(),
     thumbDir: join(userData, 'thumbs'),
   });
-  let chosen: string | null = null;
+  const chosen = (): string | null => deps.settings.get().destination;
   const resolved = (): string =>
-    chosen ?? destinationFor(deps.currentSnapshot());
+    chosen() ?? destinationFor(deps.currentSnapshot());
   const rescue = new RescueMode({
     start: (job) => queue.start(job),
     isCopying: () => queue.isCopying(),
@@ -94,6 +96,7 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
       enabled: MOVE_ENABLED,
       stableUsbMs: stableUsbMs(deps.history(), Date.now()),
     }),
+    defaultAction: deps.settings.get().defaultAction,
   });
   registerFilesIpc({
     browser,
@@ -102,11 +105,13 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
     context,
     chooseDestination: async () => {
       const folder = await pickFolder();
-      chosen = folder ?? chosen;
+      if (folder !== null) {
+        deps.settings.update({ destination: folder });
+      }
       return folder;
     },
     defaultDestination: () => destinationFor(deps.currentSnapshot()),
-    chosenDestination: () => chosen,
+    chosenDestination: chosen,
   });
   return {
     handleSnapshot: (snapshot) => {

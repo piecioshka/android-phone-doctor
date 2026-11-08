@@ -31,7 +31,8 @@ function phoneHasAdb(snapshot: PortSnapshot | null): boolean {
   return state?.kind === 'usb' && state.device.adbEnabled;
 }
 
-function InstallPrompt({ installing }: { installing: boolean }) {
+/** The consent-gated adb download, shared by every view that offers it. */
+export function InstallPrompt({ installing }: { installing: boolean }) {
   const t = useT();
   const [failed, setFailed] = useState(false);
   const install = (): void => {

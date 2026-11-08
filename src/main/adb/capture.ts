@@ -182,6 +182,15 @@ export async function pruneCaptures(
   }
 }
 
+/** Deletes every capture folder; other files in the folder stay. */
+export async function clearCaptures(baseDir: string): Promise<void> {
+  try {
+    await pruneCaptures(baseDir, 0);
+  } catch {
+    // No captures folder yet: nothing to clear.
+  }
+}
+
 async function finishCapture(baseDir: string, dir: string): Promise<void> {
   try {
     await analyzeCapture(dir);

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import type { AdbState } from '../shared/adb';
 import type { PortSnapshot } from '../shared/types';
 import { ShortcutSheet } from './components/ShortcutSheet';
 import { Sidebar, type TabId } from './components/Sidebar';
@@ -12,26 +13,18 @@ import {
   type Theme,
 } from './lib/prefs';
 import { useAdb } from './lib/useAdb';
-import { useBackend } from './lib/useBackend';
+import { useBackend, type Backend } from './lib/useBackend';
 import { Account } from './views/Account';
 import { Battery } from './views/Battery';
 import { Files } from './views/Files';
 import { Logs } from './views/Logs';
 import { Overview } from './views/Overview';
-import { Placeholder } from './views/Placeholder';
+import { Report } from './views/Report';
 import { Rescue } from './views/Rescue';
+import { Settings } from './views/Settings';
 import { Timeline } from './views/Timeline';
 
 const REPO_URL = 'https://github.com/piecioshka/help-android';
-const IMPLEMENTED: readonly TabId[] = [
-  'overview',
-  'timeline',
-  'files',
-  'rescue',
-  'battery',
-  'logs',
-  'account',
-];
 const TEXT_INPUTS = ['INPUT', 'TEXTAREA', 'SELECT'];
 
 function statusKey(snapshot: PortSnapshot | null): TranslationKey {
@@ -71,6 +64,53 @@ function useAppearance(lang: Lang, theme: Theme): void {
   }, [theme, lang]);
 }
 
+interface MainViewProps {
+  tab: TabId;
+  backend: Backend;
+  adb: AdbState | null;
+  lang: Lang;
+  theme: Theme;
+  onLang: (lang: Lang) => void;
+  onTheme: (theme: Theme) => void;
+}
+
+function MainView(props: MainViewProps) {
+  const { backend, adb, lang, theme } = props;
+  const { snapshot } = backend;
+  const views: Record<TabId, () => ReactNode> = {
+    overview: () => (
+      <Overview
+        snapshot={snapshot}
+        verdict={backend.verdict}
+        events={backend.events}
+        now={Date.now()}
+        adb={adb}
+      />
+    ),
+    timeline: () => (
+      <Timeline events={backend.events} refresh={backend.refresh} />
+    ),
+    files: () => <Files snapshot={snapshot} />,
+    rescue: () => <Rescue />,
+    battery: () => <Battery adb={adb} snapshot={snapshot} />,
+    logs: () => <Logs adb={adb} snapshot={snapshot} />,
+    account: () => <Account adb={adb} snapshot={snapshot} />,
+    report: () => <Report />,
+    settings: () => (
+      <Settings
+        adb={adb}
+        snapshot={snapshot}
+        lang={lang}
+        theme={theme}
+        onLang={props.onLang}
+        onTheme={props.onTheme}
+        onHistoryCleared={backend.refresh}
+      />
+    ),
+  };
+  return views[props.tab]();
+}
+
 export function App() {
   const [lang, setLang] = useState<Lang>(loadLang);
   const [theme, setTheme] = useState<Theme>(loadTheme);
@@ -80,16 +120,17 @@ export function App() {
   const adb = useAdb();
   useGlobalKeys(() => setSheetOpen(true));
   useAppearance(lang, theme);
-  const toggleLang = (): void => {
-    const next: Lang = lang === 'pl' ? 'en' : 'pl';
+  const chooseLang = (next: Lang): void => {
     saveLang(next);
     setLang(next);
   };
-  const toggleTheme = (): void => {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+  const chooseTheme = (next: Theme): void => {
     saveTheme(next);
     setTheme(next);
   };
+  const toggleLang = (): void => chooseLang(lang === 'pl' ? 'en' : 'pl');
+  const toggleTheme = (): void =>
+    chooseTheme(theme === 'dark' ? 'light' : 'dark');
   return (
     <LangContext.Provider value={lang}>
       <div className="app">
@@ -105,30 +146,15 @@ export function App() {
         <div className="body">
           <Sidebar active={tab} onSelect={setTab} />
           <main className="main">
-            {tab === 'overview' ? (
-              <Overview
-                snapshot={backend.snapshot}
-                verdict={backend.verdict}
-                events={backend.events}
-                now={Date.now()}
-                adb={adb}
-              />
-            ) : null}
-            {tab === 'timeline' ? (
-              <Timeline events={backend.events} refresh={backend.refresh} />
-            ) : null}
-            {tab === 'files' ? <Files snapshot={backend.snapshot} /> : null}
-            {tab === 'rescue' ? <Rescue /> : null}
-            {tab === 'battery' ? (
-              <Battery adb={adb} snapshot={backend.snapshot} />
-            ) : null}
-            {tab === 'logs' ? (
-              <Logs adb={adb} snapshot={backend.snapshot} />
-            ) : null}
-            {tab === 'account' ? (
-              <Account adb={adb} snapshot={backend.snapshot} />
-            ) : null}
-            {IMPLEMENTED.includes(tab) ? null : <Placeholder tab={tab} />}
+            <MainView
+              tab={tab}
+              backend={backend}
+              adb={adb}
+              lang={lang}
+              theme={theme}
+              onLang={chooseLang}
+              onTheme={chooseTheme}
+            />
           </main>
         </div>
         <ShortcutSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />

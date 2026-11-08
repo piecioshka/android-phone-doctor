@@ -32,6 +32,11 @@ const api: PhoneDoctorApi = {
   getAdbState: () => ipcRenderer.invoke(CHANNELS.adbState),
   installAdb: () => ipcRenderer.invoke(CHANNELS.adbInstall),
   listCaptures: () => ipcRenderer.invoke(CHANNELS.captures),
+  setDefaultAction: (action) =>
+    ipcRenderer.invoke(CHANNELS.setDefaultAction, action),
+  clearHistory: () => ipcRenderer.invoke(CHANNELS.clearHistory),
+  clearCaptures: () => ipcRenderer.invoke(CHANNELS.clearCaptures),
+  exportReport: (request) => ipcRenderer.invoke(CHANNELS.exportReport, request),
   onAdb: (callback) => {
     const listener = (_event: unknown, state: AdbState): void =>
       callback(state);

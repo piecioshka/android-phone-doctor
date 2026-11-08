@@ -61,6 +61,8 @@ export interface MoveState {
 export interface FilesContext {
   destination: string;
   move: MoveState;
+  /** Mode the Files view starts in; always copy while Move is off. */
+  defaultAction: TransferMode;
 }
 
 const ACTIVE_STATUSES: readonly JobStatus[] = [

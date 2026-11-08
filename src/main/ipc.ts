@@ -2,11 +2,18 @@ import { ipcMain } from 'electron';
 import type { AdbState, CaptureSummary } from '../shared/adb';
 import { CHANNELS } from '../shared/api';
 import type { FilesContext } from '../shared/files';
+import type {
+  ExportReportResult,
+  ReportData,
+  ReportLang,
+  ReportOptions,
+} from '../shared/report';
 import { sanitizeRoots } from '../shared/roots';
 import type { TimelineEvent } from '../shared/sessions';
 import type { PortSnapshot } from '../shared/types';
 import { computeVerdict } from '../shared/verdict';
 import type { Browser } from './mtp/browse';
+import { renderReportHtml, reportFileName } from './report/render';
 import type { CopyQueue } from './mtp/queue';
 import type { RescueMode } from './rescue';
 import { newLogEvents } from './timeline/merge';
@@ -161,4 +168,76 @@ export function registerAdbIpc(deps: AdbIpcDeps): void {
   ipcMain.handle(CHANNELS.adbState, () => deps.state());
   ipcMain.handle(CHANNELS.adbInstall, () => deps.install());
   ipcMain.handle(CHANNELS.captures, () => deps.captures());
+}
+
+export interface SettingsIpcDeps {
+  setDefaultAction: (action: 'copy' | 'move') => void;
+  clearHistory: () => void;
+  clearCaptures: () => Promise<void>;
+}
+
+export function registerSettingsIpc(deps: SettingsIpcDeps): void {
+  ipcMain.handle(CHANNELS.setDefaultAction, (_event, action: unknown) => {
+    if (action === 'copy' || action === 'move') {
+      deps.setDefaultAction(action);
+    }
+  });
+  ipcMain.handle(CHANNELS.clearHistory, () => deps.clearHistory());
+  ipcMain.handle(CHANNELS.clearCaptures, () => deps.clearCaptures());
+}
+
+export interface ReportIpcDeps {
+  build: () => ReportData;
+  /** Asks the user where to save; null when cancelled. */
+  pickPath: (defaultName: string) => Promise<string | null>;
+  exportPdf: (html: string, path: string) => Promise<void>;
+  now?: () => Date;
+}
+
+function isReportLang(value: unknown): value is ReportLang {
+  return value === 'pl' || value === 'en';
+}
+
+/** Validates a renderer request into options, or null when it is malformed. */
+export function reportOptionsFrom(request: unknown): ReportOptions | null {
+  const include = field(request, 'includeIdentifiers');
+  const lang = field(request, 'lang');
+  if (typeof include !== 'boolean' || !isReportLang(lang)) {
+    return null;
+  }
+  return { includeIdentifiers: include, lang };
+}
+
+function baseName(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path;
+}
+
+/** Builds the report, asks where to save it and writes the PDF. */
+export async function exportReportFlow(
+  deps: ReportIpcDeps,
+  request: unknown,
+): Promise<ExportReportResult> {
+  const options = reportOptionsFrom(request);
+  if (options === null) {
+    return { ok: false, reason: 'error' };
+  }
+  const html = renderReportHtml(deps.build(), options);
+  const path = await deps.pickPath(
+    reportFileName((deps.now ?? (() => new Date()))()),
+  );
+  if (path === null) {
+    return { ok: false, reason: 'cancelled' };
+  }
+  try {
+    await deps.exportPdf(html, path);
+  } catch {
+    return { ok: false, reason: 'error' };
+  }
+  return { ok: true, fileName: baseName(path) };
+}
+
+export function registerReportIpc(deps: ReportIpcDeps): void {
+  ipcMain.handle(CHANNELS.exportReport, (_event, request: unknown) =>
+    exportReportFlow(deps, request),
+  );
 }

@@ -14,7 +14,6 @@ import { JobProgress } from '../components/JobProgress';
 import { RequiresHint } from '../components/RequiresHint';
 import { SourceTag } from '../components/SourceTag';
 import { isTranslationKey, useT } from '../i18n';
-import { loadTransferMode, saveTransferMode } from '../lib/prefs';
 import { hasJob, useJob } from '../lib/useJob';
 
 function mtpReady(snapshot: PortSnapshot | null): boolean {
@@ -200,11 +199,9 @@ function Actions(props: ActionsProps) {
 }
 
 function useTransfer(info: FilesContext | null, onPicked: () => void) {
-  const [mode, setMode] = useState<TransferMode>(loadTransferMode);
-  const changeMode = (next: TransferMode): void => {
-    saveTransferMode(next);
-    setMode(next);
-  };
+  const [picked, setPicked] = useState<TransferMode | null>(null);
+  const changeMode = (next: TransferMode): void => setPicked(next);
+  const mode = picked ?? info?.defaultAction ?? 'copy';
   const pickFolder = (): void => {
     void window.phoneDoctor.chooseDestination().then(onPicked);
   };

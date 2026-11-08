@@ -22,7 +22,6 @@ export const pl = {
   'shortcuts.hint':
     'Klawisz Tab nie przenosi fokusu. Zakładki wybierasz myszą.',
   'dialog.close': 'Zamknij',
-  'placeholder.empty': 'Ten widok będzie dostępny w kolejnej wersji.',
   'certainty.observed': 'Zaobserwowano',
   'certainty.possible': 'Możliwe',
   'requires.adb': 'wymaga ADB',
@@ -267,6 +266,72 @@ export const pl = {
   'col.updated': 'Ostatnia aktualizacja',
   'account.loading': 'Czytam konta i aplikacje z telefonu.',
   'account.unavailable': 'Nie udało się odczytać tego z telefonu.',
+  'report.title': 'Raport dla serwisu',
+  'report.generated': 'Utworzono {date}',
+  'report.symptoms': 'Objawy',
+  'report.timeline': 'Historia połączeń',
+  'report.timelineSummary':
+    'Zdarzenia z ostatnich 30 dni: {events}. Okresy aktywnego USB: {sessions}.',
+  'report.phone': 'Telefon i port',
+  'report.usbSerial': 'Numer seryjny USB',
+  'report.hidden': 'ukryty',
+  'report.yes': 'tak',
+  'report.no': 'nie',
+  'report.connected': 'Podłączony',
+  'report.usbActive': 'USB aktywne',
+  'report.accessoryProfile': 'Blokada akcesoriów macOS',
+  'report.accountsHidden': 'Konta na telefonie: {count} (adresy ukryte)',
+  'report.findings': 'Ślady w ostatnim zapisie diagnostycznym',
+  'report.noCapture': 'Brak zapisu diagnostycznego z telefonu.',
+  'report.footer':
+    'Phone Doctor, raport z {date}. Wartości pochodzą z obserwacji i nie są diagnozą.',
+  'report.intro':
+    'Raport PDF zbiera objawy, historię połączeń, dane portu i telefonu oraz wyniki ostatniego zapisu diagnostycznego. Każda wartość ma podane źródło. Powstaje na tym Macu i nigdzie nie jest wysyłany.',
+  'report.includeIdentifiers': 'Dołącz numer seryjny i adresy kont',
+  'report.includeHelp':
+    'Domyślnie numer seryjny USB, adresy e-mail kont i numery seryjne z telefonu są ukryte. Zaznacz, jeśli serwis ich potrzebuje.',
+  'report.save': 'Zapisz PDF',
+  'report.saving': 'Tworzę PDF',
+  'report.saved': 'Zapisano plik {file}',
+  'report.cancelled': 'Anulowano, nic nie zapisano.',
+  'report.failed': 'Nie udało się utworzyć pliku PDF.',
+  'settings.destination': 'Folder docelowy kopii',
+  'settings.defaultAction': 'Domyślna czynność',
+  'settings.adb': 'Narzędzie adb',
+  'settings.adbState.no-adb': 'Nie znaleziono adb na tym Macu.',
+  'settings.adbState.no-device': 'adb działa, ale nie widzi telefonu.',
+  'settings.adbState.unauthorized':
+    'adb działa, telefon czeka na zgodę na debugowanie.',
+  'settings.adbState.ready': 'adb działa i czyta telefon.',
+  'settings.adbState.other': 'adb działa, telefon jest w stanie "{state}".',
+  'settings.adbLoading': 'Sprawdzam adb.',
+  'settings.accessory': 'Blokada akcesoriów macOS',
+  'settings.accessoryNone':
+    'macOS nie podaje ustawienia, bo żaden port nie widzi urządzenia.',
+  'settings.accessoryProfile': 'Profil: {profile}',
+  'settings.accessoryAuthorization': 'Stan: {state}',
+  'settings.accessoryAlways':
+    'macOS wpuszcza teraz każde akcesorium bez pytania. Gdy skończysz, wróć do ustawienia "Pytaj o nowe akcesoria" w Ustawienia systemowe, Prywatność i ochrona.',
+  'settings.history': 'Zapisane dane',
+  'settings.clearHistory': 'Usuń historię',
+  'settings.clearHistoryHelp':
+    'Kasuje oś czasu zapisaną na tym Macu. Zapisy z telefonu zostają.',
+  'settings.clearCaptures': 'Usuń zapisy z telefonu',
+  'settings.clearCapturesHelp':
+    'Kasuje foldery z zapisami diagnostycznymi z adb. Zdjęcia i oś czasu zostają.',
+  'settings.confirmHistory': 'Usunąć całą historię połączeń z tego Maca?',
+  'settings.confirmCaptures':
+    'Usunąć wszystkie zapisy diagnostyczne z telefonu?',
+  'settings.confirmYes': 'Usuń',
+  'settings.confirmNo': 'Anuluj',
+  'settings.historyCleared': 'Historia usunięta.',
+  'settings.capturesCleared': 'Zapisy z telefonu usunięte.',
+  'settings.language': 'Język',
+  'settings.theme': 'Motyw',
+  'settings.themeLight': 'Jasny',
+  'settings.themeDark': 'Ciemny',
+  'settings.langPl': 'Polski',
+  'settings.langEn': 'English',
 } as const;
 
 export type TranslationKey = keyof typeof pl;

@@ -4,10 +4,12 @@ import { app, BrowserWindow, shell } from 'electron';
 import { CHANNELS } from '../shared/api';
 import type { PortSnapshot } from '../shared/types';
 import { startAdbBackend } from './adb-backend';
-import { startFilesBackend } from './files-backend';
+import { startFilesBackend, type FilesBackend } from './files-backend';
 import { registerIpc } from './ipc';
 import { PortMonitor } from './port/monitor';
 import { isPortSnapshot } from './port/snapshot-guard';
+import { startServiceBackend } from './service-backend';
+import { SettingsStore } from './settings';
 import { eventsForChange } from './timeline/changes';
 import { TimelineStore } from './timeline/store';
 import { readSystemLog } from './timeline/system-log';
@@ -91,6 +93,24 @@ function startMonitor(
   app.on('before-quit', () => monitor.stop());
 }
 
+function startServices(
+  store: TimelineStore,
+  currentSnapshot: () => PortSnapshot,
+): FilesBackend {
+  const settings = new SettingsStore({
+    path: join(app.getPath('userData'), 'settings.json'),
+  });
+  const files = startFilesBackend({
+    settings,
+    currentSnapshot,
+    history: () => store.recent(0),
+  });
+  files.handleSnapshot(currentSnapshot());
+  const adb = startAdbBackend();
+  startServiceBackend({ settings, store, adb, currentSnapshot });
+  return files;
+}
+
 function startBackend(): void {
   const userData = process.env.PHONE_DOCTOR_USER_DATA;
   if (userData) {
@@ -110,12 +130,7 @@ function startBackend(): void {
       fakePath ? Promise.resolve([]) : readSystemLog(minutes),
     openExternal: (url) => shell.openExternal(url),
   });
-  const files = startFilesBackend({
-    currentSnapshot: () => current,
-    history: () => store.recent(0),
-  });
-  files.handleSnapshot(current);
-  startAdbBackend();
+  const files = startServices(store, () => current);
   if (fakePath) {
     watchFakeSnapshot(fakePath, (next) => {
       current = next;

@@ -673,3 +673,28 @@ select:focus {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.confirm-dialog {
+  max-width: min(420px, 90vw);
+  padding: 16px;
+  border: 1px solid var(--pal-border);
+  border-radius: 8px;
+  background: var(--pal-bg);
+  color: var(--pal-text);
+}
+
+.confirm-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.report-identifiers {
+  width: fit-content;
+}
+
+.settings-adb .install-prompt {
+  margin-top: 8px;
+}
+
+.accessory-note {
+  margin-top: 8px;
+}
