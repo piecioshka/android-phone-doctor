@@ -100,7 +100,7 @@ export function computeVerdict(
     return loop;
   }
   if (current.state.kind === 'usb') {
-    const up = buildSessions(events).at(-1);
+    const up = buildSessions(allEvents).at(-1);
     const stable = up?.endedAt === null ? now - up.startedAt : 0;
     return {
       key: 'usb-connected',

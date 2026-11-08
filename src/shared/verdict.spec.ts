@@ -118,6 +118,13 @@ describe('computeVerdict window and unplugging', () => {
     expect(verdict.key).toBe('no-phone');
   });
 
+  it('measures connected time from the full history', () => {
+    const hours48 = 48 * 60 * 60 * 1000;
+    const verdict = computeVerdict([event('usb-up', 0)], USB, hours48);
+    expect(verdict.key).toBe('usb-connected');
+    expect(verdict.params.stableSeconds).toBe(172_800);
+  });
+
   it('treats a plug-out 1 s before usb-down as an unplug', () => {
     const events = [
       event('usb-up', 0),
