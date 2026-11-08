@@ -1,0 +1,13 @@
+coverage/
+dist/
+out/
+release/
+types/
+native/build/
+package-lock.json
+playwright-report/
+test-results/
+tmp/
+.superpowers/
+rescued-photos/
+*.icns

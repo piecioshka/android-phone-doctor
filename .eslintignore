@@ -1,0 +1,9 @@
+coverage/
+dist/
+out/
+release/
+types/
+native/build/
+tmp/
+.superpowers/
+rescued-photos/
