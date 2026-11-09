@@ -157,6 +157,15 @@ function Options(props: OptionsProps) {
   );
 }
 
+/** A refresh that lost its tree (phone gone, copy started) must not stay busy. */
+function isRefreshing(
+  requested: boolean,
+  ready: boolean,
+  active: boolean,
+): boolean {
+  return requested && ready && !active;
+}
+
 interface ActionsProps {
   roots: string[];
   active: boolean;
@@ -164,6 +173,7 @@ interface ActionsProps {
   /** Start needs a phone on USB, which also names the default folder. */
   phone: boolean;
   onStart: () => void;
+  refreshing: boolean;
   onRefresh: () => void;
 }
 
@@ -190,10 +200,11 @@ function Actions(props: ActionsProps) {
       <button
         type="button"
         className="button"
-        disabled={props.active || !props.ready}
+        disabled={props.active || !props.ready || props.refreshing}
+        aria-busy={props.refreshing}
         onClick={props.onRefresh}
       >
-        {t('files.refresh')}
+        {t(props.refreshing ? 'files.refreshing' : 'files.refresh')}
       </button>
       <span className="muted">
         {props.roots.length === 0
@@ -230,6 +241,8 @@ export function Files({ snapshot }: FilesProps) {
   const { selected, covered, toggle } = useSelection(DEFAULT_ROOTS);
   const [picked, setPicked] = useState<FileEntry | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const onTreeLoaded = useCallback(() => setRefreshing(false), []);
   const transfer = useTransfer(info, reloadInfo);
   const active = job !== null && isActiveStatus(job.status);
   const ready = mtpReady(snapshot);
@@ -266,7 +279,11 @@ export function Files({ snapshot }: FilesProps) {
         ready={ready}
         phone={phoneOnUsb(snapshot)}
         onStart={start}
-        onRefresh={() => setReloadKey((key) => key + 1)}
+        refreshing={isRefreshing(refreshing, ready, active)}
+        onRefresh={() => {
+          setRefreshing(true);
+          setReloadKey((key) => key + 1);
+        }}
       />
       {hasJob(job) ? <JobProgress job={job} /> : null}
       <div className="browser">
@@ -280,6 +297,7 @@ export function Files({ snapshot }: FilesProps) {
               onPickFile={setPicked}
               pickedId={picked?.id ?? null}
               reloadKey={reloadKey}
+              onLoaded={onTreeLoaded}
             />
           ) : null}
         </div>

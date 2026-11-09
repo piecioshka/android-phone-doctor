@@ -158,7 +158,10 @@ function Level(props: LevelProps) {
   );
 }
 
-function useStorages(reloadKey: number): Loaded<StorageInfo[]> {
+function useStorages(
+  reloadKey: number,
+  onLoaded: () => void,
+): Loaded<StorageInfo[]> {
   const [storages, setStorages] = useState<Loaded<StorageInfo[]>>('loading');
   useEffect(() => {
     let cancelled = false;
@@ -166,19 +169,20 @@ function useStorages(reloadKey: number): Loaded<StorageInfo[]> {
     void window.phoneDoctor.getStorage().then((result) => {
       if (!cancelled) {
         setStorages(toLoaded(result));
+        onLoaded();
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, onLoaded]);
   return storages;
 }
 
 /** Lazy tree of the phone's storages. Names come from the phone: text only. */
-export function FileTree(props: TreeProps) {
+export function FileTree(props: TreeProps & { onLoaded: () => void }) {
   const t = useT();
-  const storages = useStorages(props.reloadKey);
+  const storages = useStorages(props.reloadKey, props.onLoaded);
   if (storages === 'loading') {
     return <p className="muted">{t('files.loading')}</p>;
   }

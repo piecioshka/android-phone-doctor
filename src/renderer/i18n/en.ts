@@ -129,6 +129,7 @@ export const en: Record<TranslationKey, string> = {
     'Unlock the phone screen and choose "File transfer" in the USB notification.',
   'files.loading': 'Reading the phone',
   'files.refresh': 'Refresh',
+  'files.refreshing': 'Refreshing…',
   'files.tree': 'Phone storage',
   'files.emptyFolder': 'Empty folder',
   'files.select': 'Copy this folder',
@@ -211,7 +212,7 @@ export const en: Record<TranslationKey, string> = {
   'adb.download': 'Download adb from Google',
   'adb.downloadInfo':
     'Downloaded from dl.google.com into the app data folder. It is the only network traffic of this app.',
-  'adb.installing': 'Downloading adb',
+  'adb.installing': 'Downloading adb…',
   'adb.installFailed':
     'The download or the check of adb failed. Try again or install adb with Homebrew.',
   'adb.noDevice':

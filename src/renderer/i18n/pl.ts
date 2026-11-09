@@ -126,6 +126,7 @@ export const pl = {
     'Odblokuj ekran telefonu i wybierz „Przesyłanie plików” w powiadomieniu USB.',
   'files.loading': 'Odczyt telefonu',
   'files.refresh': 'Odśwież',
+  'files.refreshing': 'Odświeżanie…',
   'files.tree': 'Pamięć telefonu',
   'files.emptyFolder': 'Pusty folder',
   'files.select': 'Kopiuj ten folder',
@@ -212,7 +213,7 @@ export const pl = {
   'adb.download': 'Pobierz adb od Google',
   'adb.downloadInfo':
     'Pobranie z dl.google.com do folderu danych aplikacji. To jedyny ruch sieciowy tej aplikacji.',
-  'adb.installing': 'Pobieram adb',
+  'adb.installing': 'Pobieranie adb…',
   'adb.installFailed':
     'Pobranie albo sprawdzenie adb się nie udało. Spróbuj jeszcze raz albo zainstaluj adb przez Homebrew.',
   'adb.noDevice':
