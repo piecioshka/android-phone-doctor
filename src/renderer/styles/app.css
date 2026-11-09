@@ -324,6 +324,14 @@ body {
   font-size: var(--pal-font-size-sm);
 }
 
+.legend-up {
+  color: var(--pal-positive-text);
+}
+
+.legend-connected {
+  color: var(--pal-negative-text);
+}
+
 .data-table {
   width: 100%;
   border-collapse: collapse;

@@ -129,7 +129,9 @@ function HourBar({ events, now }: { events: TimelineEvent[]; now: number }) {
         ))}
       </svg>
       <p className="legend muted">
-        {t('hourbar.up')} {t('hourbar.connected')} {t('hourbar.unplugged')}
+        <span className="legend-up">{t('hourbar.up')}</span>{' '}
+        <span className="legend-connected">{t('hourbar.connected')}</span>{' '}
+        <span>{t('hourbar.unplugged')}</span>
       </p>
     </div>
   );
