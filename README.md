@@ -1,30 +1,34 @@
+<div align="center">
+
+<img src="./build/icon.svg" alt="Android Phone Doctor icon" width="160" height="160">
+
 # Android Phone Doctor 🩺
 
-<!-- prettier-ignore-start -->
+**Save your photos from an Android phone that keeps restarting.**
 
+Plug the phone into your Mac and the app copies your pictures every time the phone comes back, picking up exactly where it stopped.
+
+<!-- prettier-ignore-start -->
 [![github-ci](https://github.com/piecioshka/android-phone-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/piecioshka/android-phone-doctor/actions/workflows/ci.yml)
 [![release](https://github.com/piecioshka/android-phone-doctor/actions/workflows/release.yml/badge.svg)](https://github.com/piecioshka/android-phone-doctor/actions/workflows/release.yml)
 ![version](https://img.shields.io/badge/version-0.1.0-orange.svg)
-[![Platforms](https://img.shields.io/badge/platforms-macOS-lightgrey?logo=apple)](#download-)
+[![Platforms](https://img.shields.io/badge/platforms-macOS-lightgrey?logo=apple)](#requirements-)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
-![typescript](https://img.shields.io/badge/TypeScript-6-3178c6.svg?logo=typescript&logoColor=white)
-![vitest](https://img.shields.io/badge/tested%20with-Vitest-6e9f18.svg?logo=vitest&logoColor=white)
-![playwright](https://img.shields.io/badge/e2e-Playwright-2ead33.svg)
-![eslint](https://img.shields.io/badge/linted%20with-ESLint-4b32c3.svg?logo=eslint&logoColor=white)
-![prettier](https://img.shields.io/badge/code%20style-Prettier-f7b93e.svg?logo=prettier&logoColor=black)
-[![conventional commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196.svg?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
 ![unofficial](https://img.shields.io/badge/not%20affiliated%20with-Google-555555.svg)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://piecioshka.mit-license.org)
-
 <!-- prettier-ignore-end -->
+
+</div>
 
 ![Android Phone Doctor: save your photos between the crashes](docs/hero.png)
 
+## Why Android Phone Doctor? 💡
+
 **Your phone keeps restarting and your photos are still on it.** The screen goes black after a few seconds, you cannot unlock it long enough to do anything, and every repair shop starts with "we may have to wipe it".
 
-Android Phone Doctor turns those few seconds into a backup. Plug the phone into your Mac, and the app copies your pictures every time the phone comes back, picking up exactly where it stopped. It also tells you in one sentence what the USB-C port really sees, so you know what you are dealing with before you pay for a repair.
+Android Phone Doctor turns those few seconds into a backup. It also tells you in one sentence what the USB-C port really sees, so you know what you are dealing with before you pay for a repair.
 
-## How it works 🚑
+## How it works 🔍
 
 1. **Plug in the phone** with a USB-C cable. No setup on the phone and no USB debugging.
 2. **Turn on Rescue mode.** The app waits in the menu bar, even with the window closed.
@@ -45,7 +49,7 @@ Android Phone Doctor turns those few seconds into a backup. Plug the phone into 
 - 🔒 Nothing leaves your Mac _(no telemetry, no accounts, the phone is never written to, and the app downloads nothing except adb, and only when you ask)_
 <!-- prettier-ignore-end -->
 
-## See it in action 📸
+## Screenshots 📸
 
 **Pick what to save.** Browse the phone like a folder, preview a picture, and choose where it goes.
 
@@ -59,20 +63,34 @@ Android Phone Doctor turns those few seconds into a backup. Plug the phone into 
 
 ![Overview tab with a restart loop verdict](docs/screenshot-overview.png)
 
-## Download 📥
+## Requirements 💻
 
-Get the latest DMG from [Releases](https://github.com/piecioshka/android-phone-doctor/releases/latest) and drag **Android Phone Doctor** to Applications.
+- Apple Silicon Mac
+- macOS 26 or newer
 
-The app is signed for free, not notarized, so macOS blocks the first launch:
+## Installation 📦
 
-1. Open **Android Phone Doctor** from Applications. macOS shows a warning, close it.
-2. Open **System Settings** > **Privacy & Security**.
-3. Scroll down to the message about Android Phone Doctor and click **Open Anyway**.
-4. Confirm with your password and open the app again.
+Download the `*.dmg` from the [latest release](https://github.com/piecioshka/android-phone-doctor/releases/latest), open it and drag **Android Phone Doctor** to Applications.
 
 Android Phone Doctor then lives in the menu bar. Closing the window keeps it running, and the menu bar icon brings it back.
 
 Changed your mind? **Settings** > **Uninstall** moves the app to the Trash and deletes its data. Your copied photos stay where they are.
+
+### Opening on macOS
+
+The app is not notarized by Apple, so macOS blocks the first launch:
+
+1. Open **Android Phone Doctor** from Applications, then close the warning.
+2. Open **System Settings** > **Privacy & Security**, scroll down and click **Open Anyway** next to Android Phone Doctor.
+3. Confirm with **Open**.
+
+Or, from the Terminal:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Android Phone Doctor.app"
+```
+
+macOS remembers the choice, so later launches start normally.
 
 ## Get more details with adb 🔋
 
@@ -83,12 +101,7 @@ Copying photos does not need adb. The **Battery**, **Logs and crashes** and **Ac
 3. Go to **Settings** > **Developer options** and turn on **USB debugging**.
 4. Plug the phone in and accept the prompt to trust this Mac. The phone has to stay on long enough for you to tap it.
 
-## Compatibility 💻
-
-- Apple Silicon Macs only
-- macOS 26 or newer
-
-## Good to know 💡
+## Good to know 📝
 
 - This is an early version. The copy feature has not been verified on a real phone yet, so copy your most important photos twice if you can.
 - Move (copy and then delete from the phone) is not available in this version. Android Phone Doctor never deletes anything from your phone.
@@ -98,8 +111,8 @@ Copying photos does not need adb. The **Battery**, **Logs and crashes** and **Ac
 
 ## Contributing 🛠️
 
-Developer setup, scripts, architecture and release steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Building from source, tests, architecture and releases are described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## License 📜
+## License 📄
 
-[MIT](LICENSE)
+[The MIT License](https://piecioshka.mit-license.org) @ 2026
