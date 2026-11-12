@@ -44,6 +44,40 @@ test('topbar is 40 px high on every view', async () => {
   await expect(page.locator('h1')).toHaveCount(1);
 });
 
+test('centers everything in the top bar vertically', async () => {
+  const { page } = launched;
+  for (const name of TAB_NAMES) {
+    await page.getByRole('button', { name, exact: true }).click();
+    const offsets = await page.evaluate(() => {
+      const bar = document.querySelector('header.topbar');
+      if (bar === null) {
+        return [];
+      }
+      const frame = bar.getBoundingClientRect();
+      const middle = frame.top + frame.height / 2;
+      const selector =
+        '.logo, .logo-icon, .topbar-version, .topbar-status, .topbar-status .dot, .topbar-actions > *';
+      return [...bar.querySelectorAll(selector)]
+        .map((element) => ({
+          name: element.getAttribute('class') ?? element.tagName,
+          box: element.getBoundingClientRect(),
+        }))
+        .filter(({ box }) => box.width > 0 && box.height > 0)
+        .map(({ name: element, box }) => ({
+          element,
+          offset: Math.abs(box.top + box.height / 2 - middle),
+        }));
+    });
+    expect(offsets.length).toBeGreaterThan(4);
+    for (const { element, offset } of offsets) {
+      expect(
+        offset,
+        `${element} is off the middle of the top bar on ${name}`,
+      ).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 test('sidebar lists the nine tabs', async () => {
   const { page } = launched;
   for (const name of TAB_NAMES) {
