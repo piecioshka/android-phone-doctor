@@ -110,6 +110,7 @@ test('uninstall is offered but disabled outside an installed app', async () => {
     .getByRole('button', { name: 'Settings', exact: true })
     .click();
   const uninstall = launched.page.locator('.uninstall-app');
+  await expect(uninstall).toHaveText('Uninstall…');
   await expect(uninstall).toBeDisabled();
   await expect(uninstall).toHaveCSS('color', 'rgb(255, 107, 120)');
   await expect(uninstall).toHaveCSS('border-color', 'rgb(255, 107, 120)');
@@ -117,6 +118,58 @@ test('uninstall is offered but disabled outside an installed app', async () => {
   await launched.page
     .getByRole('button', { name: 'Overview', exact: true })
     .click();
+});
+
+test('uninstall is refused outside an installed app, even when called directly', async () => {
+  const result = await launched.page.evaluate(() =>
+    window.phoneDoctor.uninstall({
+      message: 'Uninstall?',
+      detail: 'Everything goes to the Trash.',
+      confirm: 'Uninstall',
+      cancel: 'Cancel',
+    }),
+  );
+  expect(result).toBe('refused');
+  await expect(launched.page.locator('header.topbar')).toBeVisible();
+});
+
+test('Settings ends with Data, Uninstall and About, in that order', async () => {
+  const { page } = launched;
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const titles = await page.locator('.view .card .card-title').allInnerTexts();
+  expect(titles.slice(-3)).toEqual(['Data', 'Uninstall', 'About']);
+});
+
+test('Data lists the isolated data folder with Show in Finder', async () => {
+  const { page, dir } = launched;
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const rows = page.locator('.settings-data .location');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.locator('.option-path')).toHaveAttribute(
+    'title',
+    /user-data$/,
+  );
+  await expect(rows.getByRole('button')).toHaveText('Show in Finder');
+  const locations = await page.evaluate(() =>
+    window.phoneDoctor.getLocations(),
+  );
+  expect(locations.map((location) => location.path)).toEqual([
+    `${dir}/user-data`,
+  ]);
+});
+
+test('Show in Finder refuses a path the app does not own', async () => {
+  const { page, dir } = launched;
+  const results = await page.evaluate(
+    (own) =>
+      Promise.all(
+        ['/etc/passwd', '/Applications', `${own}/..`, own].map((path) =>
+          window.phoneDoctor.revealLocation(path),
+        ),
+      ),
+    `${dir}/user-data`,
+  );
+  expect(results).toEqual([false, false, false, true]);
 });
 
 test('topbar right side is language, then GitHub', async () => {
