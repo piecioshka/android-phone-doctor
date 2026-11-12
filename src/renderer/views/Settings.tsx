@@ -357,7 +357,9 @@ function AboutCard() {
       <h3 className="card-title">{t('settings.about')}</h3>
       <div className="field">
         <span className="field-label muted">{t('settings.version')}</span>
-        <span className="field-value about-version">{version}</span>
+        <span className="field-value about-version">
+          {version === '' ? '' : `v${version}`}
+        </span>
       </div>
       <div className="field">
         <span className="field-label muted">{t('settings.build')}</span>

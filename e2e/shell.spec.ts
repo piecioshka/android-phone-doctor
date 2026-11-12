@@ -100,7 +100,7 @@ test('a confirmation is dimmed from its first frame', async () => {
 test('Settings shows the version and the build commit with its date', async () => {
   const { page } = launched;
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(page.locator('.about-version')).toHaveText(/^\d+\.\d+\.\d+$/);
+  await expect(page.locator('.about-version')).toHaveText(/^v\d+\.\d+\.\d+$/);
   await expect(page.locator('.about-build')).toHaveText(
     /^[0-9a-f]{7} \(\d{4}-\d{2}-\d{2} \d{2}:\d{2}\)$/,
   );
