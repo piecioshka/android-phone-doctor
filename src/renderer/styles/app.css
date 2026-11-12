@@ -60,8 +60,10 @@ body {
   height: 18px;
 }
 
+/* Right after the app name: closer to it than the other items of the bar. */
 .topbar-version {
   flex: none;
+  margin-left: -4px;
   color: var(--pal-text-muted);
   font-size: var(--pal-font-size-sm);
 }

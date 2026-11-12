@@ -75,16 +75,17 @@ test('topbar shows the app version', async () => {
   );
 });
 
-test('the app version sits on the right, next to the actions', async () => {
+test('the app version sits right after the app name, on the left', async () => {
   const { page } = launched;
+  const name = await page.locator('header.topbar .logo').boundingBox();
   const version = await page.locator('.topbar-version').boundingBox();
   const actions = await page.locator('.topbar-actions').boundingBox();
-  const width = page.viewportSize()?.width ?? 0;
-  expect(version?.x ?? 0).toBeGreaterThan(width / 2);
-  expect((version?.x ?? 0) + (version?.width ?? 0)).toBeCloseTo(
-    (actions?.x ?? 0) - 12,
-    0,
-  );
+  const width = await page.evaluate(() => window.innerWidth);
+  const gap = (version?.x ?? 0) - ((name?.x ?? 0) + (name?.width ?? 0));
+  expect(gap).toBeGreaterThanOrEqual(4);
+  expect(gap).toBeLessThanOrEqual(12);
+  expect((version?.x ?? 0) + (version?.width ?? 0)).toBeLessThan(width / 2);
+  expect(actions?.x ?? 0).toBeGreaterThan(width / 2);
 });
 
 test('a confirmation is dimmed from its first frame', async () => {
