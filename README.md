@@ -74,7 +74,7 @@ Download the `*.dmg` from the [latest release](https://github.com/piecioshka/and
 
 Android Phone Doctor then lives in the menu bar. Closing the window keeps it running, and the menu bar icon brings it back.
 
-Changed your mind? **Settings** > **Uninstall** moves the app to the Trash and deletes its data. Your copied photos stay where they are.
+Changed your mind? **Settings** > **Uninstall** asks first, then moves the app together with its history, settings, captures and caches to the Trash, in one dated folder, so you can still put everything back. Your copied photos stay where they are.
 
 ### Opening on macOS
 
