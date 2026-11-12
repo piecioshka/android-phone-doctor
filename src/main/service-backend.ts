@@ -1,7 +1,25 @@
 import { spawn } from 'node:child_process';
-import { join } from 'node:path';
-import { app, dialog, shell } from 'electron';
+import { existsSync } from 'node:fs';
+import { mkdir, rename, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  shell,
+  type MessageBoxOptions,
+} from 'electron';
+import type { AppLocation, UninstallTexts } from '../shared/api';
 import { clearCaptures } from './adb/capture';
+import {
+  appLocations,
+  trashFolderName,
+  trashLayout,
+  uninstallTargets,
+  type LocationContext,
+  type TrashMove,
+} from './app-locations';
 import type { AdbService } from './adb/service';
 import { registerReportIpc, registerSettingsIpc } from './ipc';
 import { buildReportData } from './report/data';
@@ -10,7 +28,13 @@ import type { SettingsStore } from './settings';
 import type { PortSnapshot } from '../shared/types';
 import { computeVerdict } from '../shared/verdict';
 import type { TimelineStore } from './timeline/store';
-import { canUninstall, uninstall, type UninstallContext } from './uninstall';
+import {
+  appBundlePath,
+  canUninstall,
+  uninstall,
+  type UninstallContext,
+  type UninstallOps,
+} from './uninstall';
 
 export interface ServiceBackendDeps {
   settings: SettingsStore;
@@ -60,6 +84,96 @@ function uninstallContext(): UninstallContext {
   };
 }
 
+/** Test hook: end-to-end runs must never open a Finder window. */
+const HEADLESS = process.env.PHONE_DOCTOR_HEADLESS === '1';
+
+function locationContext(): LocationContext {
+  return {
+    home: homedir(),
+    // A development run uses Electron's own bundle, which is not the app's.
+    bundle: app.isPackaged ? appBundlePath(process.execPath) : null,
+    userData: app.getPath('userData'),
+    isolated: Boolean(process.env.PHONE_DOCTOR_USER_DATA),
+  };
+}
+
+/** Folders and files of the app that exist on this Mac, for the settings. */
+function locations(): AppLocation[] {
+  return appLocations(locationContext(), existsSync);
+}
+
+function revealLocation(path: string): void {
+  if (!HEADLESS) {
+    shell.showItemInFolder(path);
+  }
+}
+
+async function confirmUninstall(texts: UninstallTexts): Promise<boolean> {
+  const options: MessageBoxOptions = {
+    type: 'warning',
+    message: texts.message,
+    detail: texts.detail,
+    buttons: [texts.confirm, texts.cancel],
+    defaultId: 1,
+    cancelId: 1,
+  };
+  const parent = BrowserWindow.getFocusedWindow();
+  const { response } = await (parent === null
+    ? dialog.showMessageBox(options)
+    : dialog.showMessageBox(parent, options));
+  return response === 0;
+}
+
+/**
+ * A target on another volume cannot be renamed into the dated folder and
+ * goes to the Trash on its own.
+ */
+async function moveToTrashFolder(move: TrashMove): Promise<void> {
+  try {
+    await mkdir(dirname(move.destination), { recursive: true });
+    await rename(move.source, move.destination);
+  } catch {
+    await shell.trashItem(move.source);
+  }
+}
+
+/**
+ * Gathers the locations in one dated folder and moves that folder to the
+ * Trash, so the Trash shows a single item.
+ */
+function uninstallOps(): UninstallOps {
+  let staging: string | null = null;
+  let folder: string | null = null;
+  return {
+    confirm: confirmUninstall,
+    moves: () => {
+      staging = join(
+        app.getPath('temp'),
+        `phone-doctor-uninstall-${Date.now()}`,
+      );
+      folder = join(staging, trashFolderName(new Date()));
+      const targets = uninstallTargets(locationContext()).filter(existsSync);
+      return trashLayout(targets, homedir(), folder);
+    },
+    move: moveToTrashFolder,
+    finish: async () => {
+      if (staging === null || folder === null) {
+        return;
+      }
+      try {
+        if (existsSync(folder)) {
+          await shell.trashItem(folder);
+        }
+        await rm(staging, { recursive: true, force: true });
+      } catch {
+        // The folder stays in the temporary directory, which macOS empties.
+      }
+    },
+    removeAfterExit,
+    quit: () => app.quit(),
+  };
+}
+
 /** Settings actions, history clearing and the service report. */
 export function startServiceBackend(deps: ServiceBackendDeps): void {
   const capturesDir = join(app.getPath('userData'), 'captures');
@@ -70,13 +184,11 @@ export function startServiceBackend(deps: ServiceBackendDeps): void {
     clearHistory: () => deps.store.clear(),
     clearCaptures: () => clearCaptures(capturesDir),
     appVersion: () => app.getVersion(),
+    locations,
+    reveal: revealLocation,
     canUninstall: () => canUninstall(uninstallContext()),
-    uninstall: () =>
-      uninstall(uninstallContext(), {
-        trash: (path) => shell.trashItem(path),
-        removeAfterExit,
-        quit: () => app.quit(),
-      }),
+    uninstall: (request) =>
+      uninstall(uninstallContext(), request, uninstallOps()),
   });
   registerReportIpc({
     build: () => {

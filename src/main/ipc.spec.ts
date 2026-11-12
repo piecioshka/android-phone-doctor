@@ -9,6 +9,7 @@ import {
   exportReportFlow,
   importSystemLog,
   isHttpsUrl,
+  revealLocationFromRequest,
   setRescueFromRequest,
   showCaptureFromRequest,
   startCopyFromRequest,
@@ -217,6 +218,45 @@ describe('showCaptureFromRequest', () => {
 
     for (const id of ['/etc', '../..', '2026-11-08-101501', 42, null]) {
       expect(showCaptureFromRequest(known, id)).toBe(false);
+    }
+    expect(reveal).not.toHaveBeenCalled();
+  });
+});
+
+describe('revealLocationFromRequest', () => {
+  const location = {
+    path: '/Users/me/Library/Application Support/Android Phone Doctor',
+    display: '~/Library/Application Support/Android Phone Doctor',
+  };
+
+  it('reveals a location from the list of the app', () => {
+    const reveal = vi.fn();
+
+    const ok = revealLocationFromRequest(
+      { locations: () => [location], reveal },
+      location.path,
+    );
+
+    expect(ok).toBe(true);
+    expect(reveal).toHaveBeenCalledWith(location.path);
+  });
+
+  it('refuses every other path', () => {
+    const reveal = vi.fn();
+    const known = { locations: () => [location], reveal };
+    const foreign = [
+      '/etc/passwd',
+      '/Users/me',
+      `${location.path}/..`,
+      location.display,
+      '',
+      42,
+      null,
+      undefined,
+    ];
+
+    for (const path of foreign) {
+      expect(revealLocationFromRequest(known, path)).toBe(false);
     }
     expect(reveal).not.toHaveBeenCalled();
   });

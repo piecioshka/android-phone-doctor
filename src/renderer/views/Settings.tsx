@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AdbState } from '../../shared/adb';
+import type { AppLocation } from '../../shared/api';
 import type { FilesContext, TransferMode } from '../../shared/files';
 import type { PortInfo, PortSnapshot } from '../../shared/types';
 import { InstallPrompt } from '../components/AdbGate';
@@ -165,6 +166,35 @@ function AccessoryCard({ snapshot }: { snapshot: PortSnapshot | null }) {
   );
 }
 
+/** Every place on disk with files of the app, each revealed on demand. */
+function Locations() {
+  const t = useT();
+  const [locations, setLocations] = useState<AppLocation[]>([]);
+  useEffect(() => {
+    void window.phoneDoctor.getLocations().then(setLocations);
+  }, []);
+  return (
+    <ul className="locations">
+      {locations.map((location) => (
+        <li key={location.path} className="option-row location">
+          <span className="clip option-path" title={location.display}>
+            {location.display}
+          </span>
+          <button
+            type="button"
+            className="button show-in-finder"
+            onClick={() =>
+              void window.phoneDoctor.revealLocation(location.path)
+            }
+          >
+            {t('settings.showInFinder')}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 type Pending = 'history' | 'captures' | null;
 
 function DataCard(props: { onHistoryCleared: () => void }) {
@@ -191,7 +221,9 @@ function DataCard(props: { onHistoryCleared: () => void }) {
       : t('settings.confirmHistory');
   return (
     <section className="card settings-data">
-      <h3 className="card-title">{t('settings.history')}</h3>
+      <h3 className="card-title">{t('settings.data')}</h3>
+      <p className="muted data-help">{t('settings.dataHelp')}</p>
+      <Locations />
       <div className="actions">
         <button
           type="button"
@@ -275,14 +307,20 @@ function ThemeCard(props: SettingsProps) {
 function UninstallCard() {
   const t = useT();
   const [available, setAvailable] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     void window.phoneDoctor.canUninstall().then(setAvailable);
   }, []);
-  const confirm = (): void => {
-    setConfirming(false);
-    void window.phoneDoctor.uninstall().then((done) => setFailed(!done));
+  // The main process asks in a native dialog, in the language shown here.
+  const start = (): void => {
+    void window.phoneDoctor
+      .uninstall({
+        message: t('settings.confirmUninstall'),
+        detail: t('settings.confirmUninstallDetail'),
+        confirm: t('settings.uninstall'),
+        cancel: t('settings.confirmNo'),
+      })
+      .then((result) => setFailed(result === 'failed'));
   };
   return (
     <section className="card settings-uninstall">
@@ -292,9 +330,9 @@ function UninstallCard() {
           type="button"
           className="button uninstall-app"
           disabled={!available}
-          onClick={() => setConfirming(true)}
+          onClick={start}
         >
-          {t('settings.uninstall')}
+          {t('settings.uninstallButton')}
         </button>
         <span className="muted">
           {t(
@@ -306,15 +344,6 @@ function UninstallCard() {
       </div>
       {failed ? (
         <p className="problem">{t('settings.uninstallFailed')}</p>
-      ) : null}
-      {confirming ? (
-        <ConfirmDialog
-          open
-          message={t('settings.confirmUninstall')}
-          confirmLabel={t('settings.uninstall')}
-          onConfirm={confirm}
-          onCancel={() => setConfirming(false)}
-        />
       ) : null}
     </section>
   );
@@ -354,9 +383,9 @@ export function Settings(props: SettingsProps) {
       )}
       <AdbCard adb={props.adb} />
       <AccessoryCard snapshot={props.snapshot} />
-      <DataCard onHistoryCleared={props.onHistoryCleared} />
       <Appearance {...props} />
       <ThemeCard {...props} />
+      <DataCard onHistoryCleared={props.onHistoryCleared} />
       <UninstallCard />
       <AboutCard />
       <p className="note muted">{t('tested.samsungOnly')}</p>

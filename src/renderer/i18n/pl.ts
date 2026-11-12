@@ -345,7 +345,10 @@ export const pl = {
   'settings.accessoryAuthorization': 'Stan: {state}',
   'settings.accessoryAlways':
     'macOS wpuszcza teraz każde akcesorium bez pytania. Gdy skończysz, wróć do ustawienia "Pytaj o nowe akcesoria" w Ustawienia systemowe, Prywatność i ochrona.',
-  'settings.history': 'Zapisane dane',
+  'settings.data': 'Dane',
+  'settings.dataHelp':
+    'Wszystko zostaje na tym Macu: historia w pliku JSON Lines, ustawienia w pliku JSON, a zapisy z telefonu w plikach tekstowych.',
+  'settings.showInFinder': 'Pokaż w Finderze',
   'settings.clearHistory': 'Usuń historię',
   'settings.clearHistoryHelp':
     'Kasuje oś czasu zapisaną na tym Macu. Zapisy z telefonu zostają.',
@@ -360,14 +363,16 @@ export const pl = {
   'settings.historyCleared': 'Historia usunięta.',
   'settings.capturesCleared': 'Zapisy z telefonu usunięte.',
   'settings.uninstall': 'Odinstaluj',
+  'settings.uninstallButton': 'Odinstaluj…',
   'settings.uninstallHelp':
-    'Przenosi aplikację do Kosza i usuwa jej historię, ustawienia i zrzuty. Skopiowane zdjęcia zostają na miejscu.',
+    'Przenosi aplikację razem z historią, ustawieniami, zapisami i pamięcią podręczną do Kosza, w jednym folderze z datą, i ją zamyka. Skopiowane zdjęcia zostają na miejscu.',
   'settings.uninstallUnavailable':
     'Dostępne tylko w aplikacji zainstalowanej z DMG.',
   'settings.uninstallFailed':
     'Nie udało się przenieść aplikacji do Kosza. Nic nie zostało usunięte.',
-  'settings.confirmUninstall':
-    'Odinstalować Android Phone Doctor? Aplikacja trafi do Kosza i się zamknie, a jej historia, ustawienia i zrzuty zostaną usunięte. Skopiowane zdjęcia zostają na miejscu.',
+  'settings.confirmUninstall': 'Odinstalować Android Phone Doctor?',
+  'settings.confirmUninstallDetail':
+    'Aplikacja razem z historią, ustawieniami, zapisami i pamięcią podręczną trafi do Kosza, w jednym folderze z datą, i się zamknie. Skopiowane zdjęcia zostają na miejscu.',
   'settings.about': 'O aplikacji',
   'settings.version': 'Wersja',
   'settings.build': 'Build',

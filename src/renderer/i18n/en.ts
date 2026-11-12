@@ -344,7 +344,10 @@ export const en: Record<TranslationKey, string> = {
   'settings.accessoryAuthorization': 'State: {state}',
   'settings.accessoryAlways':
     'macOS now lets every accessory in without asking. When you are done, set it back to "Ask for New Accessories" in System Settings, Privacy and Security.',
-  'settings.history': 'Stored data',
+  'settings.data': 'Data',
+  'settings.dataHelp':
+    'Everything stays on this Mac: the history as JSON lines, the settings as JSON and the captures from the phone as text files.',
+  'settings.showInFinder': 'Show in Finder',
   'settings.clearHistory': 'Clear history',
   'settings.clearHistoryHelp':
     'Deletes the timeline stored on this Mac. Captures from the phone stay.',
@@ -359,14 +362,16 @@ export const en: Record<TranslationKey, string> = {
   'settings.historyCleared': 'History cleared.',
   'settings.capturesCleared': 'Captures from the phone deleted.',
   'settings.uninstall': 'Uninstall',
+  'settings.uninstallButton': 'Uninstall…',
   'settings.uninstallHelp':
-    'Moves the app to the Trash and deletes its history, settings and captures. Copied photos stay where they are.',
+    'Moves the app with its history, settings, captures and caches to the Trash, in one dated folder, and quits. Copied photos stay where they are.',
   'settings.uninstallUnavailable':
     'Available only in the app installed from a DMG.',
   'settings.uninstallFailed':
-    'The app could not be moved to the Trash. Nothing was deleted.',
-  'settings.confirmUninstall':
-    'Uninstall Android Phone Doctor? The app goes to the Trash and quits, and its history, settings and captures are deleted. Copied photos stay where they are.',
+    'The app could not be moved to the Trash. Nothing was removed.',
+  'settings.confirmUninstall': 'Uninstall Android Phone Doctor?',
+  'settings.confirmUninstallDetail':
+    'The app with its history, settings, captures and caches goes to the Trash, in one dated folder, and the app quits. Copied photos stay where they are.',
   'settings.about': 'About',
   'settings.version': 'Version',
   'settings.build': 'Build',

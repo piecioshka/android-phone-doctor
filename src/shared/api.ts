@@ -41,10 +41,30 @@ export const CHANNELS = {
   clearHistory: 'phone-doctor:clear-history',
   clearCaptures: 'phone-doctor:clear-captures',
   appVersion: 'phone-doctor:app-version',
+  locations: 'phone-doctor:locations',
+  revealLocation: 'phone-doctor:reveal-location',
   canUninstall: 'phone-doctor:can-uninstall',
   uninstall: 'phone-doctor:uninstall',
   exportReport: 'phone-doctor:export-report',
 } as const;
+
+/** A folder or file of the app on this Mac. */
+export interface AppLocation {
+  path: string;
+  /** The path for people to read, with `~` for the home folder. */
+  display: string;
+}
+
+/** Texts of the native confirmation, in the language the window shows. */
+export interface UninstallTexts {
+  message: string;
+  detail: string;
+  confirm: string;
+  cancel: string;
+}
+
+/** `refused` outside an installed app; `failed` when the app could not be moved. */
+export type UninstallResult = 'done' | 'cancelled' | 'refused' | 'failed';
 
 /** The API the preload script exposes as `window.phoneDoctor`. */
 export interface PhoneDoctorApi {
@@ -91,9 +111,13 @@ export interface PhoneDoctorApi {
   /** Deletes the saved ADB capture folders. */
   clearCaptures(): Promise<void>;
   getAppVersion(): Promise<string>;
+  /** Every place on disk that holds files of the app right now. */
+  getLocations(): Promise<AppLocation[]>;
+  /** Shows a location in Finder; false for a path the app does not own. */
+  revealLocation(path: string): Promise<boolean>;
   canUninstall(): Promise<boolean>;
-  /** False when the app could not be moved to the Trash. */
-  uninstall(): Promise<boolean>;
+  /** Asks in a native dialog, then moves the app and its files to the Trash. */
+  uninstall(texts: UninstallTexts): Promise<UninstallResult>;
   /** Asks where to save, then writes the PDF; resolves with the file name. */
   exportReport(request: {
     includeIdentifiers: boolean;

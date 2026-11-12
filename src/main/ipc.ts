@@ -1,6 +1,10 @@
 import { ipcMain } from 'electron';
 import type { AdbState, CaptureSummary } from '../shared/adb';
-import { CHANNELS } from '../shared/api';
+import {
+  CHANNELS,
+  type AppLocation,
+  type UninstallResult,
+} from '../shared/api';
 import type { FilesContext } from '../shared/files';
 import type {
   ExportReportResult,
@@ -210,8 +214,25 @@ export interface SettingsIpcDeps {
   clearHistory: () => void;
   clearCaptures: () => Promise<void>;
   appVersion: () => string;
+  /** Every place on disk that holds files of the app right now. */
+  locations: () => AppLocation[];
+  reveal: (path: string) => void;
   canUninstall: () => boolean;
-  uninstall: () => Promise<boolean>;
+  /** Gets the dialog texts from the renderer, unchecked. */
+  uninstall: (request: unknown) => Promise<UninstallResult>;
+}
+
+/** Only a path from the app's own list is revealed, never any other. */
+export function revealLocationFromRequest(
+  deps: Pick<SettingsIpcDeps, 'locations' | 'reveal'>,
+  path: unknown,
+): boolean {
+  const known = deps.locations().find((location) => location.path === path);
+  if (known === undefined) {
+    return false;
+  }
+  deps.reveal(known.path);
+  return true;
 }
 
 export function registerSettingsIpc(deps: SettingsIpcDeps): void {
@@ -224,7 +245,13 @@ export function registerSettingsIpc(deps: SettingsIpcDeps): void {
   ipcMain.handle(CHANNELS.clearCaptures, () => deps.clearCaptures());
   ipcMain.handle(CHANNELS.appVersion, () => deps.appVersion());
   ipcMain.handle(CHANNELS.canUninstall, () => deps.canUninstall());
-  ipcMain.handle(CHANNELS.uninstall, () => deps.uninstall());
+  ipcMain.handle(CHANNELS.locations, () => deps.locations());
+  ipcMain.handle(CHANNELS.revealLocation, (_event, path: unknown) =>
+    revealLocationFromRequest(deps, path),
+  );
+  ipcMain.handle(CHANNELS.uninstall, (_event, request: unknown) =>
+    deps.uninstall(request),
+  );
 }
 
 export interface ReportIpcDeps {

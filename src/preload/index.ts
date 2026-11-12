@@ -39,7 +39,9 @@ const api: PhoneDoctorApi = {
   clearCaptures: () => ipcRenderer.invoke(CHANNELS.clearCaptures),
   getAppVersion: () => ipcRenderer.invoke(CHANNELS.appVersion),
   canUninstall: () => ipcRenderer.invoke(CHANNELS.canUninstall),
-  uninstall: () => ipcRenderer.invoke(CHANNELS.uninstall),
+  getLocations: () => ipcRenderer.invoke(CHANNELS.locations),
+  revealLocation: (path) => ipcRenderer.invoke(CHANNELS.revealLocation, path),
+  uninstall: (texts) => ipcRenderer.invoke(CHANNELS.uninstall, texts),
   exportReport: (request) => ipcRenderer.invoke(CHANNELS.exportReport, request),
   onAdb: (callback) => {
     const listener = (_event: unknown, state: AdbState): void =>
