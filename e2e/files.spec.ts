@@ -111,6 +111,18 @@ test('Show in Finder reveals the destination folder', async () => {
   ).toBeDisabled();
 });
 
+test('the verdict is green with a phone and gray without one', async () => {
+  await openFiles('normal');
+  const { page } = launched;
+  await openTab(page, 'Overview');
+  const card = page.locator('.verdict-card');
+  await expect(card).toHaveClass(/verdict-observed/);
+  setSnapshot(launched, { ...NO_PHONE, observedAt: 9 });
+  await expect(card).toContainText('No phone is visible');
+  await expect(card).toHaveClass(/verdict-idle/);
+  await expect(card).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
+
 test('Move is disabled and explains why', async () => {
   await openFiles('normal');
   const { page } = launched;

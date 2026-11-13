@@ -249,6 +249,10 @@ body {
   color: var(--pal-positive-text);
 }
 
+.verdict-idle .verdict-badge {
+  color: var(--pal-text-muted);
+}
+
 .verdict-title {
   font-size: var(--pal-font-size-base);
 }

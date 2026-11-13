@@ -88,6 +88,11 @@ function lockText(snapshot: PortSnapshot, t: Translate): string {
   return port?.authorization ?? t('value.none');
 }
 
+/** Without a phone there is nothing to judge, so the card stays neutral. */
+function verdictTone(verdict: Verdict): string {
+  return verdict.key === 'no-phone' ? 'idle' : verdict.certainty;
+}
+
 function VerdictCard({ verdict }: { verdict: Verdict | null }) {
   const t = useT();
   if (verdict === null) {
@@ -96,7 +101,7 @@ function VerdictCard({ verdict }: { verdict: Verdict | null }) {
   const title: TranslationKey = `verdict.${verdict.key}.title`;
   const detail: TranslationKey = `verdict.${verdict.key}.detail`;
   return (
-    <div className={`verdict-card verdict-${verdict.certainty}`}>
+    <div className={`verdict-card verdict-${verdictTone(verdict)}`}>
       <span className="verdict-badge">
         {t(`certainty.${verdict.certainty}`)}
       </span>
