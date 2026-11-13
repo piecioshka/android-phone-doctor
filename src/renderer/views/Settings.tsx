@@ -2,17 +2,12 @@ import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { AdbState } from '../../shared/adb';
 import type { AppLocation } from '../../shared/api';
-import type { FilesContext, TransferMode } from '../../shared/files';
+import type { FilesContext } from '../../shared/files';
 import type { PortInfo, PortSnapshot } from '../../shared/types';
 import { InstallPrompt } from '../components/AdbGate';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { SourceTag } from '../components/SourceTag';
-import {
-  isTranslationKey,
-  useT,
-  type Lang,
-  type TranslationKey,
-} from '../i18n';
+import { useT, type Lang, type TranslationKey } from '../i18n';
 import { formatBuild } from '../lib/build-info';
 import { useAppVersion } from '../lib/useAppVersion';
 
@@ -60,42 +55,6 @@ function Destination(props: { info: FilesContext; onChanged: () => void }) {
           {t('files.change')}
         </button>
       </div>
-    </section>
-  );
-}
-
-function DefaultAction(props: { info: FilesContext; onChanged: () => void }) {
-  const t = useT();
-  const { move, defaultAction } = props.info;
-  const reason = move.reasonKey;
-  const pick = (action: TransferMode): void => {
-    void window.phoneDoctor.setDefaultAction(action).then(props.onChanged);
-  };
-  return (
-    <section className="card settings-action">
-      <h3 className="card-title">{t('settings.defaultAction')}</h3>
-      <label className="radio">
-        <input
-          type="radio"
-          name="default-action"
-          checked={defaultAction === 'copy'}
-          onChange={() => pick('copy')}
-        />
-        {t('files.modeCopy')}
-      </label>
-      <label className="radio">
-        <input
-          type="radio"
-          name="default-action"
-          checked={defaultAction === 'move'}
-          disabled={!move.allowed}
-          onChange={() => pick('move')}
-        />
-        {t('files.modeMove')}
-      </label>
-      {reason !== null && isTranslationKey(reason) ? (
-        <p className="muted move-reason">{t(reason)}</p>
-      ) : null}
     </section>
   );
 }
@@ -367,12 +326,7 @@ export function Settings(props: SettingsProps) {
   return (
     <section className="view">
       <h2 className="view-title">{t('tab.settings')}</h2>
-      {info === null ? null : (
-        <>
-          <Destination info={info} onChanged={reload} />
-          <DefaultAction info={info} onChanged={reload} />
-        </>
-      )}
+      {info === null ? null : <Destination info={info} onChanged={reload} />}
       <AdbCard adb={props.adb} />
       <AccessoryCard snapshot={props.snapshot} />
       <Appearance {...props} />

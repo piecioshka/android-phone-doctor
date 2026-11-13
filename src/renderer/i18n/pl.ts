@@ -331,7 +331,6 @@ export const pl = {
   'report.cancelled': 'Anulowano, nic nie zapisano.',
   'report.failed': 'Nie udało się utworzyć pliku PDF.',
   'settings.destination': 'Folder docelowy kopii',
-  'settings.defaultAction': 'Domyślna czynność',
   'settings.adb': 'Narzędzie adb',
   'settings.adbWorks': 'Działa',
   'settings.adbState.no-adb': 'Nie znaleziono adb na tym Macu.',

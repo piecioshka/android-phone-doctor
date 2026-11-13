@@ -92,7 +92,7 @@ test('Report includes account addresses when asked to', async () => {
   expect(pdfText(out)).not.toContain(homedir());
 });
 
-test('Settings shows adb state, Move off, and the accessory note', async () => {
+test('Settings shows adb state and the accessory note, without a default action', async () => {
   const dir = runFolder('settings-');
   const snapshot = {
     ...USB_MTP,
@@ -128,12 +128,8 @@ test('Settings shows adb state, Move off, and the accessory note', async () => {
   await expect(page.locator('.accessory-note')).toContainText(
     'Ask for New Accessories',
   );
-  await expect(
-    page.locator('input[name="default-action"]').nth(1),
-  ).toBeDisabled();
-  await expect(page.locator('.settings-action .move-reason')).toContainText(
-    'Move is turned off',
-  );
+  await expect(page.locator('.settings-action')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('Move is turned off');
   await expect(
     page.locator('.settings-destination .option-path'),
   ).toContainText('Android Phone Doctor');

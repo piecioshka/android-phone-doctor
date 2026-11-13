@@ -330,7 +330,6 @@ export const en: Record<TranslationKey, string> = {
   'report.cancelled': 'Cancelled, nothing was saved.',
   'report.failed': 'The PDF could not be created.',
   'settings.destination': 'Copy destination folder',
-  'settings.defaultAction': 'Default action',
   'settings.adb': 'The adb tool',
   'settings.adbWorks': 'Works',
   'settings.adbState.no-adb': 'adb was not found on this Mac.',
