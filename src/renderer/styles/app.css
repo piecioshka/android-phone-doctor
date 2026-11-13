@@ -172,7 +172,6 @@ body {
 
 .tab-tag {
   flex: none;
-  color: var(--pal-warning-text);
   padding: 0 4px;
   border: 1px solid currentcolor;
   border-radius: 4px;
@@ -307,12 +306,18 @@ body {
   cursor: help;
 }
 
-.requires-adb {
+/* One color per transport for every tag: ADB orange, MTP blue. */
+.source-adb,
+.requires-adb,
+.tab-tag {
+  border-color: currentcolor;
   color: var(--pal-warning-text);
 }
 
+.source-mtp,
 .requires-mtp {
-  color: var(--pal-positive-text);
+  border-color: currentcolor;
+  color: light-dark(#1f5fbf, #5aa9ff);
 }
 
 .hourbar {

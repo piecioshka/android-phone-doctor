@@ -3,6 +3,7 @@ import {
   CONTROLLER_ONLY,
   firstFrameOfDialog,
   launchWithSnapshot,
+  openTab,
   USB_MTP,
   type Launched,
 } from './helpers';
@@ -97,13 +98,24 @@ test('sidebar tags the tabs that need ADB', async () => {
   }
 });
 
-test('requires hints are dashed, ADB and MTP in their own colors', async () => {
+test('requires hints are dashed, ADB orange and MTP blue', async () => {
   const adb = launched.page.locator('.requires-adb').first();
   const mtp = launched.page.locator('.requires-mtp').first();
   await expect(adb).toHaveCSS('border-top-style', 'dashed');
   await expect(adb).toHaveCSS('color', 'rgb(245, 166, 35)');
   await expect(mtp).toHaveCSS('border-top-style', 'dashed');
-  await expect(mtp).toHaveCSS('color', 'rgb(43, 184, 159)');
+  await expect(mtp).toHaveCSS('color', 'rgb(90, 169, 255)');
+});
+
+test('every ADB tag is orange, in Settings and in the sidebar', async () => {
+  const { page } = launched;
+  await openTab(page, 'Settings');
+  const tags = page.locator('.source-adb, .tab-tag');
+  await expect(page.locator('.source-adb')).not.toHaveCount(0);
+  for (const tag of await tags.all()) {
+    await expect(tag).toHaveCSS('color', 'rgb(245, 166, 35)');
+    await expect(tag).toHaveCSS('border-top-color', 'rgb(245, 166, 35)');
+  }
 });
 
 test('topbar shows the app icon before the name', async () => {
@@ -353,6 +365,10 @@ test.describe('Overview phone card', () => {
     const storage = started.page.locator('.field', { hasText: 'Storage' });
     await expect(storage).toContainText('20.0 GB free of 64.0 GB');
     await expect(storage.locator('.source-tag')).toHaveText('MTP');
+    await expect(storage.locator('.source-tag')).toHaveCSS(
+      'color',
+      'rgb(90, 169, 255)',
+    );
     await expect(started.page.locator('.tested-note')).toHaveCount(0);
     await started.app.close();
   });
