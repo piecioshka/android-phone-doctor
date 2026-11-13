@@ -14,7 +14,6 @@ import {
   type TranslationKey,
 } from '../i18n';
 import { formatBuild } from '../lib/build-info';
-import { isTheme, THEME_NAMES, THEMES, type Theme } from '../lib/theme';
 import { useAppVersion } from '../lib/useAppVersion';
 
 const ALWAYS_ALLOW = 'always allow';
@@ -24,8 +23,6 @@ interface SettingsProps {
   snapshot: PortSnapshot | null;
   lang: Lang;
   onLang: (lang: Lang) => void;
-  theme: Theme;
-  onTheme: (theme: Theme) => void;
   /** Called after the stored history was deleted. */
   onHistoryCleared: () => void;
 }
@@ -297,32 +294,6 @@ function Appearance(props: SettingsProps) {
   );
 }
 
-function ThemeCard(props: SettingsProps) {
-  const t = useT();
-  const choose = (value: string): void => {
-    if (isTheme(value)) {
-      props.onTheme(value);
-    }
-  };
-  return (
-    <section className="card settings-theme">
-      <h3 className="card-title">{t('settings.theme')}</h3>
-      <select
-        className="select theme-select"
-        aria-label={t('settings.theme')}
-        value={props.theme}
-        onChange={(event) => choose(event.target.value)}
-      >
-        {THEMES.map((theme) => (
-          <option key={theme} value={theme}>
-            {theme === 'dark' ? t('settings.themeDark') : THEME_NAMES[theme]}
-          </option>
-        ))}
-      </select>
-    </section>
-  );
-}
-
 function UninstallCard() {
   const t = useT();
   const [available, setAvailable] = useState(false);
@@ -405,7 +376,6 @@ export function Settings(props: SettingsProps) {
       <AdbCard adb={props.adb} />
       <AccessoryCard snapshot={props.snapshot} />
       <Appearance {...props} />
-      <ThemeCard {...props} />
       <DataCard onHistoryCleared={props.onHistoryCleared} />
       <UninstallCard />
       <AboutCard />

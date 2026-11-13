@@ -1,5 +1,5 @@
 import { detectLang, isLang, LANG_STORAGE_KEY, type Lang } from '../i18n';
-import { DEFAULT_THEME, isTheme, THEME_STORAGE_KEY, type Theme } from './theme';
+import { isTheme, systemTheme, THEME_STORAGE_KEY, type Theme } from './theme';
 
 function readStored(key: string): string | null {
   try {
@@ -19,7 +19,9 @@ function writeStored(key: string, value: string): void {
 
 export function loadTheme(): Theme {
   const stored = readStored(THEME_STORAGE_KEY);
-  return isTheme(stored) ? stored : DEFAULT_THEME;
+  return isTheme(stored)
+    ? stored
+    : systemTheme(matchMedia('(prefers-color-scheme: dark)').matches);
 }
 
 export function saveTheme(theme: Theme): void {

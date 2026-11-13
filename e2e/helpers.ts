@@ -88,6 +88,8 @@ export interface FakeHelperLaunch extends Launched {
 export interface LaunchOptions {
   /** Extra environment for the app, such as the fake helper settings. */
   env?: Record<string, string>;
+  /** The system appearance the app sees; dark unless a test says otherwise. */
+  colorScheme?: 'light' | 'dark';
 }
 
 /** Launches the built app against a fixture snapshot, never real hardware. */
@@ -101,6 +103,7 @@ export async function launchWithSnapshot(
   writeFileSync(snapshotFile, JSON.stringify(snapshot));
   const app = await electron.launch({
     args: ['.'],
+    colorScheme: options.colorScheme ?? 'dark',
     env: {
       ...cleanEnv(),
       PHONE_DOCTOR_FAKE_SNAPSHOT: snapshotFile,

@@ -272,7 +272,7 @@ function startBackend(): void {
 }
 
 void app.whenReady().then(() => {
-  nativeTheme.themeSource = 'dark';
+  nativeTheme.themeSource = 'system';
   if (HEADLESS) {
     app.dock?.hide();
   }

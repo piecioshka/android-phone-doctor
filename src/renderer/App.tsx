@@ -64,8 +64,6 @@ interface MainViewProps {
   adb: AdbState | null;
   lang: Lang;
   onLang: (lang: Lang) => void;
-  theme: Theme;
-  onTheme: (theme: Theme) => void;
 }
 
 function MainView(props: MainViewProps) {
@@ -96,8 +94,6 @@ function MainView(props: MainViewProps) {
         snapshot={snapshot}
         lang={lang}
         onLang={props.onLang}
-        theme={props.theme}
-        onTheme={props.onTheme}
         onHistoryCleared={backend.refresh}
       />
     ),
@@ -124,6 +120,8 @@ export function App() {
     setTheme(next);
   };
   const toggleLang = (): void => chooseLang(lang === 'pl' ? 'en' : 'pl');
+  const toggleTheme = (): void =>
+    chooseTheme(theme === 'dark' ? 'light' : 'dark');
   return (
     <LangContext.Provider value={lang}>
       <div className="app">
@@ -132,6 +130,8 @@ export function App() {
           connected={backend.snapshot?.state.kind === 'usb'}
           lang={lang}
           onToggleLang={toggleLang}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           onOpenGithub={() => void window.phoneDoctor.openExternal(REPO_URL)}
         />
         <div className="body">
@@ -143,8 +143,6 @@ export function App() {
               adb={adb}
               lang={lang}
               onLang={chooseLang}
-              theme={theme}
-              onTheme={chooseTheme}
             />
           </main>
         </div>

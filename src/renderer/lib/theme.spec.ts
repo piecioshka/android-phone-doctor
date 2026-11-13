@@ -1,39 +1,40 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isTheme, THEME_NAMES, THEMES } from './theme';
+import { isTheme, systemTheme, THEMES } from './theme';
 
 describe('isTheme', () => {
-  it('accepts the known themes', () => {
+  it('accepts only light and dark', () => {
+    expect(isTheme('light')).toBe(true);
     expect(isTheme('dark')).toBe(true);
-    expect(isTheme('monokai')).toBe(true);
-    expect(isTheme('tokyoNight')).toBe(true);
   });
 
-  it('rejects anything else, so a stale value falls back to the default', () => {
-    expect(isTheme('light')).toBe(false);
+  it('rejects anything else, so a stale theme falls back to the system', () => {
+    expect(isTheme('monokai')).toBe(false);
     expect(isTheme(null)).toBe(false);
   });
 });
 
-describe('THEMES', () => {
+describe('systemTheme', () => {
+  it('follows the system appearance', () => {
+    expect(systemTheme(true)).toBe('dark');
+    expect(systemTheme(false)).toBe('light');
+  });
+});
+
+describe('palette', () => {
   const palette = readFileSync(
     join(__dirname, '..', 'styles', 'palette.css'),
     'utf8',
   );
 
-  it('lists every named theme once, with the default first', () => {
-    expect(THEMES[0]).toBe('dark');
-    expect([...THEMES.slice(1)].sort()).toEqual(
-      Object.keys(THEME_NAMES).sort(),
+  it('has colors for the light theme and no other named theme', () => {
+    expect(palette).toContain(`[data-theme='light']`);
+    const named = [...palette.matchAll(/\[data-theme='([^']+)'\]/g)].map(
+      (match) => match[1],
     );
-    expect(new Set(THEMES).size).toBe(THEMES.length);
-  });
-
-  it('has colors for every theme', () => {
-    const missing = THEMES.filter(
-      (theme) => !palette.includes(`[data-theme='${theme}']`),
+    expect(named.every((name) => THEMES.some((theme) => theme === name))).toBe(
+      true,
     );
-    expect(missing).toEqual([]);
   });
 });

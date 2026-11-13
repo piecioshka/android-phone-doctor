@@ -251,29 +251,41 @@ test('Show in Finder refuses a path the app does not own', async () => {
   expect(results).toEqual([false, false, false, true]);
 });
 
-test('topbar right side is language, then GitHub', async () => {
+test('topbar right side is language, theme, then GitHub', async () => {
   const { page } = launched;
   const labels = await page
     .locator('header.topbar .topbar-actions > *')
     .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-role')));
-  expect(labels).toEqual(['language', 'github']);
+  expect(labels).toEqual(['language', 'theme', 'github']);
 });
 
-test('the app is dark even when the system prefers light', async () => {
+test('the app follows a dark system appearance', async () => {
   const { page } = launched;
-  await page.emulateMedia({ colorScheme: 'light' });
-  await page.reload();
-  const look = await page.evaluate(() => {
-    const style = getComputedStyle(document.body);
-    return {
-      background: style.backgroundColor,
-      scheme: getComputedStyle(document.documentElement).colorScheme,
-    };
+  const look = await page.evaluate(() => ({
+    background: getComputedStyle(document.body).backgroundColor,
+    scheme: getComputedStyle(document.documentElement).colorScheme,
+    theme: document.documentElement.dataset.theme,
+  }));
+  expect(look).toEqual({
+    background: 'rgb(21, 23, 27)',
+    scheme: 'dark',
+    theme: 'dark',
   });
-  expect(look).toEqual({ background: 'rgb(21, 23, 27)', scheme: 'dark' });
-  expect(
-    await launched.app.evaluate(({ nativeTheme }) => nativeTheme.themeSource),
-  ).toBe('dark');
+});
+
+test('the app follows a light system appearance', async () => {
+  const started = await launchWithSnapshot(USB_MTP, {
+    colorScheme: 'light',
+  });
+  await expect(started.page.locator('html')).toHaveAttribute(
+    'data-theme',
+    'light',
+  );
+  await expect(started.page.locator('body')).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)',
+  );
+  await started.app.close();
 });
 
 test('Settings tells which phones were tested', async () => {
@@ -282,34 +294,30 @@ test('Settings tells which phones were tested', async () => {
   await expect(page.locator('main')).toContainText('only on Samsung');
 });
 
-test('Settings offers every theme and remembers the choice', async () => {
+test('the topbar icon toggles light and dark and remembers the choice', async () => {
   const { page } = launched;
-  const background = (): Promise<string> =>
-    page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  const select = page.locator('.theme-select');
-  await expect(select).toHaveValue('dark');
-  await expect(select.locator('option')).toHaveCount(22);
-  expect(await background()).toBe('rgb(21, 23, 27)');
-  await select.selectOption({ label: 'Monokai Pro' });
-  await expect.poll(background).toBe('rgb(45, 42, 46)');
-  await page.reload();
-  await expect.poll(background).toBe('rgb(45, 42, 46)');
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-theme',
-    'monokaiPro',
-  );
-});
-
-test('a light theme switches the controls to light too', async () => {
-  const { page } = launched;
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.locator('.theme-select').selectOption('monokaiProLight');
+  const toggle = page.locator('.topbar [data-role="theme"]');
+  await expect(toggle).toHaveText('');
+  await expect(toggle.locator('svg')).toHaveClass(/lucide-sun/);
+  await toggle.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
   await expect(page.locator('body')).toHaveCSS(
     'background-color',
-    'rgb(250, 244, 242)',
+    'rgb(255, 255, 255)',
   );
+  await expect(toggle.locator('svg')).toHaveClass(/lucide-moon/);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator('.topbar [data-role="theme"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('Settings has no theme picker', async () => {
+  const { page } = launched;
+  await openTab(page, 'Settings');
+  await expect(page.locator('main')).not.toContainText('Monokai');
+  await expect(page.locator('.theme-select')).toHaveCount(0);
 });
 
 test('question mark opens the shortcut sheet, Esc closes and restores focus', async () => {
