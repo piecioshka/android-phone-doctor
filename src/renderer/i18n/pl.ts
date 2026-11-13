@@ -332,6 +332,7 @@ export const pl = {
   'settings.destination': 'Folder docelowy kopii',
   'settings.defaultAction': 'Domyślna czynność',
   'settings.adb': 'Narzędzie adb',
+  'settings.adbWorks': 'Działa',
   'settings.adbState.no-adb': 'Nie znaleziono adb na tym Macu.',
   'settings.adbState.no-device': 'adb działa, ale nie widzi telefonu.',
   'settings.adbState.unauthorized':

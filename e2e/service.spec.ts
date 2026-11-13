@@ -117,6 +117,11 @@ test('Settings shows adb state, Move off, and the accessory note', async () => {
   await expect(page.locator('.settings-adb')).toContainText(
     'adb works and reads the phone.',
   );
+  await expect(page.locator('.settings-adb .status-ok')).toHaveText('Works');
+  await expect(page.locator('.settings-adb .status-ok')).toHaveCSS(
+    'color',
+    'rgb(43, 184, 159)',
+  );
   await expect(page.locator('.settings-accessory')).toContainText(
     'Always Allow',
   );

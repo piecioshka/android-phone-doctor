@@ -331,6 +331,7 @@ export const en: Record<TranslationKey, string> = {
   'settings.destination': 'Copy destination folder',
   'settings.defaultAction': 'Default action',
   'settings.adb': 'The adb tool',
+  'settings.adbWorks': 'Works',
   'settings.adbState.no-adb': 'adb was not found on this Mac.',
   'settings.adbState.no-device': 'adb works but does not see a phone.',
   'settings.adbState.unauthorized':

@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { AdbState } from '../../shared/adb';
 import type { AppLocation } from '../../shared/api';
@@ -118,11 +119,21 @@ function AdbCard({ adb }: { adb: AdbState | null }) {
       <h3 className="card-title">
         {t('settings.adb')} <SourceTag source="adb" />
       </h3>
-      <p
-        className={adb.availability === 'no-adb' ? 'adb-not-found' : undefined}
-      >
-        {t(key, { state: adb.deviceState ?? '' })}
-      </p>
+      <div className="status-row">
+        <p
+          className={
+            adb.availability === 'no-adb' ? 'adb-not-found' : undefined
+          }
+        >
+          {t(key, { state: adb.deviceState ?? '' })}
+        </p>
+        {adb.availability === 'no-adb' ? null : (
+          <span className="status-badge status-ok">
+            <Check size={12} strokeWidth={2.5} aria-hidden />
+            {t('settings.adbWorks')}
+          </span>
+        )}
+      </div>
       {adb.availability === 'no-adb' ? (
         <InstallPrompt installing={adb.installing} showMessage={false} />
       ) : null}
