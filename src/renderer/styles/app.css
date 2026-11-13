@@ -306,7 +306,7 @@ body {
   cursor: help;
 }
 
-/* One color per transport for every tag: ADB orange, MTP blue. */
+/* One color per source for every tag: ADB orange, MTP blue, the rest below. */
 .source-adb,
 .requires-adb,
 .tab-tag {
@@ -318,6 +318,21 @@ body {
 .requires-mtp {
   border-color: currentcolor;
   color: light-dark(#1f5fbf, #5aa9ff);
+}
+
+.source-ioreg {
+  border-color: currentcolor;
+  color: light-dark(#7a3fc0, #b48cff);
+}
+
+.source-log {
+  border-color: currentcolor;
+  color: light-dark(#0f7a6b, #3fc9b0);
+}
+
+.source-usb {
+  border-color: currentcolor;
+  color: light-dark(#b0336e, #ff7ab6);
 }
 
 .hourbar {

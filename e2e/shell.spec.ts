@@ -118,6 +118,19 @@ test('every ADB tag is orange, in Settings and in the sidebar', async () => {
   }
 });
 
+test('ioreg and USB tags have their own colors', async () => {
+  const { page } = launched;
+  await openTab(page, 'Overview');
+  await expect(page.locator('.source-ioreg').first()).toHaveCSS(
+    'color',
+    'rgb(180, 140, 255)',
+  );
+  await expect(page.locator('.source-usb').first()).toHaveCSS(
+    'color',
+    'rgb(255, 122, 182)',
+  );
+});
+
 test('topbar shows the app icon before the name', async () => {
   const icon = launched.page.locator('h1 .logo-icon');
   await expect
