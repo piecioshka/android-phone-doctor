@@ -59,7 +59,7 @@ rsvg-convert -w 32 -h 32 build/tray-icon.svg -o build/tray-iconTemplate@2x.png
 - Unit tests sit next to the code as `*.spec.ts`.
 - E2E tests (`e2e/`) launch the built app against fixture snapshots (`PHONE_DOCTOR_FAKE_SNAPSHOT`) and a fake helper, never real hardware. Run `npm run build` before `npm run e2e`.
 - E2E tests always run headless: `PHONE_DOCTOR_HEADLESS=1`, set by `e2e/helpers.ts`, hides the window, the Dock icon and the tray icon, so they can run while you work. Run them on your own machine before every push, not only on CI. The `pre-push` hook does it for you.
-- Screenshots in `docs/` are taken the same way with fake data, so no personal data appears. `docs/hero.png` is the README banner, a 1280x640 page rendered at 2x from those screenshots.
+- Screenshots in `docs/screenshots/` are taken the same way with fake data, so no personal data appears. `docs/banner.png` is the README banner, a 1280x640 page rendered at 2x from those screenshots.
 
 ## CI and release
 

@@ -20,7 +20,7 @@ Plug the phone into your Mac and the app copies your pictures every time the pho
 
 </div>
 
-![Android Phone Doctor: save your photos between the crashes](docs/hero.png)
+![Android Phone Doctor: save your photos between the crashes](docs/banner.png)
 
 ## Why Android Phone Doctor? 💡
 
@@ -53,15 +53,15 @@ Android Phone Doctor turns those few seconds into a backup. It also tells you in
 
 **Pick what to save.** Browse the phone like a folder, preview a picture, and choose where it goes.
 
-![Photos and files tab with a picture preview](docs/screenshot-files.png)
+![Photos and files tab with a picture preview](docs/screenshots/files.png)
 
 **See the pattern.** Every plug-in, drop and uptime period, so "it keeps dying" becomes a fact you can show.
 
-![Timeline tab with USB uptime periods and events](docs/screenshot-timeline.png)
+![Timeline tab with USB uptime periods and events](docs/screenshots/timeline.png)
 
 **Get the verdict first.** One card says what is going on and what to do next.
 
-![Overview tab with a restart loop verdict](docs/screenshot-overview.png)
+![Overview tab with a restart loop verdict](docs/screenshots/overview.png)
 
 ## Requirements 💻
 
