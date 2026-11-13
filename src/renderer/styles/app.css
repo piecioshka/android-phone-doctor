@@ -120,7 +120,7 @@ body {
 
 .body {
   display: grid;
-  grid-template-columns: 170px minmax(0, 1fr);
+  grid-template-columns: 210px minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -136,7 +136,9 @@ body {
 }
 
 .tab {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
   padding: 7px 10px;
   border: 0;
@@ -161,9 +163,22 @@ body {
 
 .sidebar-label {
   display: block;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tab-tag {
+  flex: none;
+  color: var(--pal-warning-text);
+  padding: 0 4px;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  font-size: var(--pal-font-size-xs);
+  font-weight: var(--pal-font-weight-regular);
+  line-height: 1.4;
 }
 
 .main {

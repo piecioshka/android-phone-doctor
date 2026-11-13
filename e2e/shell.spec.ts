@@ -85,6 +85,18 @@ test('sidebar lists the nine tabs', async () => {
   }
 });
 
+test('sidebar tags the tabs that need ADB', async () => {
+  const tags = launched.page.locator('.sidebar .tab-tag');
+  await expect(tags).toHaveText(['ADB', 'ADB', 'ADB']);
+  for (const name of ['Battery', 'Logs and crashes', 'Account and apps']) {
+    await expect(
+      launched.page
+        .getByRole('button', { name, exact: true })
+        .locator('.tab-tag'),
+    ).toHaveText('ADB');
+  }
+});
+
 test('requires hints are dashed, ADB and MTP in their own colors', async () => {
   const adb = launched.page.locator('.requires-adb').first();
   const mtp = launched.page.locator('.requires-mtp').first();
