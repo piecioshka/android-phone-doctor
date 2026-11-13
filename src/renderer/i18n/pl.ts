@@ -381,6 +381,9 @@ export const pl = {
   'settings.language': 'Język',
   'settings.langPl': 'Polski',
   'settings.langEn': 'English',
+  'settings.theme': 'Motyw',
+  'settings.themeLight': 'Jasny',
+  'settings.themeDark': 'Ciemny',
 } as const;
 
 export type TranslationKey = keyof typeof pl;

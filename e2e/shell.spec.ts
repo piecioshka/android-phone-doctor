@@ -313,11 +313,17 @@ test('the topbar icon toggles light and dark and remembers the choice', async ()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('Settings has no theme picker', async () => {
+test('Settings switches the theme and follows the top bar icon', async () => {
   const { page } = launched;
   await openTab(page, 'Settings');
+  const card = page.locator('.settings-theme');
+  await expect(card.getByLabel('Dark')).toBeChecked();
+  await card.getByLabel('Light').check();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator('.topbar [data-role="theme"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(card.getByLabel('Dark')).toBeChecked();
   await expect(page.locator('main')).not.toContainText('Monokai');
-  await expect(page.locator('.theme-select')).toHaveCount(0);
 });
 
 test('question mark opens the shortcut sheet, Esc closes and restores focus', async () => {

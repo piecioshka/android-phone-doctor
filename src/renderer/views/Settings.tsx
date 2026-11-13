@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { SourceTag } from '../components/SourceTag';
 import { useT, type Lang, type TranslationKey } from '../i18n';
 import { formatBuild } from '../lib/build-info';
+import { THEMES, type Theme } from '../lib/theme';
 import { useAppVersion } from '../lib/useAppVersion';
 
 const ALWAYS_ALLOW = 'always allow';
@@ -18,6 +19,8 @@ interface SettingsProps {
   snapshot: PortSnapshot | null;
   lang: Lang;
   onLang: (lang: Lang) => void;
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
   /** Called after the stored history was deleted. */
   onHistoryCleared: () => void;
 }
@@ -253,6 +256,31 @@ function Appearance(props: SettingsProps) {
   );
 }
 
+/** The same choice as the icon in the top bar. */
+function ThemeCard(props: SettingsProps) {
+  const t = useT();
+  return (
+    <section className="card settings-theme">
+      <h3 className="card-title">{t('settings.theme')}</h3>
+      <div className="actions">
+        {THEMES.map((theme) => (
+          <label key={theme} className="radio">
+            <input
+              type="radio"
+              name="settings-theme"
+              checked={props.theme === theme}
+              onChange={() => props.onTheme(theme)}
+            />
+            {t(
+              theme === 'light' ? 'settings.themeLight' : 'settings.themeDark',
+            )}
+          </label>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function UninstallCard() {
   const t = useT();
   const [available, setAvailable] = useState(false);
@@ -330,6 +358,7 @@ export function Settings(props: SettingsProps) {
       <AdbCard adb={props.adb} />
       <AccessoryCard snapshot={props.snapshot} />
       <Appearance {...props} />
+      <ThemeCard {...props} />
       <DataCard onHistoryCleared={props.onHistoryCleared} />
       <UninstallCard />
       <AboutCard />

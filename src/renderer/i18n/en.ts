@@ -380,4 +380,7 @@ export const en: Record<TranslationKey, string> = {
   'settings.language': 'Language',
   'settings.langPl': 'Polski',
   'settings.langEn': 'English',
+  'settings.theme': 'Theme',
+  'settings.themeLight': 'Light',
+  'settings.themeDark': 'Dark',
 };

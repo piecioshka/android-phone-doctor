@@ -64,6 +64,8 @@ interface MainViewProps {
   adb: AdbState | null;
   lang: Lang;
   onLang: (lang: Lang) => void;
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
 }
 
 function MainView(props: MainViewProps) {
@@ -94,6 +96,8 @@ function MainView(props: MainViewProps) {
         snapshot={snapshot}
         lang={lang}
         onLang={props.onLang}
+        theme={props.theme}
+        onTheme={props.onTheme}
         onHistoryCleared={backend.refresh}
       />
     ),
@@ -143,6 +147,8 @@ export function App() {
               adb={adb}
               lang={lang}
               onLang={chooseLang}
+              theme={theme}
+              onTheme={chooseTheme}
             />
           </main>
         </div>
