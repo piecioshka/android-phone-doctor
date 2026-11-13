@@ -16,6 +16,7 @@ const api: PhoneDoctorApi = {
     ipcRenderer.invoke(CHANNELS.children, storage, parent),
   getThumb: (id) => ipcRenderer.invoke(CHANNELS.thumb, id),
   chooseDestination: () => ipcRenderer.invoke(CHANNELS.chooseDestination),
+  revealDestination: () => ipcRenderer.invoke(CHANNELS.revealDestination),
   startCopy: (request) => ipcRenderer.invoke(CHANNELS.startCopy, request),
   cancelCopy: () => ipcRenderer.invoke(CHANNELS.cancelCopy),
   getJob: () => ipcRenderer.invoke(CHANNELS.getJob),

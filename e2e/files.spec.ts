@@ -89,6 +89,28 @@ test('Start needs a phone on USB and no folder is made up', async () => {
   await expect(page.locator('main')).not.toContainText('unknown-phone');
 });
 
+test('Show in Finder reveals the destination folder', async () => {
+  await openFiles('normal');
+  const { app, page } = launched;
+  await app.evaluate(({ shell }) => {
+    Object.assign(globalThis, { revealed: [] });
+    shell.showItemInFolder = (path) => {
+      Reflect.get(globalThis, 'revealed').push(path);
+    };
+  });
+  await page
+    .locator('.options')
+    .getByRole('button', { name: 'Show in Finder' })
+    .click();
+  await expect
+    .poll(() => app.evaluate(() => Reflect.get(globalThis, 'revealed')))
+    .toHaveLength(1);
+  setSnapshot(launched, { ...NO_PHONE, observedAt: 9 });
+  await expect(
+    page.locator('.options').getByRole('button', { name: 'Show in Finder' }),
+  ).toBeDisabled();
+});
+
 test('Move is disabled and explains why', async () => {
   await openFiles('normal');
   const { page } = launched;

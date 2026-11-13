@@ -26,6 +26,7 @@ export const CHANNELS = {
   children: 'phone-doctor:children',
   thumb: 'phone-doctor:thumb',
   chooseDestination: 'phone-doctor:choose-destination',
+  revealDestination: 'phone-doctor:reveal-destination',
   startCopy: 'phone-doctor:start-copy',
   cancelCopy: 'phone-doctor:cancel-copy',
   getJob: 'phone-doctor:get-job',
@@ -90,6 +91,8 @@ export interface PhoneDoctorApi {
   getThumb(id: number): Promise<BrowseResult<string>>;
   /** Native folder picker; null when cancelled. */
   chooseDestination(): Promise<string | null>;
+  /** Shows the destination in Finder; false while it is not known yet. */
+  revealDestination(): Promise<boolean>;
   /** Resolves with false when the request was refused. */
   startCopy(request: StartCopyRequest): Promise<boolean>;
   cancelCopy(): Promise<void>;

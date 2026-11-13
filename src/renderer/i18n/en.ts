@@ -139,6 +139,7 @@ export const en: Record<TranslationKey, string> = {
   'files.pickImage': 'Pick a picture to see its preview.',
   'files.destination': 'Destination folder',
   'files.change': 'Change',
+  'files.showInFinder': 'Show in Finder',
   'files.mode': 'What to do with the files',
   'files.modeCopy': 'Copy (the phone is left untouched)',
   'files.modeMove': 'Move (delete from the phone after copying)',

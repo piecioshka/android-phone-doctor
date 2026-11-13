@@ -1,5 +1,6 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { app, BrowserWindow, dialog } from 'electron';
+import { app, BrowserWindow, dialog, shell } from 'electron';
 import { CHANNELS } from '../shared/api';
 import { MOVE_ENABLED } from '../shared/features';
 import type { CopyJobState, FilesContext } from '../shared/files';
@@ -118,6 +119,8 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
     currentSnapshot: deps.currentSnapshot,
     defaultDestination: () => destinationFor(deps.currentSnapshot()),
     chosenDestination: chosen,
+    exists: existsSync,
+    reveal: (path) => shell.showItemInFolder(path),
   });
   return {
     handleSnapshot: (snapshot) => {

@@ -124,6 +124,14 @@ function Options(props: OptionsProps) {
         <span className="clip option-path" title={props.destination ?? ''}>
           {props.destination ?? t('files.destinationNeedsPhone')}
         </span>
+        <button
+          type="button"
+          className="button"
+          disabled={props.destination === null}
+          onClick={() => void window.phoneDoctor.revealDestination()}
+        >
+          {t('files.showInFinder')}
+        </button>
         <button type="button" className="button" onClick={props.onChange}>
           {t('files.change')}
         </button>

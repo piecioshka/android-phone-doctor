@@ -136,6 +136,7 @@ export const pl = {
   'files.pickImage': 'Wybierz zdjęcie, żeby zobaczyć podgląd.',
   'files.destination': 'Folder docelowy',
   'files.change': 'Zmień',
+  'files.showInFinder': 'Pokaż w Finderze',
   'files.mode': 'Co zrobić z plikami',
   'files.modeCopy': 'Kopiuj (telefon zostaje nietknięty)',
   'files.modeMove': 'Przenieś (usuń z telefonu po skopiowaniu)',

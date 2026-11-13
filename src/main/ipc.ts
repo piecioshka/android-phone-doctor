@@ -1,3 +1,4 @@
+import { dirname } from 'node:path';
 import { ipcMain } from 'electron';
 import type { AdbState, CaptureSummary } from '../shared/adb';
 import {
@@ -89,6 +90,8 @@ export interface FilesIpcDeps {
   defaultDestination: () => string | null;
   /** The folder the user picked last, the only custom destination allowed. */
   chosenDestination: () => string | null;
+  exists: (path: string) => boolean;
+  reveal: (path: string) => void;
 }
 
 function field(request: unknown, key: string): unknown {
@@ -103,6 +106,33 @@ export function resolveDestination(
   deps: Pick<FilesIpcDeps, 'chosenDestination' | 'defaultDestination'>,
 ): string | null {
   return deps.chosenDestination() ?? deps.defaultDestination();
+}
+
+/** The folder itself, or its closest parent while no copy has made it yet. */
+export function nearestExisting(
+  path: string,
+  exists: (candidate: string) => boolean,
+): string {
+  let current = path;
+  while (!exists(current) && dirname(current) !== current) {
+    current = dirname(current);
+  }
+  return current;
+}
+
+/** Reveals the destination main resolves itself; the renderer sends no path. */
+export function revealDestinationFromRequest(
+  deps: Pick<
+    FilesIpcDeps,
+    'chosenDestination' | 'defaultDestination' | 'exists' | 'reveal'
+  >,
+): boolean {
+  const destination = resolveDestination(deps);
+  if (destination === null) {
+    return false;
+  }
+  deps.reveal(nearestExisting(destination, deps.exists));
+  return true;
 }
 
 /** Applies the switch and looks at once for a phone that is already there. */
@@ -167,6 +197,9 @@ export function registerFilesIpc(deps: FilesIpcDeps): void {
     return n === null ? BAD_ARGUMENT : deps.browser.thumb(n);
   });
   ipcMain.handle(CHANNELS.chooseDestination, () => deps.chooseDestination());
+  ipcMain.handle(CHANNELS.revealDestination, () =>
+    revealDestinationFromRequest(deps),
+  );
   ipcMain.handle(CHANNELS.startCopy, (_event, request: unknown) =>
     startCopyFromRequest(deps, request),
   );

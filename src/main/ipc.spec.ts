@@ -9,6 +9,8 @@ import {
   exportReportFlow,
   importSystemLog,
   isHttpsUrl,
+  nearestExisting,
+  revealDestinationFromRequest,
   revealLocationFromRequest,
   setRescueFromRequest,
   showCaptureFromRequest,
@@ -114,6 +116,8 @@ describe('startCopyFromRequest', () => {
           ? '/home/Pictures/Android Phone Doctor/x'
           : null,
       chosenDestination: () => chosen,
+      exists: vi.fn(() => true),
+      reveal: vi.fn(),
     };
     return { files, start, handleSnapshot, setEnabled };
   }
@@ -188,6 +192,47 @@ describe('startCopyFromRequest', () => {
       false,
     );
     expect(start).not.toHaveBeenCalled();
+  });
+});
+
+describe('revealDestinationFromRequest', () => {
+  function destinationDeps(chosen: string | null, fallback: string | null) {
+    return {
+      chosenDestination: () => chosen,
+      defaultDestination: () => fallback,
+      exists: (path: string) => path === '/Users/me/Pictures',
+      reveal: vi.fn(),
+    };
+  }
+
+  it('reveals the picked folder before the default one', () => {
+    const known = destinationDeps('/Users/me/Pictures', '/Users/me/Pictures/x');
+
+    expect(revealDestinationFromRequest(known)).toBe(true);
+    expect(known.reveal).toHaveBeenCalledWith('/Users/me/Pictures');
+  });
+
+  it('reveals the closest existing parent of a folder not made yet', () => {
+    const known = destinationDeps(
+      null,
+      '/Users/me/Pictures/Android Phone Doctor/x',
+    );
+
+    expect(revealDestinationFromRequest(known)).toBe(true);
+    expect(known.reveal).toHaveBeenCalledWith('/Users/me/Pictures');
+  });
+
+  it('reveals nothing while the destination is unknown', () => {
+    const known = destinationDeps(null, null);
+
+    expect(revealDestinationFromRequest(known)).toBe(false);
+    expect(known.reveal).not.toHaveBeenCalled();
+  });
+});
+
+describe('nearestExisting', () => {
+  it('stops at the root when nothing exists', () => {
+    expect(nearestExisting('/a/b', () => false)).toBe('/');
   });
 });
 

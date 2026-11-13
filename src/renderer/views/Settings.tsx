@@ -50,6 +50,14 @@ function Destination(props: { info: FilesContext; onChanged: () => void }) {
         <span className="clip option-path" title={props.info.destination ?? ''}>
           {props.info.destination ?? t('files.destinationNeedsPhone')}
         </span>
+        <button
+          type="button"
+          className="button"
+          disabled={props.info.destination === null}
+          onClick={() => void window.phoneDoctor.revealDestination()}
+        >
+          {t('files.showInFinder')}
+        </button>
         <button type="button" className="button" onClick={change}>
           {t('files.change')}
         </button>
