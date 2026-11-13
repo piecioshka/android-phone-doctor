@@ -23,8 +23,14 @@ export const TABS: readonly TabId[] = [
   'settings',
 ];
 
-/** Tabs whose content comes only over ADB. */
-const ADB_TABS: ReadonlySet<TabId> = new Set(['battery', 'logs', 'account']);
+/** The transport a tab's content comes over, when it needs one. */
+const TAB_NEEDS: Partial<Record<TabId, 'adb' | 'mtp'>> = {
+  files: 'mtp',
+  rescue: 'mtp',
+  battery: 'adb',
+  logs: 'adb',
+  account: 'adb',
+};
 
 export function tabKey(tab: TabId): TranslationKey {
   return `tab.${tab}`;
@@ -37,6 +43,8 @@ interface SidebarProps {
 
 export function Sidebar({ active, onSelect }: SidebarProps) {
   const t = useT();
+  const needTitle = (need: 'adb' | 'mtp' | undefined): string | undefined =>
+    need === undefined ? undefined : t(`requires.${need}`);
   return (
     <nav className="sidebar" aria-label={t('sidebar.label')}>
       {TABS.map((tab) => (
@@ -45,15 +53,18 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
           type="button"
           className={tab === active ? 'tab tab-active' : 'tab'}
           aria-current={tab === active ? 'page' : undefined}
-          title={ADB_TABS.has(tab) ? t('requires.adb') : undefined}
+          title={needTitle(TAB_NEEDS[tab])}
           onClick={() => onSelect(tab)}
         >
           <span className="sidebar-label">{t(tabKey(tab))}</span>
-          {ADB_TABS.has(tab) ? (
-            <span className="tab-tag" aria-hidden="true">
-              {t('source.adb')}
+          {TAB_NEEDS[tab] === undefined ? null : (
+            <span
+              className={`tab-tag source-${TAB_NEEDS[tab]}`}
+              aria-hidden="true"
+            >
+              {t(`source.${TAB_NEEDS[tab]}`)}
             </span>
-          ) : null}
+          )}
         </button>
       ))}
     </nav>

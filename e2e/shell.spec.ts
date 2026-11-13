@@ -86,9 +86,16 @@ test('sidebar lists the nine tabs', async () => {
   }
 });
 
-test('sidebar tags the tabs that need ADB', async () => {
+test('sidebar tags the tabs that need ADB or MTP', async () => {
   const tags = launched.page.locator('.sidebar .tab-tag');
-  await expect(tags).toHaveText(['ADB', 'ADB', 'ADB']);
+  await expect(tags).toHaveText(['MTP', 'MTP', 'ADB', 'ADB', 'ADB']);
+  for (const name of ['Photos and files', 'Rescue mode']) {
+    await expect(
+      launched.page
+        .getByRole('button', { name, exact: true })
+        .locator('.tab-tag'),
+    ).toHaveCSS('color', 'rgb(90, 169, 255)');
+  }
   for (const name of ['Battery', 'Logs and crashes', 'Account and apps']) {
     await expect(
       launched.page
@@ -107,10 +114,10 @@ test('requires hints are dashed, ADB orange and MTP blue', async () => {
   await expect(mtp).toHaveCSS('color', 'rgb(90, 169, 255)');
 });
 
-test('every ADB tag is orange, in Settings and in the sidebar', async () => {
+test('every ADB tag in Settings is orange', async () => {
   const { page } = launched;
   await openTab(page, 'Settings');
-  const tags = page.locator('.source-adb, .tab-tag');
+  const tags = page.locator('.source-adb');
   await expect(page.locator('.source-adb')).not.toHaveCount(0);
   for (const tag of await tags.all()) {
     await expect(tag).toHaveCSS('color', 'rgb(245, 166, 35)');

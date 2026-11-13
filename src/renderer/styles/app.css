@@ -308,8 +308,7 @@ body {
 
 /* One color per source for every tag: ADB orange, MTP blue, the rest below. */
 .source-adb,
-.requires-adb,
-.tab-tag {
+.requires-adb {
   border-color: currentcolor;
   color: var(--pal-warning-text);
 }
