@@ -174,7 +174,11 @@ export const en: Record<TranslationKey, string> = {
   'error.busy':
     'These programs are running and may be holding the phone: {names}. Close them and the copy goes on by itself.',
   'error.busySystemService':
-    'ptpcamerad is also running and may be holding the phone. It is a macOS system service and cannot simply be closed: quit Image Capture and Photos, then reconnect the cable.',
+    'ptpcamerad, the macOS camera service, is holding the phone. Release the phone stops it, and macOS starts it again when it needs it.',
+  'error.release': 'Release the phone',
+  'error.releasing': 'Releasing…',
+  'error.releaseFailed':
+    'ptpcamerad could not be stopped. Unplug the cable, plug it back in and try again.',
   'error.busyUnknown':
     'The phone cannot be opened. Another program may be using it, so close any photo or file transfer app and try again.',
   'error.notResponding':

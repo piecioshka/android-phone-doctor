@@ -19,6 +19,7 @@ const api: PhoneDoctorApi = {
   revealDestination: () => ipcRenderer.invoke(CHANNELS.revealDestination),
   startCopy: (request) => ipcRenderer.invoke(CHANNELS.startCopy, request),
   cancelCopy: () => ipcRenderer.invoke(CHANNELS.cancelCopy),
+  releasePhone: () => ipcRenderer.invoke(CHANNELS.releasePhone),
   getJob: () => ipcRenderer.invoke(CHANNELS.getJob),
   onJob: (callback) => {
     const listener = (_event: unknown, job: CopyJobState): void =>

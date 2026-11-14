@@ -2,6 +2,11 @@ import type { Translate } from '../i18n';
 
 const SYSTEM_SERVICE = 'ptpcamerad';
 
+/** True when the macOS camera service is among the holders, so it can be released. */
+export function holdsSystemService(detail: string | null): boolean {
+  return detail !== null && detail.split(', ').includes(SYSTEM_SERVICE);
+}
+
 /** A running program is only a suspect: `pgrep` cannot tell who holds the phone. */
 export function busyMessage(detail: string | null, t: Translate): string {
   if (detail === null) {

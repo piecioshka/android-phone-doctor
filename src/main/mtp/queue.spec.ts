@@ -641,3 +641,30 @@ describe('CopyQueue restart loop', () => {
     expect(queue.state().copied).toBe(0);
   });
 });
+
+describe('CopyQueue.retryNow', () => {
+  it('retries at once when the busy phone was released', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn, ['ptpcamerad']);
+    begin(queue);
+    await exit(launches, 7);
+    expect(queue.state().status).toBe('busy');
+
+    queue.retryNow();
+
+    expect(queue.state().status).toBe('running');
+    await vi.advanceTimersByTimeAsync(RETRY_MS);
+    expect(launches).toHaveLength(2);
+  });
+
+  it('ignores a retry request unless the job waits for a busy phone', async () => {
+    const { spawn, launches } = scripted();
+    const queue = makeQueue(spawn);
+    queue.retryNow();
+    expect(launches).toHaveLength(0);
+
+    begin(queue);
+    queue.retryNow();
+    expect(launches).toHaveLength(1);
+  });
+});

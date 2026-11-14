@@ -554,12 +554,20 @@ select:focus {
 }
 
 .problem {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--pal-warning);
   border-radius: 8px;
   background: color-mix(in srgb, var(--pal-warning) 12%, var(--pal-bg));
   overflow-wrap: anywhere;
+}
+
+.problem-text,
+.problem-note {
+  margin: 0;
 }
 
 .job {

@@ -1,17 +1,8 @@
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 
 export const HELPER_NAME = 'phone-doctor-mtp';
-
-/** Programs known to hold the phone's MTP interface. They are only reported. */
-export const KNOWN_HOLDERS: readonly string[] = [
-  'ptpcamerad',
-  'Image Capture',
-  'Android File Transfer',
-  'OpenMTP',
-  'Smart Switch',
-];
 
 export type HelperEvent =
   | { event: 'listed'; total: number }
@@ -184,18 +175,4 @@ export function createSpawn(helperPath: string): HelperSpawn {
     child.on('close', (code) => exitOnce(code));
     return { kill: () => void child.kill('SIGTERM') };
   };
-}
-
-function isRunning(name: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    execFile('pgrep', ['-x', name], (error) => resolve(error === null));
-  });
-}
-
-/** Names of the known programs that run right now. Never stops them. */
-export async function findBusyProcesses(): Promise<string[]> {
-  const found = await Promise.all(
-    KNOWN_HOLDERS.map(async (name) => ((await isRunning(name)) ? name : null)),
-  );
-  return found.filter((name): name is string => name !== null);
 }

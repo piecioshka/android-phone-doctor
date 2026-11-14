@@ -9,11 +9,8 @@ import type { PortSnapshot } from '../shared/types';
 import { registerFilesIpc } from './ipc';
 import { Browser } from './mtp/browse';
 import { deviceId } from './mtp/device-id';
-import {
-  createSpawn,
-  findBusyProcesses,
-  resolveHelperPath,
-} from './mtp/helper';
+import { createSpawn, resolveHelperPath } from './mtp/helper';
+import { findPhoneHolders, releasePhone, SYSTEM_SERVICE } from './mtp/holders';
 import { moveAvailability } from './mtp/move-gate';
 import { CopyQueue, DEFAULT_ROOTS, defaultDestination } from './mtp/queue';
 import { RescueMode } from './rescue';
@@ -35,13 +32,23 @@ export interface FilesBackend {
   browser: Pick<Browser, 'dispose'>;
 }
 
-/** Test hook: pretend these programs hold the phone, instead of asking pgrep. */
-function busyFinder(): () => Promise<string[]> {
+/** Test hook: pretend these programs hold the phone, instead of asking the system. */
+function fakeHolders(): string[] | null {
   const fake = process.env.PHONE_DOCTOR_FAKE_BUSY;
-  if (fake === undefined || fake === '') {
-    return findBusyProcesses;
-  }
-  return () => Promise.resolve(fake.split(','));
+  return fake === undefined || fake === '' ? null : fake.split(',');
+}
+
+function busyFinder(): () => Promise<string[]> {
+  const fake = fakeHolders();
+  return fake === null ? findPhoneHolders : () => Promise.resolve(fake);
+}
+
+/** With the test hook nothing is stopped: the fake only answers. */
+function releaser(): () => Promise<boolean> {
+  const fake = fakeHolders();
+  return fake === null
+    ? () => releasePhone()
+    : () => Promise.resolve(fake.includes(SYSTEM_SERVICE));
 }
 
 /** Null without a phone: the folder is named after the phone on USB. */
@@ -121,6 +128,7 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
     chosenDestination: chosen,
     exists: existsSync,
     reveal: (path) => shell.showItemInFolder(path),
+    releasePhone: releaser(),
   });
   return {
     handleSnapshot: (snapshot) => {

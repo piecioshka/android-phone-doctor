@@ -18,9 +18,10 @@ test.afterEach(async () => {
 
 async function openFiles(
   mode: 'normal' | 'busy' | 'drop' | 'empty',
+  holders = 'Image Capture',
 ): Promise<void> {
   launched = await launchWithFakeHelper(mode, {
-    PHONE_DOCTOR_FAKE_BUSY: 'Image Capture',
+    PHONE_DOCTOR_FAKE_BUSY: holders,
   });
   await openTab(launched.page, 'Photos and files');
 }
@@ -149,6 +150,27 @@ test('a busy phone names the program and the tab stays visible', async () => {
     'Waiting for the phone, another program may be holding it',
   );
   await expect(page.locator('h2')).toHaveText('Photos and files');
+});
+
+test('ptpcamerad holding the phone offers a release button', async () => {
+  await openFiles('busy', 'ptpcamerad');
+  const { page } = launched;
+  const problem = page.locator('.tree-pane .problem');
+  await expect(problem).toContainText('macOS camera service');
+  await expect(problem).not.toContainText('Photos');
+  const release = problem.getByRole('button', { name: 'Release the phone' });
+  await release.click();
+  await expect(page.locator('.tree-pane .problem')).toContainText(
+    'macOS camera service',
+  );
+  await expect(page.locator('.problem-note')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Start copying' }).click();
+  await expect(
+    page.locator('.job .problem').getByRole('button', {
+      name: 'Release the phone',
+    }),
+  ).toBeVisible();
 });
 
 test('a phone drop mid-copy waits, then continues without duplicates', async () => {

@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { useT, type Translate } from '../i18n';
-import { busyMessage } from '../lib/busy-message';
+import { busyMessage, holdsSystemService } from '../lib/busy-message';
 
 export type ProblemKind =
   | 'busy'
@@ -14,6 +15,8 @@ interface HelperErrorProps {
   kind: ProblemKind;
   /** Process names for `busy`, a reason for the others. Shown as text only. */
   detail: string | null;
+  /** Called after the phone was released, to ask the phone again. */
+  onReleased?: () => void;
 }
 
 function messageFor(
@@ -44,12 +47,46 @@ function messageFor(
     : t('error.generic', { detail });
 }
 
-/** A problem with the phone or the helper. The tab around it stays usable. */
-export function HelperError({ kind, detail }: HelperErrorProps) {
+type ReleaseState = 'idle' | 'releasing' | 'failed';
+
+function ReleaseButton({ onReleased }: { onReleased?: () => void }) {
   const t = useT();
+  const [state, setState] = useState<ReleaseState>('idle');
+  const release = async (): Promise<void> => {
+    setState('releasing');
+    const released = await window.phoneDoctor.releasePhone();
+    setState(released ? 'idle' : 'failed');
+    if (released) {
+      onReleased?.();
+    }
+  };
+  const releasing = state === 'releasing';
   return (
-    <p className="problem" role="alert" data-kind={kind}>
-      {messageFor(kind, detail, t)}
-    </p>
+    <>
+      <button
+        type="button"
+        className="button problem-action"
+        disabled={releasing}
+        aria-busy={releasing}
+        onClick={() => void release()}
+      >
+        {t(releasing ? 'error.releasing' : 'error.release')}
+      </button>
+      {state === 'failed' ? (
+        <span className="problem-note">{t('error.releaseFailed')}</span>
+      ) : null}
+    </>
+  );
+}
+
+/** A problem with the phone or the helper. The tab around it stays usable. */
+export function HelperError({ kind, detail, onReleased }: HelperErrorProps) {
+  const t = useT();
+  const releasable = kind === 'busy' && holdsSystemService(detail);
+  return (
+    <div className="problem" role="alert" data-kind={kind}>
+      <p className="problem-text">{messageFor(kind, detail, t)}</p>
+      {releasable ? <ReleaseButton onReleased={onReleased} /> : null}
+    </div>
   );
 }

@@ -29,6 +29,7 @@ export const CHANNELS = {
   revealDestination: 'phone-doctor:reveal-destination',
   startCopy: 'phone-doctor:start-copy',
   cancelCopy: 'phone-doctor:cancel-copy',
+  releasePhone: 'phone-doctor:release-phone',
   getJob: 'phone-doctor:get-job',
   jobChanged: 'phone-doctor:job-changed',
   setRescue: 'phone-doctor:set-rescue',
@@ -96,6 +97,8 @@ export interface PhoneDoctorApi {
   /** Resolves with false when the request was refused. */
   startCopy(request: StartCopyRequest): Promise<boolean>;
   cancelCopy(): Promise<void>;
+  /** Stops ptpcamerad while it holds the phone and retries a waiting copy. */
+  releasePhone(): Promise<boolean>;
   getJob(): Promise<CopyJobState>;
   onJob(callback: (job: CopyJobState) => void): () => void;
   setRescue(enabled: boolean): Promise<boolean>;

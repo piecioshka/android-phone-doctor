@@ -80,7 +80,7 @@ export function registerIpc(deps: IpcDeps): void {
 
 export interface FilesIpcDeps {
   browser: Pick<Browser, 'listStorages' | 'listChildren' | 'thumb'>;
-  queue: Pick<CopyQueue, 'start' | 'cancel' | 'state'>;
+  queue: Pick<CopyQueue, 'start' | 'cancel' | 'state' | 'retryNow'>;
   rescue: Pick<RescueMode, 'setEnabled' | 'isEnabled' | 'handleSnapshot'>;
   context: () => FilesContext;
   /** Native folder picker; null when cancelled. */
@@ -92,6 +92,8 @@ export interface FilesIpcDeps {
   chosenDestination: () => string | null;
   exists: (path: string) => boolean;
   reveal: (path: string) => void;
+  /** Stops ptpcamerad only while it holds the phone; true when it did. */
+  releasePhone: () => Promise<boolean>;
 }
 
 function field(request: unknown, key: string): unknown {
@@ -167,6 +169,17 @@ export function startCopyFromRequest(
   return true;
 }
 
+/** A waiting copy tries again at once instead of after its retry delay. */
+export async function releasePhoneFromRequest(
+  deps: Pick<FilesIpcDeps, 'releasePhone' | 'queue'>,
+): Promise<boolean> {
+  const released = await deps.releasePhone();
+  if (released) {
+    deps.queue.retryNow();
+  }
+  return released;
+}
+
 function wholeNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
     ? value
@@ -204,6 +217,7 @@ export function registerFilesIpc(deps: FilesIpcDeps): void {
     startCopyFromRequest(deps, request),
   );
   ipcMain.handle(CHANNELS.cancelCopy, () => deps.queue.cancel());
+  ipcMain.handle(CHANNELS.releasePhone, () => releasePhoneFromRequest(deps));
   ipcMain.handle(CHANNELS.getJob, () => deps.queue.state());
   ipcMain.handle(CHANNELS.setRescue, (_event, enabled: unknown) =>
     setRescueFromRequest(deps, enabled),

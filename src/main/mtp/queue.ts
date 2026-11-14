@@ -130,6 +130,15 @@ export class CopyQueue extends EventEmitter {
     this.setStatus('cancelled');
   }
 
+  /** Tries again at once while the job waits for a busy phone. */
+  retryNow(): void {
+    if (this.idle || this.status !== 'busy' || this.child !== null) {
+      return;
+    }
+    this.clearTimer();
+    this.launch();
+  }
+
   /** Feed every port snapshot here: the phone coming back resumes the job. */
   handleSnapshot(snapshot: Pick<PortSnapshot, 'state'>): void {
     this.phoneVisible = isMtpReady(snapshot.state);

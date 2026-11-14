@@ -173,7 +173,11 @@ export const pl = {
   'error.busy':
     'Te programy działają i mogą trzymać telefon: {names}. Zamknij je, a kopiowanie ruszy samo.',
   'error.busySystemService':
-    'Działa też ptpcamerad i może trzymać telefon. To usługa systemowa macOS, nie da się jej po prostu zamknąć: zakończ Pobieranie obrazów i Zdjęcia, a potem podłącz kabel ponownie.',
+    'Telefon trzyma ptpcamerad, usługa aparatów w macOS. Przycisk „Zwolnij telefon” ją zatrzymuje, a macOS uruchomi ją ponownie, gdy będzie potrzebna.',
+  'error.release': 'Zwolnij telefon',
+  'error.releasing': 'Zwalnianie…',
+  'error.releaseFailed':
+    'Nie udało się zatrzymać ptpcamerad. Odłącz kabel, podłącz go ponownie i spróbuj jeszcze raz.',
   'error.busyUnknown':
     'Nie udało się otworzyć telefonu. Może go używać inny program, więc zamknij aplikacje do zdjęć i przesyłania plików i spróbuj ponownie.',
   'error.notResponding':

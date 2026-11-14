@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { en } from '../i18n/en';
 import { pl } from '../i18n/pl';
 import { translate, type Translate } from '../i18n';
-import { busyMessage } from './busy-message';
+import { busyMessage, holdsSystemService } from './busy-message';
 
 const t: Translate = (key, params) => translate('en', key, params);
 
@@ -13,18 +13,25 @@ describe('busyMessage', () => {
     expect(text).toContain('Image Capture');
   });
 
-  it('explains that ptpcamerad cannot simply be closed', () => {
+  it('points to the release button for ptpcamerad, not to closing apps', () => {
     const text = busyMessage('ptpcamerad', t);
-    expect(text).toContain('macOS system service');
-    expect(text).toContain('Image Capture and Photos');
-    expect(text).toContain('reconnect the cable');
+    expect(text).toContain('macOS camera service');
+    expect(text).toContain('Release the phone');
     expect(text).not.toContain('Close them');
+    expect(text).not.toContain('Photos');
   });
 
   it('keeps naming the others next to ptpcamerad', () => {
     const text = busyMessage('ptpcamerad, OpenMTP', t);
     expect(text).toContain('OpenMTP');
-    expect(text).toContain('macOS system service');
+    expect(text).toContain('macOS camera service');
+  });
+
+  it('offers the release only when ptpcamerad is among the holders', () => {
+    expect(holdsSystemService('ptpcamerad')).toBe(true);
+    expect(holdsSystemService('OpenMTP, ptpcamerad')).toBe(true);
+    expect(holdsSystemService('Image Capture')).toBe(false);
+    expect(holdsSystemService(null)).toBe(false);
   });
 
   it('words the unknown case as a possibility too', () => {

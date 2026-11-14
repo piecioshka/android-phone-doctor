@@ -28,6 +28,8 @@ export interface TreeProps {
   pickedId: number | null;
   /** Bumped to reload the tree from the phone. */
   reloadKey: number;
+  /** Asks for a reload, after the phone was released. */
+  onReload: () => void;
 }
 
 type Loaded<T> = T | 'loading' | Problem;
@@ -138,7 +140,11 @@ function Level(props: LevelProps) {
   if (isProblem(children)) {
     return (
       <li className="tree-note">
-        <HelperError kind={children.reason} detail={children.detail} />
+        <HelperError
+          kind={children.reason}
+          detail={children.detail}
+          onReleased={props.onReload}
+        />
       </li>
     );
   }
@@ -187,7 +193,13 @@ export function FileTree(props: TreeProps & { onLoaded: () => void }) {
     return <p className="muted">{t('files.loading')}</p>;
   }
   if (isProblem(storages)) {
-    return <HelperError kind={storages.reason} detail={storages.detail} />;
+    return (
+      <HelperError
+        kind={storages.reason}
+        detail={storages.detail}
+        onReleased={props.onReload}
+      />
+    );
   }
   return (
     <ul className="tree-list tree-root" aria-label={t('files.tree')}>

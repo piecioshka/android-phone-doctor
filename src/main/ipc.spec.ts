@@ -10,6 +10,7 @@ import {
   importSystemLog,
   isHttpsUrl,
   nearestExisting,
+  releasePhoneFromRequest,
   revealDestinationFromRequest,
   revealLocationFromRequest,
   setRescueFromRequest,
@@ -106,7 +107,7 @@ describe('startCopyFromRequest', () => {
         listChildren: vi.fn(),
         thumb: vi.fn(),
       },
-      queue: { start, cancel: vi.fn(), state: vi.fn() },
+      queue: { start, cancel: vi.fn(), state: vi.fn(), retryNow: vi.fn() },
       rescue: { setEnabled, isEnabled: () => true, handleSnapshot },
       context: vi.fn(),
       chooseDestination: vi.fn(),
@@ -118,6 +119,7 @@ describe('startCopyFromRequest', () => {
       chosenDestination: () => chosen,
       exists: vi.fn(() => true),
       reveal: vi.fn(),
+      releasePhone: vi.fn(() => Promise.resolve(false)),
     };
     return { files, start, handleSnapshot, setEnabled };
   }
@@ -192,6 +194,30 @@ describe('startCopyFromRequest', () => {
       false,
     );
     expect(start).not.toHaveBeenCalled();
+  });
+});
+
+describe('releasePhoneFromRequest', () => {
+  it('retries the waiting copy at once after a release', async () => {
+    const retryNow = vi.fn();
+    const ok = await releasePhoneFromRequest({
+      releasePhone: () => Promise.resolve(true),
+      queue: { start: vi.fn(), cancel: vi.fn(), state: vi.fn(), retryNow },
+    });
+
+    expect(ok).toBe(true);
+    expect(retryNow).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the copy alone when nothing was released', async () => {
+    const retryNow = vi.fn();
+    const ok = await releasePhoneFromRequest({
+      releasePhone: () => Promise.resolve(false),
+      queue: { start: vi.fn(), cancel: vi.fn(), state: vi.fn(), retryNow },
+    });
+
+    expect(ok).toBe(false);
+    expect(retryNow).not.toHaveBeenCalled();
   });
 });
 

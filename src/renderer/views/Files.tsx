@@ -280,6 +280,7 @@ export function Files({ snapshot }: FilesProps) {
               onPickFile={setPicked}
               pickedId={picked?.id ?? null}
               reloadKey={reloadKey}
+              onReload={() => setReloadKey((key) => key + 1)}
               onLoaded={onTreeLoaded}
             />
           ) : null}
