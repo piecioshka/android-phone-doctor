@@ -6,11 +6,13 @@ import type { FilesContext } from '../../shared/files';
 import type { PortInfo, PortSnapshot } from '../../shared/types';
 import { InstallPrompt } from '../components/AdbGate';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { DestinationRow } from '../components/DestinationRow';
 import { SourceTag } from '../components/SourceTag';
 import { useT, type Lang, type TranslationKey } from '../i18n';
 import { formatBuild } from '../lib/build-info';
 import { THEMES, type Theme } from '../lib/theme';
 import { useAppVersion } from '../lib/useAppVersion';
+import { useFilesContext } from '../lib/useFilesContext';
 
 const ALWAYS_ALLOW = 'always allow';
 
@@ -25,39 +27,15 @@ interface SettingsProps {
   onHistoryCleared: () => void;
 }
 
-function useFilesContext(): [FilesContext | null, () => void] {
-  const [info, setInfo] = useState<FilesContext | null>(null);
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    void window.phoneDoctor.getFilesContext().then(setInfo);
-  }, [version]);
-  return [info, () => setVersion((value) => value + 1)];
-}
-
 function Destination(props: { info: FilesContext; onChanged: () => void }) {
   const t = useT();
-  const change = (): void => {
-    void window.phoneDoctor.chooseDestination().then(props.onChanged);
-  };
   return (
     <section className="card settings-destination">
       <h3 className="card-title">{t('settings.destination')}</h3>
-      <div className="option-row">
-        <span className="clip option-path" title={props.info.destination ?? ''}>
-          {props.info.destination ?? t('files.destinationNeedsPhone')}
-        </span>
-        <button
-          type="button"
-          className="button"
-          disabled={props.info.destination === null}
-          onClick={() => void window.phoneDoctor.revealDestination()}
-        >
-          {t('files.showInFinder')}
-        </button>
-        <button type="button" className="button" onClick={change}>
-          {t('files.change')}
-        </button>
-      </div>
+      <DestinationRow
+        destination={props.info.destination}
+        onChanged={props.onChanged}
+      />
     </section>
   );
 }

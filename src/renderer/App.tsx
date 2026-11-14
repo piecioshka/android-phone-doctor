@@ -85,7 +85,7 @@ function MainView(props: MainViewProps) {
       <Timeline events={backend.events} refresh={backend.refresh} />
     ),
     files: () => <Files snapshot={snapshot} />,
-    rescue: () => <Rescue />,
+    rescue: () => <Rescue snapshot={snapshot} />,
     battery: () => <Battery adb={adb} snapshot={snapshot} />,
     logs: () => <Logs adb={adb} snapshot={snapshot} />,
     account: () => <Account adb={adb} snapshot={snapshot} />,

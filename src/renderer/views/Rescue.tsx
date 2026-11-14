@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { isActiveStatus } from '../../shared/files';
+import { DestinationRow } from '../components/DestinationRow';
 import { JobProgress } from '../components/JobProgress';
 import { SourceTag } from '../components/SourceTag';
 import { useT } from '../i18n';
+import type { PortSnapshot } from '../../shared/types';
+import { useFilesContext } from '../lib/useFilesContext';
 import { hasJob, useJob } from '../lib/useJob';
 
 function useRescue(): [boolean, (enabled: boolean) => void] {
@@ -17,8 +20,13 @@ function useRescue(): [boolean, (enabled: boolean) => void] {
 }
 
 /** Rescue mode: copy only, and always off after the app starts. */
-export function Rescue() {
+interface RescueProps {
+  snapshot: PortSnapshot | null;
+}
+
+export function Rescue({ snapshot }: RescueProps) {
   const t = useT();
+  const [info, reloadInfo] = useFilesContext(snapshot);
   const job = useJob();
   const [enabled, setEnabled] = useRescue();
   const running = job !== null && isActiveStatus(job.status);
@@ -29,6 +37,13 @@ export function Rescue() {
         <SourceTag source="mtp" />
       </p>
       <p>{t('rescue.intro')}</p>
+      {info === null ? null : (
+        <DestinationRow
+          label={t('files.destination')}
+          destination={info.destination}
+          onChanged={reloadInfo}
+        />
+      )}
       <label className="radio rescue-toggle">
         <input
           type="checkbox"

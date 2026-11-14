@@ -185,3 +185,28 @@ test('the Photos and files view at 1150 px', async () => {
     path: join(process.cwd(), 'tmp', 'task7-files-1150.png'),
   });
 });
+
+test('Rescue mode shows the destination with Show in Finder and Change', async () => {
+  launched = await launchWithFakeHelper('normal');
+  const { app, page } = launched;
+  await openTab(page, 'Rescue mode');
+  const row = page.locator('.view .option-row');
+  await expect(row).toContainText('Destination folder');
+  await expect(row.locator('.option-path')).not.toBeEmpty();
+  await expect(row.getByRole('button', { name: 'Change' })).toBeEnabled();
+  await app.evaluate(({ shell }) => {
+    Object.assign(globalThis, { revealed: [] });
+    shell.showItemInFolder = (path) => {
+      Reflect.get(globalThis, 'revealed').push(path);
+    };
+  });
+  await row.getByRole('button', { name: 'Show in Finder' }).click();
+  await expect
+    .poll(() => app.evaluate(() => Reflect.get(globalThis, 'revealed')))
+    .toHaveLength(1);
+  setSnapshot(launched, { ...NO_PHONE, observedAt: 9 });
+  await expect(row).toContainText('Known once the phone is connected');
+  await expect(
+    row.getByRole('button', { name: 'Show in Finder' }),
+  ).toBeDisabled();
+});

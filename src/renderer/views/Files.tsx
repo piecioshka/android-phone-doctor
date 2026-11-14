@@ -8,12 +8,14 @@ import {
 } from '../../shared/files';
 import { normalizeRoots } from '../../shared/roots';
 import type { PortSnapshot } from '../../shared/types';
+import { DestinationRow } from '../components/DestinationRow';
 import { FileTree } from '../components/FileTree';
 import { HelperError } from '../components/HelperError';
 import { JobProgress } from '../components/JobProgress';
 import { RequiresHint } from '../components/RequiresHint';
 import { SourceTag } from '../components/SourceTag';
 import { isTranslationKey, useT } from '../i18n';
+import { useFilesContext } from '../lib/useFilesContext';
 import { hasJob, useJob } from '../lib/useJob';
 
 function mtpReady(snapshot: PortSnapshot | null): boolean {
@@ -26,17 +28,6 @@ function phoneOnUsb(snapshot: PortSnapshot | null): boolean {
 
 function isInside(path: string, parent: string): boolean {
   return path.startsWith(`${parent}/`);
-}
-
-function useContextInfo(
-  snapshot: PortSnapshot | null,
-): [FilesContext | null, () => void] {
-  const [info, setInfo] = useState<FilesContext | null>(null);
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    void window.phoneDoctor.getFilesContext().then(setInfo);
-  }, [snapshot?.observedAt, version]);
-  return [info, () => setVersion((value) => value + 1)];
 }
 
 function useSelection(initial: readonly string[]) {
@@ -110,7 +101,7 @@ interface OptionsProps {
   destination: string | null;
   mode: TransferMode;
   onMode: (mode: TransferMode) => void;
-  onChange: () => void;
+  onDestinationChanged: () => void;
 }
 
 function Options(props: OptionsProps) {
@@ -119,23 +110,11 @@ function Options(props: OptionsProps) {
   const reason = move.reasonKey;
   return (
     <div className="options">
-      <div className="option-row">
-        <span className="field-label">{t('files.destination')}</span>
-        <span className="clip option-path" title={props.destination ?? ''}>
-          {props.destination ?? t('files.destinationNeedsPhone')}
-        </span>
-        <button
-          type="button"
-          className="button"
-          disabled={props.destination === null}
-          onClick={() => void window.phoneDoctor.revealDestination()}
-        >
-          {t('files.showInFinder')}
-        </button>
-        <button type="button" className="button" onClick={props.onChange}>
-          {t('files.change')}
-        </button>
-      </div>
+      <DestinationRow
+        label={t('files.destination')}
+        destination={props.destination}
+        onChanged={props.onDestinationChanged}
+      />
       <fieldset className="mode-set">
         <legend>{t('files.mode')}</legend>
         <label className="radio">
@@ -223,18 +202,14 @@ function Actions(props: ActionsProps) {
   );
 }
 
-function useTransfer(info: FilesContext | null, onPicked: () => void) {
+function useTransfer(info: FilesContext | null) {
   const [picked, setPicked] = useState<TransferMode | null>(null);
   const changeMode = (next: TransferMode): void => setPicked(next);
   const mode = picked ?? info?.defaultAction ?? 'copy';
-  const pickFolder = (): void => {
-    void window.phoneDoctor.chooseDestination().then(onPicked);
-  };
   return {
     mode: info?.move.allowed === true ? mode : 'copy',
     destination: info?.destination ?? null,
     changeMode,
-    pickFolder,
   };
 }
 
@@ -244,14 +219,14 @@ interface FilesProps {
 
 export function Files({ snapshot }: FilesProps) {
   const t = useT();
-  const [info, reloadInfo] = useContextInfo(snapshot);
+  const [info, reloadInfo] = useFilesContext(snapshot);
   const job = useJob();
   const { selected, covered, toggle } = useSelection(DEFAULT_ROOTS);
   const [picked, setPicked] = useState<FileEntry | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const onTreeLoaded = useCallback(() => setRefreshing(false), []);
-  const transfer = useTransfer(info, reloadInfo);
+  const transfer = useTransfer(info);
   const active = job !== null && isActiveStatus(job.status);
   const ready = mtpReady(snapshot);
   const roots = normalizeRoots([...selected]);
@@ -278,7 +253,7 @@ export function Files({ snapshot }: FilesProps) {
           destination={transfer.destination}
           mode={transfer.mode}
           onMode={transfer.changeMode}
-          onChange={transfer.pickFolder}
+          onDestinationChanged={reloadInfo}
         />
       )}
       <Actions
