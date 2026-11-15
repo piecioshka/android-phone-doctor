@@ -69,34 +69,49 @@ describe('findPhoneHolders', () => {
 });
 
 describe('releasePhone', () => {
-  it('stops ptpcamerad while it holds the phone', async () => {
-    const stop = vi.fn(() => Promise.resolve());
-    const released = await releasePhone({
-      owners: () => Promise.resolve([SYSTEM_SERVICE]),
-      stop,
+  /** Owners as the registry reports them, one answer per call. */
+  function deps(answers: string[][], stop = vi.fn(() => Promise.resolve())) {
+    let call = 0;
+    const owners = vi.fn(() => {
+      const answer = answers[Math.min(call, answers.length - 1)] ?? [];
+      call += 1;
+      return Promise.resolve(answer);
     });
+    return { owners, stop, wait: () => Promise.resolve() };
+  }
 
-    expect(released).toBe(true);
-    expect(stop).toHaveBeenCalledTimes(1);
+  it('stops with SIGTERM when that is enough', async () => {
+    const release = deps([[SYSTEM_SERVICE], []]);
+
+    expect(await releasePhone(release)).toBe(true);
+    expect(release.stop.mock.calls).toEqual([['TERM']]);
+  });
+
+  it('follows with SIGKILL when ptpcamerad shrugs off SIGTERM', async () => {
+    const release = deps([[SYSTEM_SERVICE], [SYSTEM_SERVICE], []]);
+
+    expect(await releasePhone(release)).toBe(true);
+    expect(release.stop.mock.calls).toEqual([['TERM'], ['KILL']]);
+  });
+
+  it('reports failure while the registry still shows ptpcamerad', async () => {
+    const release = deps([[SYSTEM_SERVICE]]);
+
+    expect(await releasePhone(release)).toBe(false);
+    expect(release.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it('trusts the registry, not the exit code of killall', async () => {
+    const stop = vi.fn(() => Promise.reject(new Error('no process found')));
+    const release = deps([[SYSTEM_SERVICE], []], stop);
+
+    expect(await releasePhone(release)).toBe(true);
   });
 
   it('stops nothing when ptpcamerad does not hold the phone', async () => {
-    const stop = vi.fn(() => Promise.resolve());
-    const released = await releasePhone({
-      owners: () => Promise.resolve(['OpenMTP']),
-      stop,
-    });
+    const release = deps([['OpenMTP']]);
 
-    expect(released).toBe(false);
-    expect(stop).not.toHaveBeenCalled();
-  });
-
-  it('reports a failed stop', async () => {
-    const released = await releasePhone({
-      owners: () => Promise.resolve([SYSTEM_SERVICE]),
-      stop: () => Promise.reject(new Error('no process found')),
-    });
-
-    expect(released).toBe(false);
+    expect(await releasePhone(release)).toBe(false);
+    expect(release.stop).not.toHaveBeenCalled();
   });
 });

@@ -103,23 +103,50 @@ export async function findPhoneHolders(
   return owners.length > 0 ? owners : sources.running();
 }
 
+export type StopSignal = 'TERM' | 'KILL';
+
 export interface ReleaseDeps {
   owners: () => Promise<string[]>;
-  stop: () => Promise<void>;
+  stop: (signal: StopSignal) => Promise<void>;
+  wait: (ms: number) => Promise<void>;
 }
 
-async function stopSystemService(): Promise<void> {
-  await run('killall', [SYSTEM_SERVICE], { timeout: TIMEOUT_MS });
+/** Time macOS gets to let go of the interface after a signal. */
+const SETTLE_MS = 1000;
+
+async function stopSystemService(signal: StopSignal): Promise<void> {
+  await run('killall', [`-${signal}`, SYSTEM_SERVICE], {
+    timeout: TIMEOUT_MS,
+  });
 }
 
 const SYSTEM_RELEASE: ReleaseDeps = {
   owners: readMtpOwners,
   stop: stopSystemService,
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
 
+async function stillHeld(deps: ReleaseDeps): Promise<boolean> {
+  await deps.wait(SETTLE_MS);
+  return (await deps.owners()).includes(SYSTEM_SERVICE);
+}
+
+async function sendAndCheck(
+  deps: ReleaseDeps,
+  signal: StopSignal,
+): Promise<boolean> {
+  try {
+    await deps.stop(signal);
+  } catch {
+    // killall fails when the process is already gone; the registry decides.
+  }
+  return stillHeld(deps);
+}
+
 /**
- * Stops ptpcamerad, only while it holds the phone. It runs as the user and
- * macOS starts it again when needed. True when it was stopped.
+ * Stops ptpcamerad, only while it holds the phone. It shrugs off SIGTERM while
+ * it has the phone open, so SIGKILL follows. It runs as the user and macOS
+ * starts it again when needed. True once the registry shows it let go.
  */
 export async function releasePhone(
   deps: ReleaseDeps = SYSTEM_RELEASE,
@@ -128,10 +155,8 @@ export async function releasePhone(
   if (!owners.includes(SYSTEM_SERVICE)) {
     return false;
   }
-  try {
-    await deps.stop();
+  if (!(await sendAndCheck(deps, 'TERM'))) {
     return true;
-  } catch {
-    return false;
   }
+  return !(await sendAndCheck(deps, 'KILL'));
 }
