@@ -13,6 +13,8 @@ export interface QuitTargets {
   queue: { cancel: () => void };
   browser: { dispose: () => void };
   blocker: { release: () => void };
+  /** Lets launchd start ptpcamerad again if a release disabled it. */
+  service: { restore: () => void };
 }
 
 /** Everything that must stop when the app quits, so no helper is orphaned. */
@@ -20,6 +22,7 @@ export function stopOnQuit(targets: QuitTargets): void {
   targets.queue.cancel();
   targets.browser.dispose();
   targets.blocker.release();
+  targets.service.restore();
 }
 
 /** The Mac may sleep unless a copy is actively running. */

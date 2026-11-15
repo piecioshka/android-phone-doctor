@@ -174,7 +174,7 @@ export const en: Record<TranslationKey, string> = {
   'error.busy':
     'These programs are running and may be holding the phone: {names}. Close them and the copy goes on by itself.',
   'error.busySystemService':
-    'ptpcamerad, the macOS camera service, is holding the phone. Release the phone stops it, and macOS starts it again when it needs it.',
+    'ptpcamerad, the macOS camera service, is holding the phone. Release the phone stops it until the copy ends or the app quits, then macOS can start it again.',
   'error.release': 'Release the phone',
   'error.releasing': 'Releasing…',
   'error.releaseFailed':

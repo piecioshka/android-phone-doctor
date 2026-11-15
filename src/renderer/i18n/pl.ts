@@ -173,7 +173,7 @@ export const pl = {
   'error.busy':
     'Te programy działają i mogą trzymać telefon: {names}. Zamknij je, a kopiowanie ruszy samo.',
   'error.busySystemService':
-    'Telefon trzyma ptpcamerad, usługa aparatów w macOS. Przycisk „Zwolnij telefon” ją zatrzymuje, a macOS uruchomi ją ponownie, gdy będzie potrzebna.',
+    'Telefon trzyma ptpcamerad, usługa aparatów w macOS. Przycisk „Zwolnij telefon” zatrzymuje ją do końca kopiowania albo do zamknięcia apki, potem macOS znowu może ją uruchomić.',
   'error.release': 'Zwolnij telefon',
   'error.releasing': 'Zwalnianie…',
   'error.releaseFailed':

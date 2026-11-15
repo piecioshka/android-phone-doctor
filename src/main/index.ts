@@ -255,6 +255,7 @@ function startBackend(): void {
       queue: files.queue,
       browser: files.browser,
       blocker: { release: lifecycle.release },
+      service: { restore: files.restoreService },
     }),
   );
   const applySnapshot = (next: PortSnapshot): void => {

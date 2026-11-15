@@ -77,14 +77,25 @@ describe('releasePhone', () => {
       call += 1;
       return Promise.resolve(answer);
     });
-    return { owners, stop, wait: () => Promise.resolve() };
+    return {
+      owners,
+      stop,
+      disable: vi.fn(() => Promise.resolve()),
+      enable: vi.fn(),
+      wait: () => Promise.resolve(),
+    };
   }
 
-  it('stops with SIGTERM when that is enough', async () => {
+  it('disables the service before stopping it, and keeps it disabled', async () => {
     const release = deps([[SYSTEM_SERVICE], []]);
+    release.stop.mockImplementation(() => {
+      expect(release.disable).toHaveBeenCalled();
+      return Promise.resolve();
+    });
 
     expect(await releasePhone(release)).toBe(true);
     expect(release.stop.mock.calls).toEqual([['TERM']]);
+    expect(release.enable).not.toHaveBeenCalled();
   });
 
   it('follows with SIGKILL when ptpcamerad shrugs off SIGTERM', async () => {
@@ -99,6 +110,7 @@ describe('releasePhone', () => {
 
     expect(await releasePhone(release)).toBe(false);
     expect(release.stop).toHaveBeenCalledTimes(2);
+    expect(release.enable).toHaveBeenCalledTimes(1);
   });
 
   it('trusts the registry, not the exit code of killall', async () => {
@@ -113,5 +125,6 @@ describe('releasePhone', () => {
 
     expect(await releasePhone(release)).toBe(false);
     expect(release.stop).not.toHaveBeenCalled();
+    expect(release.disable).not.toHaveBeenCalled();
   });
 });

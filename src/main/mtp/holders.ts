@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { parseIoregOutput } from '../port/ioreg';
 import { HELPER_NAME } from './helper';
@@ -107,12 +107,20 @@ export type StopSignal = 'TERM' | 'KILL';
 
 export interface ReleaseDeps {
   owners: () => Promise<string[]>;
+  /** Keeps launchd from starting ptpcamerad again on the next IPC call. */
+  disable: () => Promise<void>;
+  enable: () => void;
   stop: (signal: StopSignal) => Promise<void>;
   wait: (ms: number) => Promise<void>;
 }
 
 /** Time macOS gets to let go of the interface after a signal. */
 const SETTLE_MS = 1000;
+const SERVICE_LABEL = 'com.apple.ptpcamerad';
+
+function serviceTarget(): string {
+  return `gui/${String(process.getuid?.() ?? 0)}/${SERVICE_LABEL}`;
+}
 
 async function stopSystemService(signal: StopSignal): Promise<void> {
   await run('killall', [`-${signal}`, SYSTEM_SERVICE], {
@@ -120,8 +128,28 @@ async function stopSystemService(signal: StopSignal): Promise<void> {
   });
 }
 
+/**
+ * Lets launchd start ptpcamerad again. Synchronous, so it also runs while the
+ * app quits. Enabling a service that is not disabled changes nothing.
+ */
+export function restoreSystemService(): void {
+  try {
+    execFileSync('launchctl', ['enable', serviceTarget()], {
+      timeout: TIMEOUT_MS,
+    });
+  } catch {
+    // Nothing else can be done; the next start of the app tries again.
+  }
+}
+
 const SYSTEM_RELEASE: ReleaseDeps = {
   owners: readMtpOwners,
+  disable: async () => {
+    await run('launchctl', ['disable', serviceTarget()], {
+      timeout: TIMEOUT_MS,
+    });
+  },
+  enable: restoreSystemService,
   stop: stopSystemService,
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
@@ -143,10 +171,18 @@ async function sendAndCheck(
   return stillHeld(deps);
 }
 
+async function stopUntilFree(deps: ReleaseDeps): Promise<boolean> {
+  if (!(await sendAndCheck(deps, 'TERM'))) {
+    return true;
+  }
+  return !(await sendAndCheck(deps, 'KILL'));
+}
+
 /**
- * Stops ptpcamerad, only while it holds the phone. It shrugs off SIGTERM while
- * it has the phone open, so SIGKILL follows. It runs as the user and macOS
- * starts it again when needed. True once the registry shows it let go.
+ * Stops ptpcamerad, only while it holds the phone. A plain kill is not enough:
+ * icdd wakes it again at once and it grabs the phone back, so launchd is told
+ * not to start it until `restoreSystemService`. True once the registry shows
+ * it let go; on failure the service is enabled again right away.
  */
 export async function releasePhone(
   deps: ReleaseDeps = SYSTEM_RELEASE,
@@ -155,8 +191,14 @@ export async function releasePhone(
   if (!owners.includes(SYSTEM_SERVICE)) {
     return false;
   }
-  if (!(await sendAndCheck(deps, 'TERM'))) {
-    return true;
+  try {
+    await deps.disable();
+  } catch {
+    // Still worth a try: the phone may be free long enough for the helper.
   }
-  return !(await sendAndCheck(deps, 'KILL'));
+  const freed = await stopUntilFree(deps);
+  if (!freed) {
+    deps.enable();
+  }
+  return freed;
 }

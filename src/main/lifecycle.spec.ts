@@ -45,14 +45,15 @@ describe('decideOnWindowClose', () => {
 });
 
 describe('stopOnQuit', () => {
-  it('cancels the copy, stops browsing helpers and releases the blocker', () => {
+  it('cancels the copy, stops helpers, releases the blocker and restores ptpcamerad', () => {
     const calls: string[] = [];
     stopOnQuit({
       queue: { cancel: () => calls.push('queue') },
       browser: { dispose: () => calls.push('browser') },
       blocker: { release: () => calls.push('blocker') },
+      service: { restore: () => calls.push('service') },
     });
-    expect(calls).toEqual(['queue', 'browser', 'blocker']);
+    expect(calls).toEqual(['queue', 'browser', 'blocker', 'service']);
   });
 });
 

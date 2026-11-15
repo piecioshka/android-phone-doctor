@@ -3,14 +3,23 @@ import { join } from 'node:path';
 import { app, BrowserWindow, dialog, shell } from 'electron';
 import { CHANNELS } from '../shared/api';
 import { MOVE_ENABLED } from '../shared/features';
-import type { CopyJobState, FilesContext } from '../shared/files';
+import {
+  isActiveStatus,
+  type CopyJobState,
+  type FilesContext,
+} from '../shared/files';
 import { stableUsbMs, type TimelineEvent } from '../shared/sessions';
 import type { PortSnapshot } from '../shared/types';
 import { registerFilesIpc } from './ipc';
 import { Browser } from './mtp/browse';
 import { deviceId } from './mtp/device-id';
 import { createSpawn, resolveHelperPath } from './mtp/helper';
-import { findPhoneHolders, releasePhone, SYSTEM_SERVICE } from './mtp/holders';
+import {
+  findPhoneHolders,
+  releasePhone,
+  restoreSystemService,
+  SYSTEM_SERVICE,
+} from './mtp/holders';
 import { moveAvailability } from './mtp/move-gate';
 import { CopyQueue, DEFAULT_ROOTS, defaultDestination } from './mtp/queue';
 import { RescueMode } from './rescue';
@@ -30,6 +39,8 @@ export interface FilesBackend {
   /** Exposed so quitting can stop their helper processes. */
   queue: Pick<CopyQueue, 'cancel'>;
   browser: Pick<Browser, 'dispose'>;
+  /** Lets launchd start ptpcamerad again; safe to call at any time. */
+  restoreService: () => void;
 }
 
 /** Test hook: pretend these programs hold the phone, instead of asking the system. */
@@ -41,6 +52,11 @@ function fakeHolders(): string[] | null {
 function busyFinder(): () => Promise<string[]> {
   const fake = fakeHolders();
   return fake === null ? findPhoneHolders : () => Promise.resolve(fake);
+}
+
+/** With the test hook launchd is never touched. */
+function restorer(): () => void {
+  return fakeHolders() === null ? restoreSystemService : () => undefined;
 }
 
 /** With the test hook nothing is stopped: the fake only answers. */
@@ -83,8 +99,14 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
     }),
   );
   const findBusy = busyFinder();
+  const restoreService = restorer();
+  // A crash or kill after a release left the service disabled: undo it.
+  restoreService();
   const queue = new CopyQueue({ spawn, appDataPath: userData, findBusy });
   queue.on('change', (job: CopyJobState) => {
+    if (!isActiveStatus(job.status)) {
+      restoreService();
+    }
     broadcastJob(job);
     deps.onJobChange?.(job);
   });
@@ -137,5 +159,6 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
     },
     queue,
     browser,
+    restoreService,
   };
 }
