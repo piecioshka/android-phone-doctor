@@ -42,31 +42,39 @@ function ownerName(owner: unknown): string | null {
   return match?.[1] ?? null;
 }
 
-/** Process names that hold an MTP interface, from `ioreg -a -r -c IOUSBHostInterface`. */
-export function parseMtpOwners(entries: unknown[]): string[] {
+/** Every process that claimed an MTP interface, the app's own helper too. */
+export function parseMtpClaims(entries: unknown[]): string[] {
   const owners = new Set<string>();
   for (const entry of entries.map(record)) {
-    const owner = entry.UsbExclusiveOwner;
-    const name = ownerName(owner);
-    if (name !== null && isMtpInterface(entry) && name !== HELPER_NAME) {
+    const name = ownerName(entry.UsbExclusiveOwner);
+    if (name !== null && isMtpInterface(entry)) {
       owners.add(name);
     }
   }
   return [...owners];
 }
 
+/** Other processes that hold an MTP interface, from `ioreg -a -r -c IOUSBHostInterface`. */
+export function parseMtpOwners(entries: unknown[]): string[] {
+  return parseMtpClaims(entries).filter((name) => name !== HELPER_NAME);
+}
+
 /** Read-only: asks the I/O registry who claimed the phone's MTP interface. */
-export async function readMtpOwners(): Promise<string[]> {
+export async function readMtpClaims(): Promise<string[]> {
   try {
     const { stdout } = await run(
       'ioreg',
       ['-a', '-r', '-c', 'IOUSBHostInterface'],
       { timeout: TIMEOUT_MS, maxBuffer: MAX_BUFFER, encoding: 'utf8' },
     );
-    return parseMtpOwners(parseIoregOutput(stdout));
+    return parseMtpClaims(parseIoregOutput(stdout));
   } catch {
     return [];
   }
+}
+
+export async function readMtpOwners(): Promise<string[]> {
+  return (await readMtpClaims()).filter((name) => name !== HELPER_NAME);
 }
 
 function isRunning(name: string): Promise<boolean> {
@@ -103,34 +111,34 @@ export async function findPhoneHolders(
   return owners.length > 0 ? owners : sources.running();
 }
 
-export type StopSignal = 'TERM' | 'KILL';
-
 export interface ReleaseDeps {
-  owners: () => Promise<string[]>;
-  /** Keeps launchd from starting ptpcamerad again on the next IPC call. */
-  disable: () => Promise<void>;
-  enable: () => void;
-  stop: (signal: StopSignal) => Promise<void>;
+  /** Every claim on the MTP interface, the app's helper included. */
+  claims: () => Promise<string[]>;
+  kill: () => Promise<void>;
   wait: (ms: number) => Promise<void>;
+  now: () => number;
 }
 
-/** Time macOS gets to let go of the interface after a signal. */
-const SETTLE_MS = 1000;
+/** How often the registry is checked while ptpcamerad is kept away. */
+const POLL_MS = 150;
+/** How long the first kill may take to free the phone. */
+const FREE_WITHIN_MS = 5000;
+/**
+ * How long ptpcamerad is kept away after that. launchd holds back a service
+ * that died within 10 s of its start, so a few quick kills keep it down long
+ * enough for the helper to claim the phone.
+ */
+const GUARD_MS = 30_000;
 const SERVICE_LABEL = 'com.apple.ptpcamerad';
 
 function serviceTarget(): string {
   return `gui/${String(process.getuid?.() ?? 0)}/${SERVICE_LABEL}`;
 }
 
-async function stopSystemService(signal: StopSignal): Promise<void> {
-  await run('killall', [`-${signal}`, SYSTEM_SERVICE], {
-    timeout: TIMEOUT_MS,
-  });
-}
-
 /**
- * Lets launchd start ptpcamerad again. Synchronous, so it also runs while the
- * app quits. Enabling a service that is not disabled changes nothing.
+ * Clears a launchd disable left by an earlier version of the release, which
+ * did not stop launchd anyway. Synchronous, so it also runs while the app
+ * quits. Enabling a service that is not disabled changes nothing.
  */
 export function restoreSystemService(): void {
   try {
@@ -143,62 +151,65 @@ export function restoreSystemService(): void {
 }
 
 const SYSTEM_RELEASE: ReleaseDeps = {
-  owners: readMtpOwners,
-  disable: async () => {
-    await run('launchctl', ['disable', serviceTarget()], {
-      timeout: TIMEOUT_MS,
-    });
+  claims: readMtpClaims,
+  kill: async () => {
+    await run('killall', ['-KILL', SYSTEM_SERVICE], { timeout: TIMEOUT_MS });
   },
-  enable: restoreSystemService,
-  stop: stopSystemService,
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  now: () => Date.now(),
 };
 
-async function stillHeld(deps: ReleaseDeps): Promise<boolean> {
-  await deps.wait(SETTLE_MS);
-  return (await deps.owners()).includes(SYSTEM_SERVICE);
-}
-
-async function sendAndCheck(
-  deps: ReleaseDeps,
-  signal: StopSignal,
-): Promise<boolean> {
+async function killQuietly(deps: ReleaseDeps): Promise<void> {
   try {
-    await deps.stop(signal);
+    await deps.kill();
   } catch {
     // killall fails when the process is already gone; the registry decides.
   }
-  return stillHeld(deps);
-}
-
-async function stopUntilFree(deps: ReleaseDeps): Promise<boolean> {
-  if (!(await sendAndCheck(deps, 'TERM'))) {
-    return true;
-  }
-  return !(await sendAndCheck(deps, 'KILL'));
 }
 
 /**
- * Stops ptpcamerad, only while it holds the phone. A plain kill is not enough:
- * icdd wakes it again at once and it grabs the phone back, so launchd is told
- * not to start it until `restoreSystemService`. True once the registry shows
- * it let go; on failure the service is enabled again right away.
+ * Kills ptpcamerad whenever it holds the phone, until `untilMs`. Ends early
+ * once the helper holds the phone, or, with `untilFree`, as soon as
+ * ptpcamerad does not. Resolves with whether the phone ended up free of it.
+ */
+async function keepAway(
+  deps: ReleaseDeps,
+  untilMs: number,
+  untilFree: boolean,
+): Promise<boolean> {
+  let free = false;
+  while (deps.now() < untilMs) {
+    const claims = await deps.claims();
+    if (claims.includes(HELPER_NAME)) {
+      return true;
+    }
+    free = !claims.includes(SYSTEM_SERVICE);
+    if (free && untilFree) {
+      return true;
+    }
+    if (!free) {
+      await killQuietly(deps);
+    }
+    await deps.wait(POLL_MS);
+  }
+  return free;
+}
+
+/**
+ * Kills ptpcamerad, only while it holds the phone. icdd wakes it again at
+ * once, so it keeps being killed in the background until the helper holds
+ * the phone or the guard runs out. True once the phone was free of it.
  */
 export async function releasePhone(
   deps: ReleaseDeps = SYSTEM_RELEASE,
 ): Promise<boolean> {
-  const owners = await deps.owners();
-  if (!owners.includes(SYSTEM_SERVICE)) {
+  const claims = await deps.claims();
+  if (!claims.includes(SYSTEM_SERVICE)) {
     return false;
   }
-  try {
-    await deps.disable();
-  } catch {
-    // Still worth a try: the phone may be free long enough for the helper.
-  }
-  const freed = await stopUntilFree(deps);
-  if (!freed) {
-    deps.enable();
+  const freed = await keepAway(deps, deps.now() + FREE_WITHIN_MS, true);
+  if (freed) {
+    void keepAway(deps, deps.now() + GUARD_MS, false);
   }
   return freed;
 }
