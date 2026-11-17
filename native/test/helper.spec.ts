@@ -205,6 +205,7 @@ describe('copy storage folders', () => {
     expect(named(result, 'skipped')).toHaveLength(copiedBefore.length);
     expect(readdirSync(destination)).toEqual([STORAGE]);
     expect(allFiles(destination)).toEqual(copiedBefore);
+    expect(existsSync(join(destination, STORAGE, MARKER))).toBe(true);
   });
 
   it('leaves both folders alone when the new one already exists', () => {
@@ -223,6 +224,17 @@ describe('copy storage folders', () => {
     expect(
       readFileSync(join(destination, STORAGE, 'DCIM', 'kept.jpg'), 'utf8'),
     ).toBe('kept');
+  });
+});
+
+describe('copy storage folder mark', () => {
+  it('marks a folder taken over even when no requested folder is found', () => {
+    seedFile(`${LEGACY_STORAGE}/DCIM/old.jpg`, 'old');
+
+    run(['copy', destination, 'Missing']);
+
+    expect(readdirSync(destination)).toEqual([STORAGE]);
+    expect(existsSync(join(destination, STORAGE, MARKER))).toBe(true);
   });
 });
 

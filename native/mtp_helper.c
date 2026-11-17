@@ -376,6 +376,14 @@ static void adopt_legacy_folder(const char *destination, uint32_t id, const char
     free(new_path);
 }
 
+static int storage_folder_exists(const char *destination, const char *name) {
+    char *path;
+    if (asprintf(&path, "%s/%s", destination, name) < 0) abort();
+    int exists = is_directory(path);
+    free(path);
+    return exists;
+}
+
 // An empty file that tells the app which folders of the destination came from a phone.
 static void mark_storage_folder(const char *destination, const char *name) {
     char *marker;
@@ -584,6 +592,8 @@ static void collect_roots(LIBMTP_mtpdevice_t *device, const char *destination, c
     for (LIBMTP_devicestorage_t *storage = device->storage; storage != NULL; storage = storage->next) {
         char *name = storage_folder(device, storage);
         adopt_legacy_folder(destination, storage->id, name);
+        // Listing a phone takes a while: mark a folder taken over before it, not after.
+        if (storage_folder_exists(destination, name)) mark_storage_folder(destination, name);
         int found = 0;
         for (int i = 0; i < root_count; i++) {
             if (collect_root(device, storage->id, name, roots[i])) {
