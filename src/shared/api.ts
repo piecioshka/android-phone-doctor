@@ -36,6 +36,8 @@ export const CHANNELS = {
   setRescue: 'phone-doctor:set-rescue',
   getRescue: 'phone-doctor:get-rescue',
   diskUsage: 'phone-doctor:disk-usage',
+  phoneModel: 'phone-doctor:phone-model',
+  phoneModelChanged: 'phone-doctor:phone-model-changed',
   adbState: 'phone-doctor:adb-state',
   adbChanged: 'phone-doctor:adb-changed',
   adbInstall: 'phone-doctor:adb-install',
@@ -107,6 +109,9 @@ export interface PhoneDoctorApi {
   getRescue(): Promise<boolean>;
   /** Size of the copied files and free space on the destination disk. */
   getDiskUsage(): Promise<DiskUsage>;
+  /** The model the phone on the port gave over MTP, now or earlier. */
+  getPhoneModel(): Promise<string | null>;
+  onPhoneModel(callback: (model: string | null) => void): () => void;
   getAdbState(): Promise<AdbState>;
   /** Called only after the user agreed to the download; true when adb works. */
   installAdb(): Promise<boolean>;

@@ -13,6 +13,7 @@ export const pl = {
   'topbar.theme': 'Przełącz motyw',
   'status.none': 'Brak telefonu',
   'status.controller': 'Port widzi urządzenie, bez połączenia danych',
+  'status.controllerNamed': 'Port widzi telefon {name}, bez połączenia danych',
   'status.usb': 'Telefon {name} podłączony przez USB',
   'status.transferOn': 'przesyłanie plików włączone',
   'status.transferOff': 'przesyłanie plików wyłączone',

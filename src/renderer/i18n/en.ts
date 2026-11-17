@@ -15,6 +15,7 @@ export const en: Record<TranslationKey, string> = {
   'topbar.theme': 'Toggle theme',
   'status.none': 'No phone',
   'status.controller': 'Port sees a device, no data connection',
+  'status.controllerNamed': 'Port sees a {name} phone, no data connection',
   'status.usb': '{name} phone connected over USB',
   'status.transferOn': 'file transfer on',
   'status.transferOff': 'file transfer off',

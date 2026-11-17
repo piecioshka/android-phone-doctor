@@ -3,9 +3,32 @@ import type { PortSnapshot, UsbDevice } from '../../shared/types';
 import { ANDROID_VENDORS } from '../../shared/vendors';
 import type { Translate, TranslationKey } from '../i18n';
 
-/** The maker when the vendor id is known, otherwise what the phone calls itself. */
-function phoneName(device: UsbDevice): string {
-  return ANDROID_VENDORS.get(device.vendorId) ?? device.name;
+/** Maker and model, without saying the maker twice when the model starts with it. */
+function withModel(maker: string | undefined, model: string | null): string {
+  if (model === null) {
+    return maker ?? '';
+  }
+  const repeats =
+    maker === undefined || model.toLowerCase().startsWith(maker.toLowerCase());
+  return repeats ? model : `${maker} ${model}`;
+}
+
+/** Maker and model when known, otherwise what the phone calls itself on USB. */
+function phoneName(device: UsbDevice, model: string | null): string {
+  const name = withModel(ANDROID_VENDORS.get(device.vendorId), model);
+  return name === '' ? device.name : name;
+}
+
+/** A port without a USB connection still tells the maker, and so a known model. */
+function controllerStatus(
+  vendorId: number,
+  model: string | null,
+  t: Translate,
+): string {
+  const name = withModel(ANDROID_VENDORS.get(vendorId), model);
+  return name === ''
+    ? t('status.controller')
+    : t('status.controllerNamed', { name });
 }
 
 /**
@@ -28,15 +51,16 @@ function transferKey(
 export function phoneStatus(
   snapshot: PortSnapshot | null,
   job: CopyJobState | null,
+  model: string | null,
   t: Translate,
 ): string {
   const state = snapshot?.state ?? { kind: 'none' };
   if (state.kind === 'usb') {
-    const phone = t('status.usb', { name: phoneName(state.device) });
+    const phone = t('status.usb', { name: phoneName(state.device, model) });
     return `${phone}, ${t(transferKey(state.device, job))}`;
   }
   if (state.kind === 'controller-only') {
-    return t('status.controller');
+    return controllerStatus(state.vendorId, model, t);
   }
   return t(state.kind === 'unknown-device' ? 'status.unknown' : 'status.none');
 }

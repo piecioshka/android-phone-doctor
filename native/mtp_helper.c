@@ -183,6 +183,17 @@ static LIBMTP_mtpdevice_t *open_device(LIBMTP_raw_device_t *raw, char *reason, s
     return device;
 }
 
+// The model comes with the device info read at open, so a locked phone gives it too.
+static void emit_device(LIBMTP_mtpdevice_t *device) {
+    char *model = LIBMTP_Get_Modelname(device);
+    if (model != NULL && model[0] != '\0') {
+        event_begin("device");
+        field_text("model", model);
+        event_end();
+    }
+    free(model);
+}
+
 static void emit_busy(const char *reason) {
     event_begin("busy");
     field_text("detail", reason[0] != '\0' ? reason : "unable to open the MTP device");
@@ -855,6 +866,7 @@ int main(int argc, char **argv) {
         emit_busy(reason);
         return EXIT_BUSY;
     }
+    emit_device(device);
     int result = command->run(device, argc - 2, argv + 2);
     LIBMTP_Release_Device(device);
     free(raw);

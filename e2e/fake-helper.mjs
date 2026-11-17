@@ -58,6 +58,7 @@ const TREE = new Map([
 ]);
 
 function info() {
+  emit({ event: 'device', model: 'SM-A515F' });
   emit({
     event: 'storage',
     id: 65537,

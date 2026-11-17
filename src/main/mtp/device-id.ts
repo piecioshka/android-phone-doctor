@@ -11,8 +11,13 @@ function hex4(value: number): string {
  * Stable and filesystem-safe name for one phone. The serial only enters as a
  * short hash, so the folder name does not reveal it.
  */
+/** What every phone of one make and product shares: the two USB ids. */
+export function deviceBase(vendorId: number, productId: number): string {
+  return `${hex4(vendorId)}-${hex4(productId)}`;
+}
+
 export function deviceId(device: UsbDevice): string {
-  const base = `${hex4(device.vendorId)}-${hex4(device.productId)}`;
+  const base = deviceBase(device.vendorId, device.productId);
   if (device.serial === undefined || device.serial === '') {
     return base;
   }

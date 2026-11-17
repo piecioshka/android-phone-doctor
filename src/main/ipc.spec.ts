@@ -112,6 +112,7 @@ describe('startCopyFromRequest', () => {
       context: vi.fn(),
       chooseDestination: vi.fn(),
       diskUsage: vi.fn(),
+      phoneModel: vi.fn(),
       currentSnapshot: () => snapshot,
       defaultDestination: () =>
         snapshot.state.kind === 'usb'

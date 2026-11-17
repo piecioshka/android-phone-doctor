@@ -96,6 +96,8 @@ export interface FilesIpcDeps {
   releasePhone: () => Promise<boolean>;
   /** Size of the copied files and free space, for the destination in use. */
   diskUsage: () => Promise<DiskUsage>;
+  /** The remembered model of the phone on the port, if it ever gave one. */
+  phoneModel: () => string | null;
 }
 
 function field(request: unknown, key: string): unknown {
@@ -226,6 +228,7 @@ export function registerFilesIpc(deps: FilesIpcDeps): void {
   );
   ipcMain.handle(CHANNELS.getRescue, () => deps.rescue.isEnabled());
   ipcMain.handle(CHANNELS.diskUsage, () => deps.diskUsage());
+  ipcMain.handle(CHANNELS.phoneModel, () => deps.phoneModel());
 }
 
 export interface AdbIpcDeps {

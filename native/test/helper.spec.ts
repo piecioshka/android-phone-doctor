@@ -655,6 +655,23 @@ describe('JSON output', () => {
   });
 });
 
+describe('device model', () => {
+  it('says the model first, even when the phone is locked', () => {
+    const result = run(['info'], {
+      FAKE_MODEL: 'SM-A515F',
+      FAKE_NO_STORAGE: '1',
+    });
+
+    expect(result.status).toBe(3);
+    expect(result.events).toEqual([{ event: 'device', model: 'SM-A515F' }]);
+  });
+
+  it('says nothing when the phone gives no model', () => {
+    expect(named(run(['info']), 'device')).toEqual([]);
+    expect(named(run(['info'], { FAKE_MODEL: '' }), 'device')).toEqual([]);
+  });
+});
+
 describe('info, children and thumb', () => {
   it('exits 3 from info when no storage is visible', () => {
     expect(run(['info'], { FAKE_NO_STORAGE: '1' }).status).toBe(3);

@@ -11,6 +11,7 @@ import { applyTheme, type Theme } from './lib/theme';
 import { useAdb } from './lib/useAdb';
 import { useBackend, type Backend } from './lib/useBackend';
 import { useJob } from './lib/useJob';
+import { usePhoneModel } from './lib/usePhoneModel';
 import { Account } from './views/Account';
 import { Battery } from './views/Battery';
 import { Files } from './views/Files';
@@ -101,6 +102,7 @@ export function App() {
   const backend = useBackend();
   const adb = useAdb();
   const job = useJob();
+  const model = usePhoneModel(backend.snapshot);
   useGlobalKeys(() => setSheetOpen(true));
   useDocumentLanguage(lang);
   const chooseLang = (next: Lang): void => {
@@ -119,7 +121,7 @@ export function App() {
     <LangContext.Provider value={lang}>
       <div className="app">
         <Topbar
-          status={phoneStatus(backend.snapshot, job, (key, params) =>
+          status={phoneStatus(backend.snapshot, job, model, (key, params) =>
             translate(lang, key, params),
           )}
           connected={backend.snapshot?.state.kind === 'usb'}

@@ -15,7 +15,7 @@ import { readDiskUsage } from './disk-usage';
 import { registerFilesIpc } from './ipc';
 import { Browser } from './mtp/browse';
 import { deviceId } from './mtp/device-id';
-import { createSpawn, resolveHelperPath } from './mtp/helper';
+import { createSpawn, resolveHelperPath, type HelperSpawn } from './mtp/helper';
 import {
   findPhoneHolders,
   releasePhone,
@@ -24,6 +24,7 @@ import {
 } from './mtp/holders';
 import { moveAvailability } from './mtp/move-gate';
 import { CopyQueue, DEFAULT_ROOTS, defaultDestination } from './mtp/queue';
+import { PhoneModels } from './phone-models';
 import { RescueMode } from './rescue';
 import type { SettingsStore } from './settings';
 
@@ -96,6 +97,55 @@ function sharedRead(
   };
 }
 
+/** Takes the model out of the helper's events; nobody else needs to see it. */
+function learningSpawn(
+  spawn: HelperSpawn,
+  onModel: (model: string) => void,
+): HelperSpawn {
+  return (args, handlers) =>
+    spawn(args, {
+      ...handlers,
+      onEvent: (event) => {
+        if (event.event === 'device') {
+          onModel(event.model);
+        } else {
+          handlers.onEvent(event);
+        }
+      },
+    });
+}
+
+function broadcastModel(model: string | null): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    win.webContents.send(CHANNELS.phoneModelChanged, model);
+  }
+}
+
+function helperSpawn(onModel: (model: string) => void): HelperSpawn {
+  const path = resolveHelperPath({
+    env: process.env,
+    packaged: app.isPackaged,
+    resourcesPath: process.resourcesPath,
+    root: app.getAppPath(),
+  });
+  return learningSpawn(createSpawn(path), onModel);
+}
+
+/** The helper spawn that remembers each phone's model, and the model to show now. */
+function modelAwareSpawn(
+  userData: string,
+  currentSnapshot: () => PortSnapshot,
+): { spawn: HelperSpawn; phoneModel: () => string | null } {
+  const models = new PhoneModels(join(userData, 'phone-models.json'));
+  const phoneModel = (): string | null => models.get(currentSnapshot().state);
+  const spawn = helperSpawn((model) => {
+    if (models.learn(currentSnapshot().state, model)) {
+      broadcastModel(phoneModel());
+    }
+  });
+  return { spawn, phoneModel };
+}
+
 async function pickFolder(): Promise<string | null> {
   const result = await dialog.showOpenDialog({
     properties: ['openDirectory', 'createDirectory'],
@@ -105,14 +155,7 @@ async function pickFolder(): Promise<string | null> {
 
 export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
   const userData = app.getPath('userData');
-  const spawn = createSpawn(
-    resolveHelperPath({
-      env: process.env,
-      packaged: app.isPackaged,
-      resourcesPath: process.resourcesPath,
-      root: app.getAppPath(),
-    }),
-  );
+  const { spawn, phoneModel } = modelAwareSpawn(userData, deps.currentSnapshot);
   const findBusy = busyFinder();
   const restoreService = restorer();
   // A crash or kill after a release left the service disabled: undo it.
@@ -166,6 +209,7 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
     exists: existsSync,
     reveal: (path) => shell.showItemInFolder(path),
     releasePhone: releaser(),
+    phoneModel,
     diskUsage: sharedRead(() =>
       queue.isCopying() ? queue.state().destination : resolved(),
     ),

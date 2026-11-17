@@ -32,6 +32,15 @@ const api: PhoneDoctorApi = {
   setRescue: (enabled) => ipcRenderer.invoke(CHANNELS.setRescue, enabled),
   getRescue: () => ipcRenderer.invoke(CHANNELS.getRescue),
   getDiskUsage: () => ipcRenderer.invoke(CHANNELS.diskUsage),
+  getPhoneModel: () => ipcRenderer.invoke(CHANNELS.phoneModel),
+  onPhoneModel: (callback) => {
+    const listener = (_event: unknown, model: string | null): void =>
+      callback(model);
+    ipcRenderer.on(CHANNELS.phoneModelChanged, listener);
+    return () => {
+      ipcRenderer.removeListener(CHANNELS.phoneModelChanged, listener);
+    };
+  },
   getAdbState: () => ipcRenderer.invoke(CHANNELS.adbState),
   installAdb: () => ipcRenderer.invoke(CHANNELS.adbInstall),
   listCaptures: () => ipcRenderer.invoke(CHANNELS.captures),

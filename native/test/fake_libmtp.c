@@ -114,6 +114,13 @@ LIBMTP_mtpdevice_t *LIBMTP_Open_Raw_Device_Uncached(LIBMTP_raw_device_t *raw) {
     return calloc(1, sizeof(LIBMTP_mtpdevice_t));
 }
 
+// Silent unless a test asks for a model, so the event lists of other tests stay as they are.
+char *LIBMTP_Get_Modelname(LIBMTP_mtpdevice_t *device) {
+    (void)device;
+    const char *model = getenv("FAKE_MODEL");
+    return model == NULL ? NULL : strdup(model);
+}
+
 int LIBMTP_Get_Storage(LIBMTP_mtpdevice_t *device, int const sort) {
     (void)sort;
     if (env_is_set("FAKE_NO_STORAGE")) return 0;

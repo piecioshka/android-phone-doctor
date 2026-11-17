@@ -31,6 +31,9 @@ test('the tree renders names as plain text', async () => {
   const { page } = launched;
   const tree = page.getByRole('list', { name: 'Phone storage' });
   await expect(tree).toContainText('Internal storage');
+  await expect(page.locator('.topbar-status')).toContainText(
+    'Samsung SM-A515F phone connected over USB, file transfer on',
+  );
   await expect(tree).toContainText('20.0 GB free of 64.0 GB');
   await expect(tree).toContainText('DCIM');
   await expect(tree).toContainText('notes.txt');

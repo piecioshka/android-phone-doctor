@@ -25,7 +25,9 @@ export type HelperEvent =
       size: number;
       mtime: number;
     }
-  | { event: 'thumb'; id: number };
+  | { event: 'thumb'; id: number }
+  /** Sent once the phone is open, before anything else; works on a locked phone. */
+  | { event: 'device'; model: string };
 
 export interface HelperHandlers {
   onEvent: (event: HelperEvent) => void;
@@ -119,6 +121,7 @@ const BUILDERS = new Map<string, (source: Source) => HelperEvent>([
     }),
   ],
   ['thumb', (s) => ({ event: 'thumb', id: readNumber(s, 'id') })],
+  ['device', (s) => ({ event: 'device', model: readText(s, 'model') })],
   [
     'finished',
     (s) => ({
