@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   PHONE_NOT_RESPONDING,
   type CopyJobState,
@@ -31,13 +32,22 @@ export function percentDone(done: number, total: number): number {
   return total > 0 ? Math.min(100, Math.floor((done / total) * 100)) : 0;
 }
 
-/** Three pulsing dots after the status while files are being copied. */
+const MAX_DOTS = 3;
+const DOT_STEP_MS = 500;
+
+/** Plain dots after the status while files are copied: one, two, three, one again. */
 function Dots() {
+  const [count, setCount] = useState(1);
+  useEffect(() => {
+    const timer = setInterval(
+      () => setCount((current) => (current % MAX_DOTS) + 1),
+      DOT_STEP_MS,
+    );
+    return () => clearInterval(timer);
+  }, []);
   return (
     <span className="dots" aria-hidden="true">
-      <span />
-      <span />
-      <span />
+      {'.'.repeat(count)}
     </span>
   );
 }
