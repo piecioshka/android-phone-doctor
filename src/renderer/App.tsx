@@ -1,15 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { AdbState } from '../shared/adb';
 import { REPO_URL } from '../shared/repo';
-import type { PortSnapshot } from '../shared/types';
 import { ShortcutSheet } from './components/ShortcutSheet';
 import { Sidebar, type TabId } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
-import { LangContext, translate, type Lang, type TranslationKey } from './i18n';
+import { LangContext, translate, type Lang } from './i18n';
+import { phoneStatus } from './lib/phone-status';
 import { loadLang, loadTheme, saveLang, saveTheme } from './lib/prefs';
 import { applyTheme, type Theme } from './lib/theme';
 import { useAdb } from './lib/useAdb';
 import { useBackend, type Backend } from './lib/useBackend';
+import { useJob } from './lib/useJob';
 import { Account } from './views/Account';
 import { Battery } from './views/Battery';
 import { Files } from './views/Files';
@@ -21,17 +22,6 @@ import { Settings } from './views/Settings';
 import { Timeline } from './views/Timeline';
 
 const TEXT_INPUTS = ['INPUT', 'TEXTAREA', 'SELECT'];
-
-function statusKey(snapshot: PortSnapshot | null): TranslationKey {
-  const kind = snapshot?.state.kind ?? 'none';
-  if (kind === 'usb') {
-    return 'status.usb';
-  }
-  if (kind === 'controller-only') {
-    return 'status.controller';
-  }
-  return kind === 'unknown-device' ? 'status.unknown' : 'status.none';
-}
 
 function useGlobalKeys(openSheet: () => void): void {
   useEffect(() => {
@@ -110,6 +100,7 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const [tab, setTab] = useState<TabId>('overview');
   const [sheetOpen, setSheetOpen] = useState(false);
+  const job = useJob();
   const backend = useBackend();
   const adb = useAdb();
   useGlobalKeys(() => setSheetOpen(true));
@@ -130,7 +121,9 @@ export function App() {
     <LangContext.Provider value={lang}>
       <div className="app">
         <Topbar
-          status={translate(lang, statusKey(backend.snapshot))}
+          status={phoneStatus(backend.snapshot, job, (key, params) =>
+            translate(lang, key, params),
+          )}
           connected={backend.snapshot?.state.kind === 'usb'}
           lang={lang}
           onToggleLang={toggleLang}
