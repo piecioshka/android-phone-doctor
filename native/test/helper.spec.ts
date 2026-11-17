@@ -17,8 +17,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 const NATIVE = fileURLToPath(new URL('..', import.meta.url));
 const BUILD = join(NATIVE, 'build');
 const HELPER = join(BUILD, 'phone-doctor-mtp-fake');
-const CAMERA = '00010001/DCIM/Camera';
-const PICTURES = '00010001/Pictures';
+const STORAGE = 'Internal "shared" storage';
+const CAMERA = `${STORAGE}/DCIM/Camera`;
+const PICTURES = `${STORAGE}/Pictures`;
+const MARKER = '.phone-doctor-storage';
+const LEGACY_STORAGE = '00010001';
 const FAST_STALL = { PHONE_DOCTOR_STALL_SECONDS: '1' };
 
 interface HelperEvent {
@@ -68,7 +71,10 @@ function first(result: Run, name: string): HelperEvent {
 
 function allFiles(directory: string): string[] {
   const entries = readdirSync(directory, { recursive: true, encoding: 'utf8' });
-  return entries.filter((entry) => statSync(join(directory, entry)).isFile());
+  return entries.filter(
+    (entry) =>
+      !entry.endsWith(MARKER) && statSync(join(directory, entry)).isFile(),
+  );
 }
 
 function partFiles(): string[] {
@@ -171,6 +177,52 @@ describe('copy order and selection', () => {
 
     expect(result.stdout).not.toContain('Device 0');
     expect(result.stderr).toContain('Device 0');
+  });
+});
+
+describe('copy storage folders', () => {
+  it('names the folder after the storage and marks it as its own', () => {
+    const result = copy();
+
+    expect(result.status).toBe(0);
+    expect(readdirSync(destination)).toEqual([STORAGE]);
+    expect(existsSync(join(destination, STORAGE, MARKER))).toBe(true);
+  });
+
+  it('takes over a folder named after the storage id and skips its files', () => {
+    copy();
+    const copiedBefore = allFiles(destination);
+    rmSync(join(destination, STORAGE, MARKER));
+    execFileSync('mv', [
+      join(destination, STORAGE),
+      join(destination, LEGACY_STORAGE),
+    ]);
+
+    const result = copy();
+
+    expect(result.status).toBe(0);
+    expect(named(result, 'copied')).toEqual([]);
+    expect(named(result, 'skipped')).toHaveLength(copiedBefore.length);
+    expect(readdirSync(destination)).toEqual([STORAGE]);
+    expect(allFiles(destination)).toEqual(copiedBefore);
+  });
+
+  it('leaves both folders alone when the new one already exists', () => {
+    seedFile(`${LEGACY_STORAGE}/DCIM/old.jpg`, 'old');
+    seedFile(`${STORAGE}/DCIM/kept.jpg`, 'kept');
+
+    const result = copy();
+
+    expect(result.status).toBe(0);
+    expect(
+      readFileSync(
+        join(destination, LEGACY_STORAGE, 'DCIM', 'old.jpg'),
+        'utf8',
+      ),
+    ).toBe('old');
+    expect(
+      readFileSync(join(destination, STORAGE, 'DCIM', 'kept.jpg'), 'utf8'),
+    ).toBe('kept');
   });
 });
 

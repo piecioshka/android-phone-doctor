@@ -50,6 +50,9 @@ enum {
     BUSY_DETAIL_SIZE = 1024,
 };
 
+// Keep in step with STORAGE_MARKER in src/main/disk-usage.ts.
+#define STORAGE_MARKER ".phone-doctor-storage"
+
 // A failed transfer where no problem with the Mac side could be found.
 enum { TRANSFER_FAILED = -1 };
 
@@ -310,11 +313,85 @@ static int find_folder(LIBMTP_mtpdevice_t *device, uint32_t storage, uint32_t pa
     return found;
 }
 
+// --- Storage folders -----------------------------------------------------------
+
+// The phone controls the description, so keep only what is safe as one folder name.
+static char *clean_description(const char *description) {
+    if (description == NULL) return NULL;
+    while (*description == ' ') description++;
+    char *name = strdup(description);
+    if (name == NULL) abort();
+    for (char *c = name; *c != '\0'; c++) {
+        if (*c == '/' || *c == ':' || (unsigned char)*c < 0x20) *c = '-';
+    }
+    trim_end(name);
+    if (!is_safe_name(name)) {
+        free(name);
+        return NULL;
+    }
+    return name;
+}
+
+static int has_description(const LIBMTP_devicestorage_t *storage, const char *name) {
+    char *other = clean_description(storage->StorageDescription);
+    int same = other != NULL && strcmp(other, name) == 0;
+    free(other);
+    return same;
+}
+
+// The folder of one storage: its description, such as "Internal storage". The id stands in
+// for a description that is missing or unsafe, and tells apart storages named alike.
+static char *storage_folder(LIBMTP_mtpdevice_t *device, const LIBMTP_devicestorage_t *storage) {
+    char *name = clean_description(storage->StorageDescription);
+    if (name == NULL) {
+        if (asprintf(&name, "%08x", storage->id) < 0) abort();
+        return name;
+    }
+    int alike = 0;
+    for (LIBMTP_devicestorage_t *other = device->storage; other != NULL; other = other->next) {
+        alike += has_description(other, name);
+    }
+    if (alike > 1) {
+        char *longer;
+        if (asprintf(&longer, "%s (%08x)", name, storage->id) < 0) abort();
+        free(name);
+        name = longer;
+    }
+    return name;
+}
+
+// Earlier versions named the folder after the storage id. Keep those files under the new
+// name, so that they are skipped and not copied a second time.
+static void adopt_legacy_folder(const char *destination, uint32_t id, const char *name) {
+    char *old_path;
+    char *new_path;
+    if (asprintf(&old_path, "%s/%08x", destination, id) < 0 || asprintf(&new_path, "%s/%s", destination, name) < 0) {
+        abort();
+    }
+    struct stat info;
+    if (strcmp(old_path, new_path) != 0 && is_directory(old_path) && lstat(new_path, &info) != 0) {
+        (void)rename(old_path, new_path);
+    }
+    free(old_path);
+    free(new_path);
+}
+
+// An empty file that tells the app which folders of the destination came from a phone.
+static void mark_storage_folder(const char *destination, const char *name) {
+    char *marker;
+    if (asprintf(&marker, "%s/%s/" STORAGE_MARKER, destination, name) < 0) abort();
+    if (make_parents(marker) == 0) {
+        int file = open(marker, O_WRONLY | O_CREAT, 0644);
+        if (file >= 0) close(file);
+    }
+    free(marker);
+}
+
 // Returns whether the root exists on this storage, adding its files if it does.
-static int collect_root(LIBMTP_mtpdevice_t *device, uint32_t storage, const char *root) {
+static int collect_root(LIBMTP_mtpdevice_t *device, uint32_t storage, const char *folder_name, const char *root) {
     char *segments = strdup(root);
-    char *prefix;
-    if (segments == NULL || asprintf(&prefix, "%08x", storage) < 0) abort();
+    char *prefix = strdup(folder_name);
+    if (segments == NULL || prefix == NULL) abort();
     uint32_t folder = LIBMTP_FILES_AND_FOLDERS_ROOT;
     int walked = 0, found = 1;
     char *cursor = NULL;
@@ -501,12 +578,21 @@ static int report_incomplete_listing(LIBMTP_mtpdevice_t *device, tally_t *tally)
 }
 
 // Marks in *missing the roots found on no storage.
-static void collect_roots(LIBMTP_mtpdevice_t *device, char *const *roots, int root_count, int *missing) {
-    for (int i = 0; i < root_count; i++) {
-        missing[i] = 1;
-        for (LIBMTP_devicestorage_t *storage = device->storage; storage != NULL; storage = storage->next) {
-            if (collect_root(device, storage->id, roots[i])) missing[i] = 0;
+static void collect_roots(LIBMTP_mtpdevice_t *device, const char *destination, char *const *roots, int root_count,
+                          int *missing) {
+    for (int i = 0; i < root_count; i++) missing[i] = 1;
+    for (LIBMTP_devicestorage_t *storage = device->storage; storage != NULL; storage = storage->next) {
+        char *name = storage_folder(device, storage);
+        adopt_legacy_folder(destination, storage->id, name);
+        int found = 0;
+        for (int i = 0; i < root_count; i++) {
+            if (collect_root(device, storage->id, name, roots[i])) {
+                missing[i] = 0;
+                found = 1;
+            }
         }
+        if (found) mark_storage_folder(destination, name);
+        free(name);
     }
 }
 
@@ -551,7 +637,7 @@ static int run_copy(LIBMTP_mtpdevice_t *device, int argc, char **argv) {
     int root_count = argc - 1;
     int *missing = calloc((size_t)root_count, sizeof *missing);
     if (missing == NULL) abort();
-    collect_roots(device, roots, root_count, missing);
+    collect_roots(device, argv[0], roots, root_count, missing);
     if (item_count == 0) return finish_with_no_files(device);
 
     if (defer_list != NULL) mark_deferred(defer_list);
