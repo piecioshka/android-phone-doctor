@@ -1,5 +1,14 @@
-/** Folders copied unless the user picks others. */
-export const DEFAULT_ROOTS: readonly string[] = ['DCIM', 'Pictures'];
+/**
+ * Folders copied unless the user picks others. A phone rarely has all of
+ * them: the ones it lacks are passed over without an error.
+ */
+export const DEFAULT_ROOTS: readonly string[] = [
+  'Android/media/com.whatsapp',
+  'DCIM',
+  'Download',
+  'Facebook Messenger',
+  'Pictures',
+];
 
 /** `detail` of a job waiting because the phone stopped answering over USB. */
 export const PHONE_NOT_RESPONDING = 'phone-not-responding';

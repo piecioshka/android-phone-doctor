@@ -208,7 +208,8 @@ export const en: Record<TranslationKey, string> = {
   'rescue.toggle': 'Copy photos as soon as the phone appears',
   'rescue.off': 'Off. It also switches off every time the app starts.',
   'rescue.armed': 'On. Waiting for the phone to appear with file transfer.',
-  'rescue.folders': 'Folders: DCIM and Pictures',
+  'rescue.folders':
+    'Folders, where the phone has them: DCIM, Pictures, Download, Facebook Messenger and WhatsApp (Android/media/com.whatsapp)',
   'rescue.copyOnly': 'Copy only',
   'adb.missing':
     'Android Phone Doctor needs the Android tool adb to read the phone, and it was not found on this Mac.',

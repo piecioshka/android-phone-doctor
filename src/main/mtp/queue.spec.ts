@@ -96,7 +96,13 @@ describe('defaults', () => {
     expect(defaultDestination('/Users/me', 'abc')).toBe(
       '/Users/me/Pictures/Android Phone Doctor/abc',
     );
-    expect(DEFAULT_ROOTS).toEqual(['DCIM', 'Pictures']);
+    expect(DEFAULT_ROOTS).toEqual([
+      'Android/media/com.whatsapp',
+      'DCIM',
+      'Download',
+      'Facebook Messenger',
+      'Pictures',
+    ]);
   });
 });
 

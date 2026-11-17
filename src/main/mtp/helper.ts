@@ -8,6 +8,8 @@ export type HelperEvent =
   | { event: 'listed'; total: number }
   | { event: 'copied'; path: string; size: number }
   | { event: 'skipped'; path: string }
+  /** A requested folder the phone does not have; not a failure. */
+  | { event: 'missing'; path: string }
   | { event: 'failed'; path: string; reason: string }
   | { event: 'finished'; copied: number; skipped: number; failed: number }
   | {
@@ -91,6 +93,7 @@ const BUILDERS = new Map<string, (source: Source) => HelperEvent>([
     }),
   ],
   ['skipped', (s) => ({ event: 'skipped', path: readText(s, 'path') })],
+  ['missing', (s) => ({ event: 'missing', path: readText(s, 'path') })],
   [
     'failed',
     (s) => ({

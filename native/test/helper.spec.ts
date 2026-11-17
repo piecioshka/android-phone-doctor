@@ -381,13 +381,16 @@ describe('copy roots', () => {
     ]);
   });
 
-  it('reports a missing root and still copies the others', () => {
+  it('names a folder the phone lacks without failing, and copies the others', () => {
     const result = run(['copy', destination, 'Nope/Deeper', 'Pictures']);
 
-    expect(result.status).toBe(5);
+    expect(result.status).toBe(0);
     expect(allFiles(destination)).toEqual([`${PICTURES}/shot.png`]);
-    expect(first(result, 'failed').path).toBe('Nope/Deeper');
-    expect(result.events.at(-1)).toMatchObject({ copied: 1, failed: 1 });
+    expect(named(result, 'missing')).toEqual([
+      { event: 'missing', path: 'Nope/Deeper' },
+    ]);
+    expect(named(result, 'failed')).toEqual([]);
+    expect(result.events.at(-1)).toMatchObject({ copied: 1, failed: 0 });
   });
 
   it('applies the name safety rules to every segment', () => {
@@ -402,7 +405,7 @@ describe('copy roots', () => {
   it('does not accept a file as a folder on the way', () => {
     const result = run(['copy', destination, 'Pictures/shot.png', 'DCIM']);
 
-    expect(first(result, 'failed').path).toBe('Pictures/shot.png');
+    expect(first(result, 'missing').path).toBe('Pictures/shot.png');
   });
 
   it('has nothing to copy when no root exists on an unlocked phone', () => {

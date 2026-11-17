@@ -208,7 +208,8 @@ export const pl = {
   'rescue.off': 'Wyłączony. Wyłącza się też przy każdym starcie aplikacji.',
   'rescue.armed':
     'Włączony. Czekam, aż telefon pojawi się z przesyłaniem plików.',
-  'rescue.folders': 'Foldery: DCIM i Pictures',
+  'rescue.folders':
+    'Foldery, o ile są na telefonie: DCIM, Pictures, Download, Facebook Messenger i WhatsApp (Android/media/com.whatsapp)',
   'rescue.copyOnly': 'Tylko kopiowanie',
   'adb.missing':
     'Android Phone Doctor potrzebuje narzędzia adb z Androida, żeby odczytać telefon, a nie znalazł go na tym Macu.',

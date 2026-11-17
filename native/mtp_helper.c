@@ -617,10 +617,30 @@ static void collect_roots(LIBMTP_mtpdevice_t *device, const char *destination, c
     }
 }
 
+static int is_safe_root(const char *root) {
+    char *segments = strdup(root);
+    if (segments == NULL) abort();
+    int safe = 1, count = 0;
+    char *cursor = NULL;
+    for (char *name = strtok_r(segments, "/", &cursor); name != NULL; name = strtok_r(NULL, "/", &cursor)) {
+        safe = safe && is_safe_name(name);
+        count++;
+    }
+    free(segments);
+    return safe && count > 0;
+}
+
+// A folder the phone does not have is no failure: the default list names folders only some
+// phones have. A root that breaks the name rules is refused and does count.
 static void report_missing_roots(char *const *roots, int root_count, const int *missing, tally_t *tally) {
     for (int i = 0; i < root_count; i++) {
-        if (missing[i]) {
-            emit_failed(roots[i], "folder not found on the phone");
+        if (!missing[i]) continue;
+        if (is_safe_root(roots[i])) {
+            event_begin("missing");
+            field_text("path", roots[i]);
+            event_end();
+        } else {
+            emit_failed(roots[i], "folder name not allowed");
             tally->failed++;
         }
     }
