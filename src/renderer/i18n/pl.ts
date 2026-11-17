@@ -147,6 +147,8 @@ export const pl = {
   'files.noRoots': 'Wybierz co najmniej jeden folder do skopiowania.',
   'files.selected': 'Wybrane foldery: {count}',
   'files.destinationNeedsPhone': 'Znany po podłączeniu telefonu',
+  'storage.internal': 'Pamięć wewnętrzna',
+  'storage.sdCard': 'Karta SD',
   'storage.space': 'wolne {free} z {total}',
   'tested.samsungOnly':
     'Dotąd testowane tylko na telefonach Samsung. Inne telefony mogą działać, ale nie zostało to sprawdzone.',

@@ -150,6 +150,8 @@ export const en: Record<TranslationKey, string> = {
   'files.noRoots': 'Pick at least one folder to copy.',
   'files.selected': 'Selected folders: {count}',
   'files.destinationNeedsPhone': 'Known once the phone is connected',
+  'storage.internal': 'Internal storage',
+  'storage.sdCard': 'SD card',
   'storage.space': '{free} free of {total}',
   'tested.samsungOnly':
     'Tested so far only on Samsung phones. Other phones may work, but this has not been checked.',

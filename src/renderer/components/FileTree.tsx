@@ -9,6 +9,7 @@ import type {
 import { isImageName } from '../../shared/images';
 import { useT } from '../i18n';
 import { spaceText } from '../lib/storage';
+import { storageLabel } from '../lib/storage-label';
 import { HelperError } from './HelperError';
 
 /** MTP's parent id for the top level; 0 would ask for every object, recursively. */
@@ -206,8 +207,8 @@ export function FileTree(props: TreeProps & { onLoaded: () => void }) {
       {storages.map((storage) => (
         <li key={storage.id}>
           <div className="tree-row tree-storage">
-            <span className="clip" title={storage.description}>
-              {storage.description}
+            <span className="clip" title={storageLabel(storage.description, t)}>
+              {storageLabel(storage.description, t)}
             </span>
             <span className="clip muted tree-space">
               {spaceText([storage], t)}
