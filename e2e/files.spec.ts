@@ -37,6 +37,10 @@ test('the tree renders names as plain text', async () => {
   await expect(tree).toContainText('20.0 GB free of 64.0 GB');
   await expect(tree).toContainText('DCIM');
   await expect(tree).toContainText('notes.txt');
+  await expect(page.locator('.actions')).toContainText('Selected folders: 2');
+  await expect(page.locator('.folders-missing')).toHaveText(
+    'Not on the phone: Android/media/com.whatsapp, Download, Facebook Messenger',
+  );
 
   await page.getByRole('button', { name: 'DCIM', exact: true }).click();
   await page.getByRole('button', { name: 'Camera', exact: true }).click();

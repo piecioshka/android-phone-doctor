@@ -36,7 +36,7 @@ export function Topbar(props: TopbarProps) {
       )}
       <span className="topbar-status" title={props.status}>
         <span className={props.connected ? 'dot dot-on' : 'dot'} />
-        {props.status}
+        <span className="topbar-status-text">{props.status}</span>
       </span>
       <div className="topbar-actions">
         <button

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   DEFAULT_ROOTS,
   isActiveStatus,
@@ -17,6 +17,7 @@ import { RequiresHint } from '../components/RequiresHint';
 import { RescueToggle } from '../components/RescueToggle';
 import { SourceTag } from '../components/SourceTag';
 import { isTranslationKey, useT } from '../i18n';
+import { useKnownFolders } from '../lib/known-folders';
 import { useFilesContext } from '../lib/useFilesContext';
 import { hasJob, useJob } from '../lib/useJob';
 
@@ -99,6 +100,10 @@ function Preview({ picked }: { picked: FileEntry | null }) {
 }
 
 interface OptionsProps {
+  /** Shown under the destination: sizes on this Mac. */
+  usage: ReactNode;
+  /** Shown beside the copy or move choice. */
+  rescue: ReactNode;
   info: FilesContext;
   destination: string | null;
   mode: TransferMode;
@@ -117,31 +122,35 @@ function Options(props: OptionsProps) {
         destination={props.destination}
         onChanged={props.onDestinationChanged}
       />
-      <fieldset className="mode-set">
-        <legend>{t('files.mode')}</legend>
-        <label className="radio">
-          <input
-            type="radio"
-            name="mode"
-            checked={props.mode === 'copy'}
-            onChange={() => props.onMode('copy')}
-          />
-          {t('files.modeCopy')}
-        </label>
-        <label className="radio">
-          <input
-            type="radio"
-            name="mode"
-            checked={props.mode === 'move'}
-            disabled={!move.allowed}
-            onChange={() => props.onMode('move')}
-          />
-          {t('files.modeMove')}
-        </label>
-        {reason !== null && isTranslationKey(reason) ? (
-          <p className="muted move-reason">{t(reason)}</p>
-        ) : null}
-      </fieldset>
+      {props.usage}
+      <div className="option-sets">
+        <fieldset className="mode-set">
+          <legend>{t('files.mode')}</legend>
+          <label className="radio">
+            <input
+              type="radio"
+              name="mode"
+              checked={props.mode === 'copy'}
+              onChange={() => props.onMode('copy')}
+            />
+            {t('files.modeCopy')}
+          </label>
+          <label className="radio">
+            <input
+              type="radio"
+              name="mode"
+              checked={props.mode === 'move'}
+              disabled={!move.allowed}
+              onChange={() => props.onMode('move')}
+            />
+            {t('files.modeMove')}
+          </label>
+          {reason !== null && isTranslationKey(reason) ? (
+            <p className="muted move-reason">{t(reason)}</p>
+          ) : null}
+        </fieldset>
+        {props.rescue}
+      </div>
     </div>
   );
 }
@@ -157,6 +166,8 @@ function isRefreshing(
 
 interface ActionsProps {
   roots: string[];
+  /** Selected folders the phone does not have; they are passed over. */
+  missing: string[];
   active: boolean;
   ready: boolean;
   /** Start needs a phone on USB, which also names the default folder. */
@@ -168,6 +179,7 @@ interface ActionsProps {
 
 function Actions(props: ActionsProps) {
   const t = useT();
+  const present = props.roots.length - props.missing.length;
   return (
     <div className="actions">
       <button
@@ -198,8 +210,13 @@ function Actions(props: ActionsProps) {
       <span className="muted">
         {props.roots.length === 0
           ? t('files.noRoots')
-          : t('files.selected', { count: props.roots.length })}
+          : t('files.selected', { count: present })}
       </span>
+      {props.missing.length === 0 ? null : (
+        <span className="muted clip folders-missing">
+          {t('files.notOnPhone', { names: props.missing.join(', ') })}
+        </span>
+      )}
     </div>
   );
 }
@@ -229,6 +246,7 @@ export function Files({ snapshot }: FilesProps) {
   const [refreshing, setRefreshing] = useState(false);
   const onTreeLoaded = useCallback(() => setRefreshing(false), []);
   const transfer = useTransfer(info);
+  const folders = useKnownFolders();
   const active = job !== null && isActiveStatus(job.status);
   const ready = mtpReady(snapshot);
   const roots = normalizeRoots([...selected]);
@@ -256,12 +274,13 @@ export function Files({ snapshot }: FilesProps) {
           mode={transfer.mode}
           onMode={transfer.changeMode}
           onDestinationChanged={reloadInfo}
+          usage={<DiskUsageNote job={job} destination={transfer.destination} />}
+          rescue={<RescueToggle running={active} />}
         />
       )}
-      <DiskUsageNote job={job} destination={transfer.destination} />
-      <RescueToggle running={active} />
       <Actions
         roots={roots}
+        missing={folders.missingOf(roots)}
         active={active}
         ready={ready}
         phone={phoneOnUsb(snapshot)}
@@ -286,6 +305,7 @@ export function Files({ snapshot }: FilesProps) {
               reloadKey={reloadKey}
               onReload={() => setReloadKey((key) => key + 1)}
               onLoaded={onTreeLoaded}
+              onTopLevel={folders.report}
             />
           ) : null}
         </div>

@@ -402,6 +402,9 @@ test.describe('Overview phone card', () => {
       'color',
       'rgb(90, 169, 255)',
     );
+    const model = started.page.locator('.field', { hasText: 'Model' });
+    await expect(model).toContainText('SM-A515F');
+    await expect(model.locator('.source-tag')).toHaveText('MTP');
     await expect(started.page.locator('.tested-note')).toHaveCount(0);
     await started.app.close();
   });

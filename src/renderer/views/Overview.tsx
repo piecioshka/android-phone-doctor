@@ -28,6 +28,8 @@ interface OverviewProps {
   events: TimelineEvent[];
   now: number;
   adb: AdbState | null;
+  /** The model the phone gave over MTP, now or earlier. */
+  model: string | null;
 }
 
 function Field(props: { label: string; children: ReactNode; source?: Source }) {
@@ -195,14 +197,37 @@ function modelText(props: PhoneProps | undefined): string | null {
     : `${props.manufacturer} ${props.model}`;
 }
 
+/** ADB names maker and model; without it the model the phone gave over MTP stands in. */
+function ModelField(props: {
+  adbModel: string | null;
+  mtpModel: string | null;
+  lastKnownAt: number | null;
+}) {
+  const t = useT();
+  if (props.adbModel === null && props.mtpModel !== null) {
+    return (
+      <Field label={t('field.model')} source="mtp">
+        {props.mtpModel}
+      </Field>
+    );
+  }
+  return (
+    <Field label={t('field.model')} source={sourceIf(props.adbModel)}>
+      <AdbValue value={props.adbModel} lastKnownAt={props.lastKnownAt} />
+    </Field>
+  );
+}
+
 function PhoneCard({
   state,
   adb,
   storages,
+  model,
 }: {
   state: PhoneState;
   adb: AdbState | null;
   storages: StorageInfo[] | null;
+  model: string | null;
 }) {
   const t = useT();
   const vendorId = vendorOf(state);
@@ -218,9 +243,11 @@ function PhoneCard({
       <Field label={t('field.manufacturer')} source="usb">
         {vendor ?? t('value.unknown')}
       </Field>
-      <Field label={t('field.model')} source={sourceIf(modelText(props))}>
-        <AdbValue value={modelText(props)} lastKnownAt={lastKnownAt} />
-      </Field>
+      <ModelField
+        adbModel={modelText(props)}
+        mtpModel={model}
+        lastKnownAt={lastKnownAt}
+      />
       <Field label={t('field.android')} source={sourceIf(props?.android)}>
         <AdbValue value={props?.android ?? null} lastKnownAt={lastKnownAt} />
       </Field>
@@ -267,6 +294,7 @@ export function Overview({
   events,
   now,
   adb,
+  model,
 }: OverviewProps) {
   const t = useT();
   const storages = useStorages(snapshot);
@@ -277,7 +305,12 @@ export function Overview({
       {snapshot ? (
         <div className="card-grid">
           <ConnectionCard snapshot={snapshot} />
-          <PhoneCard state={snapshot.state} adb={adb} storages={storages} />
+          <PhoneCard
+            state={snapshot.state}
+            adb={adb}
+            storages={storages}
+            model={model}
+          />
           <UserCard adb={adb} />
         </div>
       ) : null}

@@ -152,6 +152,7 @@ export const pl = {
   'files.cancel': 'Anuluj',
   'files.noRoots': 'Wybierz co najmniej jeden folder do skopiowania.',
   'files.selected': 'Wybrane foldery: {count}',
+  'files.notOnPhone': 'Nie ma na telefonie: {names}',
   'files.destinationNeedsPhone': 'Znany po podłączeniu telefonu',
   'storage.internal': 'Pamięć wewnętrzna',
   'storage.sdCard': 'Karta SD',
@@ -209,7 +210,7 @@ export const pl = {
   'rescue.armed':
     'Włączony. Czekam, aż telefon pojawi się z przesyłaniem plików.',
   'rescue.folders':
-    'Foldery, o ile są na telefonie: DCIM, Pictures, Download, Facebook Messenger i WhatsApp (Android/media/com.whatsapp)',
+    'Foldery, o ile są na telefonie: DCIM, Pictures, Download, Facebook Messenger, WhatsApp',
   'rescue.copyOnly': 'Tylko kopiowanie',
   'adb.missing':
     'Android Phone Doctor potrzebuje narzędzia adb z Androida, żeby odczytać telefon, a nie znalazł go na tym Macu.',

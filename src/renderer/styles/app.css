@@ -79,6 +79,12 @@ body {
   white-space: nowrap;
 }
 
+.topbar-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .dot {
   flex: none;
   width: 8px;
@@ -515,6 +521,14 @@ select:focus {
 .options {
   display: grid;
   gap: 8px;
+}
+
+/* The copy or move choice and Rescue mode, side by side while there is room. */
+.option-sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 8px;
+  align-items: start;
 }
 
 .option-row {

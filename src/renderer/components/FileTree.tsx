@@ -31,6 +31,8 @@ export interface TreeProps {
   reloadKey: number;
   /** Asks for a reload, after the phone was released. */
   onReload: () => void;
+  /** Told the folder names at the top of each storage, once they are read. */
+  onTopLevel: (storage: number, folders: string[]) => void;
 }
 
 type Loaded<T> = T | 'loading' | Problem;
@@ -132,9 +134,23 @@ function Folder(props: LevelProps & { entry: FileEntry }) {
   );
 }
 
+/** Passes the top of a storage up, so the view knows which folders exist. */
+function useTopLevelReport(props: LevelProps, children: Loaded<FileEntry[]>) {
+  const { storage, parentPath, onTopLevel } = props;
+  useEffect(() => {
+    if (parentPath === '' && Array.isArray(children)) {
+      onTopLevel(
+        storage,
+        children.filter((entry) => entry.folder).map((entry) => entry.name),
+      );
+    }
+  }, [storage, parentPath, onTopLevel, children]);
+}
+
 function Level(props: LevelProps) {
   const t = useT();
   const children = useChildren(props.storage, props.parentId, props.reloadKey);
+  useTopLevelReport(props, children);
   if (children === 'loading') {
     return <li className="tree-note muted">{t('files.loading')}</li>;
   }

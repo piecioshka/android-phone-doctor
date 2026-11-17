@@ -156,6 +156,7 @@ export const en: Record<TranslationKey, string> = {
   'files.cancel': 'Cancel',
   'files.noRoots': 'Pick at least one folder to copy.',
   'files.selected': 'Selected folders: {count}',
+  'files.notOnPhone': 'Not on the phone: {names}',
   'files.destinationNeedsPhone': 'Known once the phone is connected',
   'storage.internal': 'Internal storage',
   'storage.sdCard': 'SD card',
@@ -209,7 +210,7 @@ export const en: Record<TranslationKey, string> = {
   'rescue.off': 'Off. It also switches off every time the app starts.',
   'rescue.armed': 'On. Waiting for the phone to appear with file transfer.',
   'rescue.folders':
-    'Folders, where the phone has them: DCIM, Pictures, Download, Facebook Messenger and WhatsApp (Android/media/com.whatsapp)',
+    'Folders, where the phone has them: DCIM, Pictures, Download, Facebook Messenger, WhatsApp',
   'rescue.copyOnly': 'Copy only',
   'adb.missing':
     'Android Phone Doctor needs the Android tool adb to read the phone, and it was not found on this Mac.',

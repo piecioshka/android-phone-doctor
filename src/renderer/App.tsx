@@ -52,6 +52,8 @@ interface MainViewProps {
   tab: TabId;
   backend: Backend;
   adb: AdbState | null;
+  /** The model the phone gave over MTP, now or earlier. */
+  model: string | null;
   lang: Lang;
   onLang: (lang: Lang) => void;
   theme: Theme;
@@ -69,6 +71,7 @@ function MainView(props: MainViewProps) {
         events={backend.events}
         now={Date.now()}
         adb={adb}
+        model={props.model}
       />
     ),
     timeline: () => (
@@ -144,6 +147,7 @@ export function App() {
               tab={tab}
               backend={backend}
               adb={adb}
+              model={model}
               lang={lang}
               onLang={chooseLang}
               theme={theme}
