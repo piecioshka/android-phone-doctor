@@ -121,8 +121,14 @@ export function App() {
     <LangContext.Provider value={lang}>
       <div className="app">
         <Topbar
-          status={phoneStatus(backend.snapshot, job, model, (key, params) =>
-            translate(lang, key, params),
+          status={phoneStatus(
+            {
+              snapshot: backend.snapshot,
+              job,
+              model,
+              adb: adb?.availability ?? null,
+            },
+            (key, params) => translate(lang, key, params),
           )}
           connected={backend.snapshot?.state.kind === 'usb'}
           lang={lang}

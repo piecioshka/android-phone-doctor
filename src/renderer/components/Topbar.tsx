@@ -34,7 +34,7 @@ export function Topbar(props: TopbarProps) {
       {version === '' ? null : (
         <span className="topbar-version">v{version}</span>
       )}
-      <span className="topbar-status">
+      <span className="topbar-status" title={props.status}>
         <span className={props.connected ? 'dot dot-on' : 'dot'} />
         {props.status}
       </span>

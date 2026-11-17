@@ -6,7 +6,11 @@ import { phoneStatus } from './phone-status';
 
 const pl: Translate = (key, params) => translate('pl', key, params);
 
-function usb(vendorId: number, mtpAvailable: boolean): PortSnapshot {
+function usb(
+  vendorId: number,
+  mtpAvailable: boolean,
+  adbEnabled = false,
+): PortSnapshot {
   return {
     state: {
       kind: 'usb',
@@ -17,7 +21,7 @@ function usb(vendorId: number, mtpAvailable: boolean): PortSnapshot {
         name: 'Some_Android',
         modeKey: 'mode.mtp',
         interfaces: [],
-        adbEnabled: false,
+        adbEnabled,
         mtpAvailable,
       },
     },
@@ -49,69 +53,147 @@ function job(status: CopyJobState['status']): CopyJobState {
 
 describe('phoneStatus', () => {
   it('names the maker and says that file transfer is on', () => {
-    expect(phoneStatus(usb(0x04e8, true), null, null, pl)).toBe(
-      'Telefon Samsung podłączony przez USB, przesyłanie plików włączone',
+    expect(
+      phoneStatus(
+        { snapshot: usb(0x04e8, true), job: null, model: null, adb: null },
+        pl,
+      ),
+    ).toBe(
+      'Telefon Samsung podłączony przez USB, przesyłanie plików włączone, debugowanie USB wyłączone',
     );
   });
 
   it('falls back to the name the phone reports', () => {
-    expect(phoneStatus(usb(0xffff, true), null, null, pl)).toContain(
-      'Telefon Some_Android podłączony',
-    );
+    expect(
+      phoneStatus(
+        { snapshot: usb(0xffff, true), job: null, model: null, adb: null },
+        pl,
+      ),
+    ).toContain('Telefon Some_Android podłączony');
   });
 
   it('says that a charging-only phone has file transfer off', () => {
-    expect(phoneStatus(usb(0x04e8, false), null, null, pl)).toContain(
-      'przesyłanie plików wyłączone',
-    );
+    expect(
+      phoneStatus(
+        { snapshot: usb(0x04e8, false), job: null, model: null, adb: null },
+        pl,
+      ),
+    ).toContain('przesyłanie plików wyłączone');
   });
 
   it('says that the phone still has to allow file access', () => {
     expect(
-      phoneStatus(usb(0x04e8, true), job('needs-unlock'), null, pl),
+      phoneStatus(
+        {
+          snapshot: usb(0x04e8, true),
+          job: job('needs-unlock'),
+          model: null,
+          adb: null,
+        },
+        pl,
+      ),
     ).toContain('czeka na zgodę na dostęp do plików');
-    expect(phoneStatus(usb(0x04e8, true), job('running'), null, pl)).toContain(
-      'przesyłanie plików włączone',
-    );
+    expect(
+      phoneStatus(
+        {
+          snapshot: usb(0x04e8, true),
+          job: job('running'),
+          model: null,
+          adb: null,
+        },
+        pl,
+      ),
+    ).toContain('przesyłanie plików włączone');
   });
 
   it('adds the model the phone gave over MTP', () => {
-    expect(phoneStatus(usb(0x04e8, true), null, 'SM-A515F', pl)).toBe(
-      'Telefon Samsung SM-A515F podłączony przez USB, przesyłanie plików włączone',
+    expect(
+      phoneStatus(
+        {
+          snapshot: usb(0x04e8, true),
+          job: null,
+          model: 'SM-A515F',
+          adb: null,
+        },
+        pl,
+      ),
+    ).toBe(
+      'Telefon Samsung SM-A515F podłączony przez USB, przesyłanie plików włączone, debugowanie USB wyłączone',
     );
     expect(
-      phoneStatus(usb(0x18d1, true), null, 'Google Pixel 8', pl),
+      phoneStatus(
+        {
+          snapshot: usb(0x18d1, true),
+          job: null,
+          model: 'Google Pixel 8',
+          adb: null,
+        },
+        pl,
+      ),
     ).toContain('Telefon Google Pixel 8 podłączony');
-    expect(phoneStatus(usb(0xffff, true), null, 'Fairphone 5', pl)).toContain(
-      'Telefon Fairphone 5 podłączony',
-    );
+    expect(
+      phoneStatus(
+        {
+          snapshot: usb(0xffff, true),
+          job: null,
+          model: 'Fairphone 5',
+          adb: null,
+        },
+        pl,
+      ),
+    ).toContain('Telefon Fairphone 5 podłączony');
   });
 
   it('names the phone a port sees without a data connection', () => {
     const controller = controllerOnly(0x04e8);
-    expect(phoneStatus(controller, null, 'SM-A515F', pl)).toBe(
-      'Port widzi telefon Samsung SM-A515F, bez połączenia danych',
-    );
-    expect(phoneStatus(controller, null, null, pl)).toBe(
-      'Port widzi telefon Samsung, bez połączenia danych',
-    );
+    expect(
+      phoneStatus(
+        { snapshot: controller, job: null, model: 'SM-A515F', adb: null },
+        pl,
+      ),
+    ).toBe('Port widzi telefon Samsung SM-A515F, bez połączenia danych');
+    expect(
+      phoneStatus(
+        { snapshot: controller, job: null, model: null, adb: null },
+        pl,
+      ),
+    ).toBe('Port widzi telefon Samsung, bez połączenia danych');
     const unknownMaker = controllerOnly(0xffff);
-    expect(phoneStatus(unknownMaker, null, null, pl)).toBe(
-      'Port widzi urządzenie, bez połączenia danych',
+    expect(
+      phoneStatus(
+        { snapshot: unknownMaker, job: null, model: null, adb: null },
+        pl,
+      ),
+    ).toBe('Port widzi urządzenie, bez połączenia danych');
+  });
+
+  it('says whether USB debugging is on and allowed', () => {
+    const phone = usb(0x04e8, true, true);
+    const status = (adb: 'ready' | 'unauthorized' | 'no-adb'): string =>
+      phoneStatus({ snapshot: phone, job: null, model: null, adb }, pl);
+    expect(status('ready')).toContain('debugowanie USB włączone');
+    expect(status('no-adb')).toContain('debugowanie USB włączone');
+    expect(status('unauthorized')).toContain(
+      'debugowanie USB czeka na zgodę na telefonie',
     );
   });
 
   it('keeps the short texts without a phone on USB', () => {
-    expect(phoneStatus(null, null, null, pl)).toBe('Brak telefonu');
+    expect(
+      phoneStatus({ snapshot: null, job: null, model: null, adb: null }, pl),
+    ).toBe('Brak telefonu');
     expect(
       phoneStatus(
         {
-          state: { kind: 'unknown-device', port: 'p' },
-          ports: [],
-          observedAt: 1,
+          snapshot: {
+            state: { kind: 'unknown-device', port: 'p' },
+            ports: [],
+            observedAt: 1,
+          },
+          job: null,
+          model: null,
+          adb: null,
         },
-        null,
-        null,
         pl,
       ),
     ).toBe('Nieznane urządzenie');

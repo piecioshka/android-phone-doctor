@@ -1,3 +1,4 @@
+import type { AdbAvailability } from '../../shared/adb';
 import type { CopyJobState } from '../../shared/files';
 import type { PortSnapshot, UsbDevice } from '../../shared/types';
 import { ANDROID_VENDORS } from '../../shared/vendors';
@@ -47,17 +48,39 @@ function transferKey(
     : 'status.transferOn';
 }
 
+/**
+ * An ADB interface on USB means USB debugging is on. Developer options alone
+ * change nothing on USB, so they cannot be seen from the Mac.
+ */
+function debuggingKey(
+  device: UsbDevice,
+  adb: AdbAvailability | null,
+): TranslationKey {
+  if (!device.adbEnabled) {
+    return 'status.debuggingOff';
+  }
+  return adb === 'unauthorized'
+    ? 'status.debuggingWaiting'
+    : 'status.debuggingOn';
+}
+
+export interface PhoneStatusInput {
+  snapshot: PortSnapshot | null;
+  job: CopyJobState | null;
+  /** The model the phone gave over MTP, now or earlier. */
+  model: string | null;
+  /** What adb says about the phone; null until the backend answered. */
+  adb: AdbAvailability | null;
+}
+
 /** The one-line connection status shown in the top bar. */
-export function phoneStatus(
-  snapshot: PortSnapshot | null,
-  job: CopyJobState | null,
-  model: string | null,
-  t: Translate,
-): string {
+export function phoneStatus(input: PhoneStatusInput, t: Translate): string {
+  const { snapshot, job, model, adb } = input;
   const state = snapshot?.state ?? { kind: 'none' };
   if (state.kind === 'usb') {
     const phone = t('status.usb', { name: phoneName(state.device, model) });
-    return `${phone}, ${t(transferKey(state.device, job))}`;
+    const transfer = t(transferKey(state.device, job));
+    return `${phone}, ${transfer}, ${t(debuggingKey(state.device, adb))}`;
   }
   if (state.kind === 'controller-only') {
     return controllerStatus(state.vendorId, model, t);

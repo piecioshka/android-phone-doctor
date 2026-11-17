@@ -19,6 +19,10 @@ export const en: Record<TranslationKey, string> = {
   'status.usb': '{name} phone connected over USB',
   'status.transferOn': 'file transfer on',
   'status.transferOff': 'file transfer off',
+  'status.debuggingOn': 'USB debugging on',
+  'status.debuggingOff': 'USB debugging off',
+  'status.debuggingWaiting':
+    'USB debugging waits for you to allow it on the phone',
   'status.transferWaiting': 'waiting for you to allow file access',
   'status.unknown': 'Unknown device',
   'shortcuts.title': 'Keyboard shortcuts',
