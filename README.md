@@ -39,6 +39,8 @@ Android Phone Doctor turns those few seconds into a backup. It also tells you in
 <!-- prettier-ignore-start -->
 - 🔁 Keeps copying photos across restarts _(the copy carries on each time the phone reconnects)_
 - 🧩 Resumes without duplicates _(files already copied are skipped, so a loop never fills your disk)_
+- 📁 Photos, downloads and chat pictures by default _(DCIM, Pictures, Download, WhatsApp and Messenger, where the phone has them)_
+- 📊 Progress you can read _(percent done, the size of what is already on your Mac and the disk space left)_
 - 🩺 One-sentence verdict _(for example "dropped 5 times, median uptime 48 s", based on what the port really shows)_
 - 🔎 Every value shows its source _(`ioreg`, `USB`, `MTP` or `ADB`, and a missing value says how to get it)_
 - 🔌 Works without debugging enabled _(the USB port and file transfer are enough for a first look)_
@@ -54,6 +56,10 @@ Android Phone Doctor turns those few seconds into a backup. It also tells you in
 **Pick what to save.** Browse the phone like a folder, preview a picture, and choose where it goes.
 
 ![Photos and files tab with a picture preview](docs/screenshots/files.png)
+
+**Watch it land.** Percent done, files skipped because you already have them, and the space left on your disk.
+
+![Photos and files tab while a copy is running](docs/screenshots/copying.png)
 
 **See the pattern.** Every plug-in, drop and uptime period, so "it keeps dying" becomes a fact you can show.
 
@@ -103,7 +109,7 @@ Copying photos does not need adb. The **Battery**, **Logs and crashes** and **Ac
 
 ## Good to know 📝
 
-- This is an early version. The copy feature has not been verified on a real phone yet, so copy your most important photos twice if you can.
+- This is an early version. The copy has been verified on one Samsung phone so far, so check the copied folder before you wipe or hand in the phone.
 - Move (copy and then delete from the phone) is not available in this version. Android Phone Doctor never deletes anything from your phone.
 - Only a Samsung phone has been tested. Other Android phones should work.
 - Photos need an unlocked phone with the USB mode set to file transfer.
