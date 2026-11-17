@@ -31,7 +31,7 @@ Android Phone Doctor turns those few seconds into a backup. It also tells you in
 ## How it works 🔍
 
 1. **Plug in the phone** with a USB-C cable. No setup on the phone and no USB debugging.
-2. **Turn on Rescue mode.** The app waits in the menu bar, even with the window closed.
+2. **Turn on Rescue mode** in the Photos and files tab. The app waits in the menu bar, even with the window closed.
 3. **Let it loop.** Each time the phone comes up, more photos land on your Mac, and files already copied are skipped.
 
 ## Features ✨

@@ -4,7 +4,6 @@ export const en: Record<TranslationKey, string> = {
   'tab.overview': 'Overview',
   'tab.timeline': 'Timeline',
   'tab.files': 'Photos and files',
-  'tab.rescue': 'Rescue mode',
   'tab.battery': 'Battery',
   'tab.logs': 'Logs and crashes',
   'tab.account': 'Account and apps',
@@ -161,6 +160,9 @@ export const en: Record<TranslationKey, string> = {
   'move.disabled':
     'Move is turned off in this version, so the app never deletes anything from the phone.',
   'move.needsStableUsb': 'Move needs 10 minutes of uninterrupted USB first.',
+  'disk.copied': 'Files from the phone take up on this Mac: {size}',
+  'disk.free': 'Free disk space: {size}',
+  'disk.low': 'Low on space, the copy may stop.',
   'job.title': 'Copy progress',
   'job.status.waiting-for-phone': 'Waiting for the phone to come back',
   'job.status.needs-unlock': 'Waiting for you to unlock the phone',
@@ -197,13 +199,11 @@ export const en: Record<TranslationKey, string> = {
   'error.generic': 'The helper failed: {detail}',
   'error.genericNoDetail': 'The helper failed.',
   'error.destination': 'The destination folder is not writable: {detail}',
-  'rescue.intro':
-    'Rescue mode copies your photos as soon as the phone shows up with file transfer. It only copies and never deletes anything from the phone.',
+  'rescue.title': 'Rescue mode',
   'rescue.toggle': 'Copy photos as soon as the phone appears',
   'rescue.off': 'Off. It also switches off every time the app starts.',
   'rescue.armed': 'On. Waiting for the phone to appear with file transfer.',
   'rescue.folders': 'Folders: DCIM and Pictures',
-  'rescue.destination': 'Destination folder',
   'rescue.copyOnly': 'Copy only',
   'adb.missing':
     'Android Phone Doctor needs the Android tool adb to read the phone, and it was not found on this Mac.',

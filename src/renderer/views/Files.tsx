@@ -9,10 +9,12 @@ import {
 import { normalizeRoots } from '../../shared/roots';
 import type { PortSnapshot } from '../../shared/types';
 import { DestinationRow } from '../components/DestinationRow';
+import { DiskUsageNote } from '../components/DiskUsageNote';
 import { FileTree } from '../components/FileTree';
 import { HelperError } from '../components/HelperError';
 import { JobProgress } from '../components/JobProgress';
 import { RequiresHint } from '../components/RequiresHint';
+import { RescueToggle } from '../components/RescueToggle';
 import { SourceTag } from '../components/SourceTag';
 import { isTranslationKey, useT } from '../i18n';
 import { useFilesContext } from '../lib/useFilesContext';
@@ -256,6 +258,8 @@ export function Files({ snapshot }: FilesProps) {
           onDestinationChanged={reloadInfo}
         />
       )}
+      <DiskUsageNote job={job} destination={transfer.destination} />
+      <RescueToggle running={active} />
       <Actions
         roots={roots}
         active={active}

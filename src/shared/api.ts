@@ -2,6 +2,7 @@ import type { AdbState, CaptureSummary } from './adb';
 import type {
   BrowseResult,
   CopyJobState,
+  DiskUsage,
   FileEntry,
   FilesContext,
   StartCopyRequest,
@@ -34,6 +35,7 @@ export const CHANNELS = {
   jobChanged: 'phone-doctor:job-changed',
   setRescue: 'phone-doctor:set-rescue',
   getRescue: 'phone-doctor:get-rescue',
+  diskUsage: 'phone-doctor:disk-usage',
   adbState: 'phone-doctor:adb-state',
   adbChanged: 'phone-doctor:adb-changed',
   adbInstall: 'phone-doctor:adb-install',
@@ -103,6 +105,8 @@ export interface PhoneDoctorApi {
   onJob(callback: (job: CopyJobState) => void): () => void;
   setRescue(enabled: boolean): Promise<boolean>;
   getRescue(): Promise<boolean>;
+  /** Size of the copied files and free space on the destination disk. */
+  getDiskUsage(): Promise<DiskUsage>;
   getAdbState(): Promise<AdbState>;
   /** Called only after the user agreed to the download; true when adb works. */
   installAdb(): Promise<boolean>;

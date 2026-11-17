@@ -4,7 +4,6 @@ export type TabId =
   | 'overview'
   | 'timeline'
   | 'files'
-  | 'rescue'
   | 'battery'
   | 'logs'
   | 'account'
@@ -15,7 +14,6 @@ export const TABS: readonly TabId[] = [
   'overview',
   'timeline',
   'files',
-  'rescue',
   'battery',
   'logs',
   'account',
@@ -26,7 +24,6 @@ export const TABS: readonly TabId[] = [
 /** The transport a tab's content comes over, when it needs one. */
 const TAB_NEEDS: Partial<Record<TabId, 'adb' | 'mtp'>> = {
   files: 'mtp',
-  rescue: 'mtp',
   battery: 'adb',
   logs: 'adb',
   account: 'adb',

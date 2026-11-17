@@ -17,7 +17,6 @@ import { Files } from './views/Files';
 import { Logs } from './views/Logs';
 import { Overview } from './views/Overview';
 import { Report } from './views/Report';
-import { Rescue } from './views/Rescue';
 import { Settings } from './views/Settings';
 import { Timeline } from './views/Timeline';
 
@@ -75,7 +74,6 @@ function MainView(props: MainViewProps) {
       <Timeline events={backend.events} refresh={backend.refresh} />
     ),
     files: () => <Files snapshot={snapshot} />,
-    rescue: () => <Rescue snapshot={snapshot} />,
     battery: () => <Battery adb={adb} snapshot={snapshot} />,
     logs: () => <Logs adb={adb} snapshot={snapshot} />,
     account: () => <Account adb={adb} snapshot={snapshot} />,
@@ -100,9 +98,9 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const [tab, setTab] = useState<TabId>('overview');
   const [sheetOpen, setSheetOpen] = useState(false);
-  const job = useJob();
   const backend = useBackend();
   const adb = useAdb();
+  const job = useJob();
   useGlobalKeys(() => setSheetOpen(true));
   useDocumentLanguage(lang);
   const chooseLang = (next: Lang): void => {

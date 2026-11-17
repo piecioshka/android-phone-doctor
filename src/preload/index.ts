@@ -31,6 +31,7 @@ const api: PhoneDoctorApi = {
   },
   setRescue: (enabled) => ipcRenderer.invoke(CHANNELS.setRescue, enabled),
   getRescue: () => ipcRenderer.invoke(CHANNELS.getRescue),
+  getDiskUsage: () => ipcRenderer.invoke(CHANNELS.diskUsage),
   getAdbState: () => ipcRenderer.invoke(CHANNELS.adbState),
   installAdb: () => ipcRenderer.invoke(CHANNELS.adbInstall),
   listCaptures: () => ipcRenderer.invoke(CHANNELS.captures),

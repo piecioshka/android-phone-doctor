@@ -6,7 +6,7 @@ import {
   type AppLocation,
   type UninstallResult,
 } from '../shared/api';
-import type { FilesContext } from '../shared/files';
+import type { DiskUsage, FilesContext } from '../shared/files';
 import type {
   ExportReportResult,
   ReportData,
@@ -94,6 +94,8 @@ export interface FilesIpcDeps {
   reveal: (path: string) => void;
   /** Stops ptpcamerad only while it holds the phone; true when it did. */
   releasePhone: () => Promise<boolean>;
+  /** Size of the copied files and free space, for the destination in use. */
+  diskUsage: () => Promise<DiskUsage>;
 }
 
 function field(request: unknown, key: string): unknown {
@@ -223,6 +225,7 @@ export function registerFilesIpc(deps: FilesIpcDeps): void {
     setRescueFromRequest(deps, enabled),
   );
   ipcMain.handle(CHANNELS.getRescue, () => deps.rescue.isEnabled());
+  ipcMain.handle(CHANNELS.diskUsage, () => deps.diskUsage());
 }
 
 export interface AdbIpcDeps {

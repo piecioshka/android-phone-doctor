@@ -2,7 +2,6 @@ export const pl = {
   'tab.overview': 'Przegląd',
   'tab.timeline': 'Oś czasu',
   'tab.files': 'Zdjęcia i pliki',
-  'tab.rescue': 'Tryb ratunkowy',
   'tab.battery': 'Bateria',
   'tab.logs': 'Logi i awarie',
   'tab.account': 'Konto i aplikacje',
@@ -159,6 +158,9 @@ export const pl = {
     'Przenoszenie jest wyłączone w tej wersji, więc aplikacja niczego nie usuwa z telefonu.',
   'move.needsStableUsb':
     'Przenoszenie wymaga najpierw 10 minut nieprzerwanego USB.',
+  'disk.copied': 'Pliki z telefonu zajmują na tym komputerze: {size}',
+  'disk.free': 'Wolne miejsce na dysku: {size}',
+  'disk.low': 'Mało miejsca, kopiowanie może się przerwać.',
   'job.title': 'Postęp kopiowania',
   'job.status.waiting-for-phone': 'Czekam, aż telefon wróci',
   'job.status.needs-unlock': 'Czekam na odblokowanie telefonu',
@@ -197,14 +199,12 @@ export const pl = {
   'error.generic': 'Pomocnik zgłosił błąd: {detail}',
   'error.genericNoDetail': 'Pomocnik zgłosił błąd.',
   'error.destination': 'Nie można zapisywać w folderze docelowym: {detail}',
-  'rescue.intro':
-    'Tryb ratunkowy kopiuje zdjęcia, gdy tylko telefon pojawi się z przesyłaniem plików. Tylko kopiuje i niczego nie usuwa z telefonu.',
+  'rescue.title': 'Tryb ratunkowy',
   'rescue.toggle': 'Kopiuj zdjęcia, gdy tylko telefon się pojawi',
   'rescue.off': 'Wyłączony. Wyłącza się też przy każdym starcie aplikacji.',
   'rescue.armed':
     'Włączony. Czekam, aż telefon pojawi się z przesyłaniem plików.',
   'rescue.folders': 'Foldery: DCIM i Pictures',
-  'rescue.destination': 'Folder docelowy',
   'rescue.copyOnly': 'Tylko kopiowanie',
   'adb.missing':
     'Android Phone Doctor potrzebuje narzędzia adb z Androida, żeby odczytać telefon, a nie znalazł go na tym Macu.',

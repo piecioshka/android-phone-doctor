@@ -12,7 +12,6 @@ const TAB_NAMES = [
   'Overview',
   'Timeline',
   'Photos and files',
-  'Rescue mode',
   'Battery',
   'Logs and crashes',
   'Account and apps',
@@ -88,8 +87,8 @@ test('sidebar lists the nine tabs', async () => {
 
 test('sidebar tags the tabs that need ADB or MTP', async () => {
   const tags = launched.page.locator('.sidebar .tab-tag');
-  await expect(tags).toHaveText(['MTP', 'MTP', 'ADB', 'ADB', 'ADB']);
-  for (const name of ['Photos and files', 'Rescue mode']) {
+  await expect(tags).toHaveText(['MTP', 'ADB', 'ADB', 'ADB']);
+  for (const name of ['Photos and files']) {
     await expect(
       launched.page
         .getByRole('button', { name, exact: true })

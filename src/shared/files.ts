@@ -26,6 +26,14 @@ export interface CopyJobState {
   detail: string | null;
 }
 
+/** Disk numbers for the destination folder; null while it is not known. */
+export interface DiskUsage {
+  /** Bytes taken by everything copied from the phone so far. */
+  copiedBytes: number | null;
+  /** Bytes still free on the volume of the destination. */
+  freeBytes: number | null;
+}
+
 export interface StorageInfo {
   id: number;
   description: string;

@@ -60,6 +60,12 @@ test('Copy shows progress and ends done', async () => {
   await expect(page.locator('.job-done')).toHaveText(/\d of 3 files/);
   await expect(page.locator('.job-status')).toHaveText('Done');
   await expect(page.locator('.job-done')).toHaveText('3 of 3 files');
+  await expect(page.locator('.job-percent')).toHaveText('100%');
+  await expect(page.locator('.job-status .dots')).toHaveCount(0);
+  await expect(page.locator('.disk-copied')).toContainText('GB');
+  await expect(page.locator('.disk-free')).toContainText(
+    /Free disk space: \d+\.\d GB/,
+  );
   const shown = await page.locator('.option-path').innerText();
   await expect(page.locator('.job-destination')).toHaveText(
     `Saved in: ${shown}`,
@@ -208,10 +214,10 @@ test('the Photos and files view at 1150 px', async () => {
   });
 });
 
-test('Rescue mode shows the destination with Show in Finder and Change', async () => {
+test('the destination row has Show in Finder and Change', async () => {
   launched = await launchWithFakeHelper('normal');
   const { app, page } = launched;
-  await openTab(page, 'Rescue mode');
+  await openTab(page, 'Photos and files');
   const row = page.locator('.view .option-row');
   await expect(row).toContainText('Destination folder');
   await expect(row.locator('.option-path')).not.toBeEmpty();
@@ -231,4 +237,18 @@ test('Rescue mode shows the destination with Show in Finder and Change', async (
   await expect(
     row.getByRole('button', { name: 'Show in Finder' }),
   ).toBeDisabled();
+});
+
+test('Rescue mode lives in Photos and files and starts the copy', async () => {
+  await openFiles('normal');
+  const { page } = launched;
+  const toggle = page.getByRole('checkbox', {
+    name: 'Copy photos as soon as the phone appears',
+  });
+  await expect(toggle).not.toBeChecked();
+  // The switch is confirmed by the backend, so its state follows the click.
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(page.locator('.job-status')).toHaveText('Done');
+  await expect(page.locator('.job-done')).toHaveText('3 of 3 files');
 });

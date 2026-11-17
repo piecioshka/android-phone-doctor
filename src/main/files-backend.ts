@@ -6,10 +6,12 @@ import { MOVE_ENABLED } from '../shared/features';
 import {
   isActiveStatus,
   type CopyJobState,
+  type DiskUsage,
   type FilesContext,
 } from '../shared/files';
 import { stableUsbMs, type TimelineEvent } from '../shared/sessions';
 import type { PortSnapshot } from '../shared/types';
+import { readDiskUsage } from './disk-usage';
 import { registerFilesIpc } from './ipc';
 import { Browser } from './mtp/browse';
 import { deviceId } from './mtp/device-id';
@@ -79,6 +81,19 @@ function broadcastJob(job: CopyJobState): void {
   for (const win of BrowserWindow.getAllWindows()) {
     win.webContents.send(CHANNELS.jobChanged, job);
   }
+}
+
+/** One walk of the destination at a time, however often the window asks. */
+function sharedRead(
+  destination: () => string | null,
+): () => Promise<DiskUsage> {
+  let pending: Promise<DiskUsage> | null = null;
+  return () => {
+    pending ??= readDiskUsage(destination()).finally(() => {
+      pending = null;
+    });
+    return pending;
+  };
 }
 
 async function pickFolder(): Promise<string | null> {
@@ -151,6 +166,9 @@ export function startFilesBackend(deps: FilesBackendDeps): FilesBackend {
     exists: existsSync,
     reveal: (path) => shell.showItemInFolder(path),
     releasePhone: releaser(),
+    diskUsage: sharedRead(() =>
+      queue.isCopying() ? queue.state().destination : resolved(),
+    ),
   });
   return {
     handleSnapshot: (snapshot) => {

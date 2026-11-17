@@ -111,6 +111,7 @@ describe('startCopyFromRequest', () => {
       rescue: { setEnabled, isEnabled: () => true, handleSnapshot },
       context: vi.fn(),
       chooseDestination: vi.fn(),
+      diskUsage: vi.fn(),
       currentSnapshot: () => snapshot,
       defaultDestination: () =>
         snapshot.state.kind === 'usb'
