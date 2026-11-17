@@ -170,7 +170,7 @@ export const pl = {
   'job.status.destination-error': 'Nie można zapisać w folderze docelowym',
   'job.status.cancelled': 'Anulowano',
   'job.progress': '{done} z {total} plików',
-  'job.skipped': 'Już na komputerze: {count}',
+  'job.skipped': 'Pominięte, bo są już w folderze docelowym: {count}',
   'job.failed': 'Nieskopiowane: {count}',
   'job.current': 'Ostatni plik',
   'job.destination': 'Zapisano w',

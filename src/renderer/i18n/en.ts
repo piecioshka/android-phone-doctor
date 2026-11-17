@@ -171,7 +171,7 @@ export const en: Record<TranslationKey, string> = {
   'job.status.destination-error': 'Cannot write to the destination folder',
   'job.status.cancelled': 'Cancelled',
   'job.progress': '{done} of {total} files',
-  'job.skipped': 'Already on the Mac: {count}',
+  'job.skipped': 'Skipped, already in the destination folder: {count}',
   'job.failed': 'Not copied: {count}',
   'job.current': 'Last file',
   'job.destination': 'Saved in',

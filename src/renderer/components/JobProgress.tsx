@@ -26,6 +26,22 @@ function problemOf(job: CopyJobState): ProblemKind | undefined {
   return kind === 'error' && job.detail === null ? undefined : kind;
 }
 
+/** Whole percent of the files dealt with; 100 only when every file is. */
+export function percentDone(done: number, total: number): number {
+  return total > 0 ? Math.min(100, Math.floor((done / total) * 100)) : 0;
+}
+
+/** Three pulsing dots after the status while files are being copied. */
+function Dots() {
+  return (
+    <span className="dots" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </span>
+  );
+}
+
 export function JobProgress({ job }: { job: CopyJobState }) {
   const t = useT();
   const problem = problemOf(job);
@@ -35,13 +51,20 @@ export function JobProgress({ job }: { job: CopyJobState }) {
       <h3 className="section-title">{t('job.title')}</h3>
       <p className="job-status" data-status={job.status}>
         {t(statusKey(job.status))}
+        {job.status === 'running' ? <Dots /> : null}
       </p>
-      <progress
-        className="job-bar"
-        max={Math.max(job.total, 1)}
-        value={Math.min(done, Math.max(job.total, 1))}
-        aria-label={t('job.title')}
-      />
+      <div className="job-bar-row">
+        <div className="job-bar-wrap">
+          <progress
+            className="job-bar"
+            max={Math.max(job.total, 1)}
+            value={Math.min(done, Math.max(job.total, 1))}
+            aria-label={t('job.title')}
+          />
+          <span className="job-bar-ticks" aria-hidden="true" />
+        </div>
+        <span className="job-percent">{percentDone(done, job.total)}%</span>
+      </div>
       <p className="job-counts">
         <span className="job-done">
           {t('job.progress', { done, total: job.total })}
