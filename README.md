@@ -11,7 +11,7 @@ Plug the phone into your Mac and the app copies your pictures every time the pho
 <!-- prettier-ignore-start -->
 [![github-ci](https://github.com/piecioshka/android-phone-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/piecioshka/android-phone-doctor/actions/workflows/ci.yml)
 [![release](https://github.com/piecioshka/android-phone-doctor/actions/workflows/release.yml/badge.svg)](https://github.com/piecioshka/android-phone-doctor/actions/workflows/release.yml)
-![version](https://img.shields.io/badge/version-0.1.0-orange.svg)
+![version](https://img.shields.io/badge/version-1.0.0-orange.svg)
 [![Platforms](https://img.shields.io/badge/platforms-macOS-lightgrey?logo=apple)](#requirements-)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
 ![unofficial](https://img.shields.io/badge/not%20affiliated%20with-Google-555555.svg)
