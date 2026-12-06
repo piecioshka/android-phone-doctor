@@ -17,7 +17,7 @@
     "build": "electron-vite build",
     "bundle:native": "node scripts/bundle-native.mjs",
     "package": "npm run bundle:native && electron-vite build && electron-builder --mac --dir",
-    "package:dmg": "npm run bundle:native && electron-vite build && electron-builder --mac dmg",
+    "package:dmg": "npm run bundle:native && electron-vite build && electron-builder --mac dmg --publish never",
     "install:app": "node scripts/install-app.mjs",
     "e2e": "playwright test",
     "test": "vitest run",
