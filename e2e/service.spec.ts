@@ -57,8 +57,12 @@ async function saveReport(includeIdentifiers: boolean): Promise<string> {
   });
   const { page } = launched;
   // Wait until the accounts were read, so the report has something to hide.
+  // Accounts come only after the whole capture (19 fake adb calls, each a
+  // fresh node process), which takes longer than 5 s on a busy machine.
   await openTab(page, 'Account and apps');
-  await expect(page.locator('.account-table')).toContainText(EMAIL);
+  await expect(page.locator('.account-table')).toContainText(EMAIL, {
+    timeout: 20_000,
+  });
   await page.getByRole('button', { name: 'Report', exact: true }).click();
   if (includeIdentifiers) {
     await page
