@@ -380,6 +380,12 @@ export const en: Record<TranslationKey, string> = {
   'settings.confirmNo': 'Cancel',
   'settings.historyCleared': 'History cleared.',
   'settings.capturesCleared': 'Captures from the phone deleted.',
+  'settings.general': 'General',
+  'settings.openAtLogin': 'Open at login',
+  'settings.openAtLoginHelp':
+    'The app starts when you log in, so the timeline misses no plug-in.',
+  'settings.openAtLoginUnavailable':
+    'Available only in the app installed from a DMG.',
   'settings.uninstall': 'Uninstall',
   'settings.uninstallButton': 'Uninstall…',
   'settings.uninstallHelp':

@@ -24,6 +24,7 @@ import type { AdbService } from './adb/service';
 import { registerReportIpc, registerSettingsIpc } from './ipc';
 import { buildReportData } from './report/data';
 import { exportPdf } from './report/export';
+import { canOpenAtLogin, isOpenAtLogin, setOpenAtLogin } from './login-item';
 import type { SettingsStore } from './settings';
 import type { PortSnapshot } from '../shared/types';
 import { computeVerdict } from '../shared/verdict';
@@ -170,7 +171,11 @@ function uninstallOps(): UninstallOps {
       }
     },
     removeAfterExit,
-    quit: () => app.quit(),
+    quit: () => {
+      // The login item would otherwise point at an app that is gone.
+      setOpenAtLogin(false);
+      app.quit();
+    },
   };
 }
 
@@ -187,6 +192,9 @@ export function startServiceBackend(deps: ServiceBackendDeps): void {
     locations,
     reveal: revealLocation,
     canUninstall: () => canUninstall(uninstallContext()),
+    canOpenAtLogin,
+    openAtLogin: isOpenAtLogin,
+    setOpenAtLogin,
     uninstall: (request) =>
       uninstall(uninstallContext(), request, uninstallOps()),
   });

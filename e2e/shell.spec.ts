@@ -218,6 +218,33 @@ test('Settings ends with Data, Uninstall and About, in that order', async () => 
   expect(titles.slice(-3)).toEqual(['Data', 'Uninstall', 'About']);
 });
 
+test('Open at login is off in a development run and never touches the login items', async () => {
+  const { page, app } = launched;
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const checkbox = page.getByRole('checkbox', { name: 'Open at login' });
+  await expect(checkbox).toBeDisabled();
+  await expect(checkbox).not.toBeChecked();
+  await expect(page.locator('.settings-general')).toContainText(
+    'Available only in the app installed from a DMG.',
+  );
+  await app.evaluate(({ app: electronApp }) => {
+    const calls: unknown[] = [];
+    Object.assign(globalThis, { loginItemCalls: calls });
+    electronApp.setLoginItemSettings = (settings) => {
+      calls.push(settings);
+    };
+  });
+  const state = await page.evaluate(() =>
+    window.phoneDoctor.setOpenAtLogin(true),
+  );
+  expect(state).toBe(false);
+  const calls = await app.evaluate(
+    () =>
+      (globalThis as unknown as { loginItemCalls: unknown[] }).loginItemCalls,
+  );
+  expect(calls).toEqual([]);
+});
+
 test('Data lists the isolated data folder with Show in Finder', async () => {
   const { page, dir } = launched;
   await page.getByRole('button', { name: 'Settings', exact: true }).click();

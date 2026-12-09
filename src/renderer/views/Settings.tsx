@@ -259,6 +259,58 @@ function ThemeCard(props: SettingsProps) {
   );
 }
 
+interface OpenAtLogin {
+  available: boolean;
+  enabled: boolean;
+  change: (next: boolean) => void;
+}
+
+function useOpenAtLogin(): OpenAtLogin {
+  const [available, setAvailable] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const read = (): void => {
+      void window.phoneDoctor.canOpenAtLogin().then(setAvailable);
+      void window.phoneDoctor.getOpenAtLogin().then(setEnabled);
+    };
+    read();
+    // The option can also change in System Settings > General > Login Items.
+    window.addEventListener('focus', read);
+    return () => window.removeEventListener('focus', read);
+  }, []);
+  // Shows what the system accepted, not what was clicked.
+  const change = (next: boolean): void => {
+    void window.phoneDoctor.setOpenAtLogin(next).then(setEnabled);
+  };
+  return { available, enabled, change };
+}
+
+function GeneralCard() {
+  const t = useT();
+  const { available, enabled, change } = useOpenAtLogin();
+  return (
+    <section className="card settings-general">
+      <h3 className="card-title">{t('settings.general')}</h3>
+      <label className="radio open-at-login">
+        <input
+          type="checkbox"
+          checked={enabled}
+          disabled={!available}
+          onChange={(event) => change(event.target.checked)}
+        />
+        {t('settings.openAtLogin')}
+      </label>
+      <p className="muted">
+        {t(
+          available
+            ? 'settings.openAtLoginHelp'
+            : 'settings.openAtLoginUnavailable',
+        )}
+      </p>
+    </section>
+  );
+}
+
 function UninstallCard() {
   const t = useT();
   const [available, setAvailable] = useState(false);
@@ -337,6 +389,7 @@ export function Settings(props: SettingsProps) {
       <AccessoryCard snapshot={props.snapshot} />
       <Appearance {...props} />
       <ThemeCard {...props} />
+      <GeneralCard />
       <DataCard onHistoryCleared={props.onHistoryCleared} />
       <UninstallCard />
       <AboutCard />

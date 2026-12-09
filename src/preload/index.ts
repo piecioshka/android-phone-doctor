@@ -51,6 +51,10 @@ const api: PhoneDoctorApi = {
   clearCaptures: () => ipcRenderer.invoke(CHANNELS.clearCaptures),
   getAppVersion: () => ipcRenderer.invoke(CHANNELS.appVersion),
   canUninstall: () => ipcRenderer.invoke(CHANNELS.canUninstall),
+  canOpenAtLogin: () => ipcRenderer.invoke(CHANNELS.canOpenAtLogin),
+  getOpenAtLogin: () => ipcRenderer.invoke(CHANNELS.openAtLogin),
+  setOpenAtLogin: (enabled) =>
+    ipcRenderer.invoke(CHANNELS.setOpenAtLogin, enabled),
   getLocations: () => ipcRenderer.invoke(CHANNELS.locations),
   revealLocation: (path) => ipcRenderer.invoke(CHANNELS.revealLocation, path),
   uninstall: (texts) => ipcRenderer.invoke(CHANNELS.uninstall, texts),

@@ -109,11 +109,13 @@ describe('trayIconPath', () => {
 });
 
 describe('background operation', () => {
-  it('never registers a login item', () => {
-    const offenders = sourceFiles('src').filter((path) =>
+  it('registers a login item only through the Open at login option', () => {
+    const callers = sourceFiles('src').filter((path) =>
       readFileSync(path, 'utf8').includes('setLoginItemSettings'),
     );
-    expect(offenders).toEqual([]);
+    expect(callers.map((path) => path.split('/').pop())).toEqual([
+      'login-item.ts',
+    ]);
   });
 });
 

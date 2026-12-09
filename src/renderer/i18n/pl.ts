@@ -380,6 +380,12 @@ export const pl = {
   'settings.confirmNo': 'Anuluj',
   'settings.historyCleared': 'Historia usunięta.',
   'settings.capturesCleared': 'Zapisy z telefonu usunięte.',
+  'settings.general': 'Ogólne',
+  'settings.openAtLogin': 'Uruchamiaj przy logowaniu',
+  'settings.openAtLoginHelp':
+    'Aplikacja startuje po zalogowaniu, więc oś czasu nie gubi żadnego podłączenia.',
+  'settings.openAtLoginUnavailable':
+    'Dostępne tylko w aplikacji zainstalowanej z DMG.',
   'settings.uninstall': 'Odinstaluj',
   'settings.uninstallButton': 'Odinstaluj…',
   'settings.uninstallHelp':

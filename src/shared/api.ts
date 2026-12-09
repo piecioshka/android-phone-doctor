@@ -50,6 +50,9 @@ export const CHANNELS = {
   locations: 'phone-doctor:locations',
   revealLocation: 'phone-doctor:reveal-location',
   canUninstall: 'phone-doctor:can-uninstall',
+  canOpenAtLogin: 'phone-doctor:can-open-at-login',
+  openAtLogin: 'phone-doctor:open-at-login',
+  setOpenAtLogin: 'phone-doctor:set-open-at-login',
   uninstall: 'phone-doctor:uninstall',
   exportReport: 'phone-doctor:export-report',
 } as const;
@@ -131,6 +134,11 @@ export interface PhoneDoctorApi {
   /** Shows a location in Finder; false for a path the app does not own. */
   revealLocation(path: string): Promise<boolean>;
   canUninstall(): Promise<boolean>;
+  /** False outside the installed app, where the login items stay untouched. */
+  canOpenAtLogin(): Promise<boolean>;
+  getOpenAtLogin(): Promise<boolean>;
+  /** Resolves with the state the system reports after the change. */
+  setOpenAtLogin(enabled: boolean): Promise<boolean>;
   /** Asks in a native dialog, then moves the app and its files to the Trash. */
   uninstall(texts: UninstallTexts): Promise<UninstallResult>;
   /** Asks where to save, then writes the PDF; resolves with the file name. */

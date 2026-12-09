@@ -271,6 +271,10 @@ export interface SettingsIpcDeps {
   locations: () => AppLocation[];
   reveal: (path: string) => void;
   canUninstall: () => boolean;
+  canOpenAtLogin: () => boolean;
+  openAtLogin: () => boolean;
+  /** Gets the value from the renderer, unchecked. */
+  setOpenAtLogin: (enabled: unknown) => boolean;
   /** Gets the dialog texts from the renderer, unchecked. */
   uninstall: (request: unknown) => Promise<UninstallResult>;
 }
@@ -298,6 +302,11 @@ export function registerSettingsIpc(deps: SettingsIpcDeps): void {
   ipcMain.handle(CHANNELS.clearCaptures, () => deps.clearCaptures());
   ipcMain.handle(CHANNELS.appVersion, () => deps.appVersion());
   ipcMain.handle(CHANNELS.canUninstall, () => deps.canUninstall());
+  ipcMain.handle(CHANNELS.canOpenAtLogin, () => deps.canOpenAtLogin());
+  ipcMain.handle(CHANNELS.openAtLogin, () => deps.openAtLogin());
+  ipcMain.handle(CHANNELS.setOpenAtLogin, (_event, enabled: unknown) =>
+    deps.setOpenAtLogin(enabled),
+  );
   ipcMain.handle(CHANNELS.locations, () => deps.locations());
   ipcMain.handle(CHANNELS.revealLocation, (_event, path: unknown) =>
     revealLocationFromRequest(deps, path),

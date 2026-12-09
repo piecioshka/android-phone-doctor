@@ -45,7 +45,8 @@ npm run dev
 ## Background operation
 
 - Closing the window hides it (`decideOnWindowClose`). The app keeps recording the timeline and keeps any copy going until an explicit quit (the tray's Quit, the app menu, Cmd+Q, logout or shutdown) ends it. Quitting cancels the copy, which stops the helper process, and stops the browsing helpers and the sleep blocker.
-- The tray icon (or the dock icon) reopens the window. There is no login item.
+- The tray icon (or the dock icon) reopens the window.
+- Open at login (Settings > General, `src/main/login-item.ts`) is off by default and works only in the installed app; a development run never touches the login items. Uninstall turns it off.
 - Sleep is blocked (`powerSaveBlocker`) only while a copy is `running`.
 - The tray icon is a template image rendered from `build/tray-icon.svg`:
 
