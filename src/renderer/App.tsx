@@ -23,7 +23,16 @@ import { Timeline } from './views/Timeline';
 
 const TEXT_INPUTS = ['INPUT', 'TEXTAREA', 'SELECT'];
 
-function useGlobalKeys(openSheet: () => void): void {
+/** Plain `d`: not a shortcut such as Cmd+D, not held down, not under a modal dialog. */
+function isThemeKey(event: KeyboardEvent): boolean {
+  return (
+    event.key.toLowerCase() === 'd' &&
+    !(event.metaKey || event.ctrlKey || event.altKey || event.repeat) &&
+    document.querySelector('dialog[open]') === null
+  );
+}
+
+function useGlobalKeys(openSheet: () => void, toggleTheme: () => void): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === 'Tab') {
@@ -36,10 +45,13 @@ function useGlobalKeys(openSheet: () => void): void {
       if (event.key === '?' && !typing) {
         openSheet();
       }
+      if (isThemeKey(event) && !typing) {
+        toggleTheme();
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [openSheet]);
+  }, [openSheet, toggleTheme]);
 }
 
 function useDocumentLanguage(lang: Lang): void {
@@ -106,7 +118,6 @@ export function App() {
   const adb = useAdb();
   const job = useJob();
   const model = usePhoneModel(backend.snapshot);
-  useGlobalKeys(() => setSheetOpen(true));
   useDocumentLanguage(lang);
   const chooseLang = (next: Lang): void => {
     saveLang(next);
@@ -120,6 +131,7 @@ export function App() {
   const toggleLang = (): void => chooseLang(lang === 'pl' ? 'en' : 'pl');
   const toggleTheme = (): void =>
     chooseTheme(theme === 'dark' ? 'light' : 'dark');
+  useGlobalKeys(() => setSheetOpen(true), toggleTheme);
   return (
     <LangContext.Provider value={lang}>
       <div className="app">

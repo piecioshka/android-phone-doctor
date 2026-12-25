@@ -43,6 +43,10 @@ export function ShortcutSheet({ open, onClose }: ShortcutSheetProps) {
         </dt>
         <dd>{t('shortcuts.help')}</dd>
         <dt>
+          <kbd>D</kbd>
+        </dt>
+        <dd>{t('shortcuts.theme')}</dd>
+        <dt>
           <kbd>Esc</kbd>
         </dt>
         <dd>{t('shortcuts.close')}</dd>

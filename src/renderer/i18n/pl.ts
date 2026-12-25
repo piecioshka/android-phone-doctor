@@ -24,6 +24,7 @@ export const pl = {
   'status.unknown': 'Nieznane urządzenie',
   'shortcuts.title': 'Skróty klawiaturowe',
   'shortcuts.help': 'Pokaż tę ściągę',
+  'shortcuts.theme': 'Przełącz jasny i ciemny motyw',
   'shortcuts.close': 'Zamknij okno',
   'shortcuts.hint':
     'Klawisz Tab nie przenosi fokusu. Zakładki wybierasz myszą.',

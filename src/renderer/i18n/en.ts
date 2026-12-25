@@ -27,6 +27,7 @@ export const en: Record<TranslationKey, string> = {
   'status.unknown': 'Unknown device',
   'shortcuts.title': 'Keyboard shortcuts',
   'shortcuts.help': 'Show this sheet',
+  'shortcuts.theme': 'Switch between light and dark',
   'shortcuts.close': 'Close the sheet',
   'shortcuts.hint':
     'The Tab key does not move focus. Pick tabs with the mouse.',

@@ -363,6 +363,38 @@ test('question mark opens the shortcut sheet, Esc closes and restores focus', as
   await expect(tab).toBeFocused();
 });
 
+test('D switches the theme, Cmd+D does not', async () => {
+  const { page } = launched;
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.keyboard.press('d');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.keyboard.press('Shift+D');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.keyboard.press('Meta+d');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+});
+
+test('D leaves the theme alone in a text field and under the shortcut sheet', async () => {
+  const { page } = launched;
+  const html = page.locator('html');
+  await page.evaluate(() => {
+    const field = document.createElement('input');
+    document.body.append(field);
+    field.focus();
+  });
+  await page.keyboard.press('d');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.evaluate(() => {
+    document.querySelector('body > input')?.remove();
+  });
+  await page.keyboard.press('?');
+  const sheet = page.locator('dialog.shortcut-sheet');
+  await expect(sheet).toContainText('Switch between light and dark');
+  await page.keyboard.press('d');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+});
+
 test('Tab does not move focus', async () => {
   const { page } = launched;
   const tab = page.getByRole('button', { name: 'Overview', exact: true });
