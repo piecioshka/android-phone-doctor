@@ -292,7 +292,10 @@ export class AdbService extends EventEmitter {
         BATTERY_SYSFS_COMMAND,
         SHELL_TIMEOUT_MS,
       );
-      this.recordBattery(dumpsys.output, sysfs.output);
+      // Another phone may be connected by now, and this reading is not its own.
+      if (this.connectedSerial === serial) {
+        this.recordBattery(dumpsys.output, sysfs.output);
+      }
     } catch {
       // The phone went away; the next poll notices.
     } finally {

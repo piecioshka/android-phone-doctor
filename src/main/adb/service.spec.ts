@@ -334,4 +334,42 @@ describe('AdbService battery sampling', () => {
       expect(shell).toHaveBeenCalledTimes(3);
     });
   });
+
+  it('drops a sample of a phone swapped for another one meanwhile', async () => {
+    const phone = { serial: 'OLD' };
+    let finish = (): void => undefined;
+    const shell = vi.fn((serial: string, cmd: string) => {
+      const output = serial === 'OLD' ? answer(cmd) : '';
+      return Promise.resolve({ output, code: 0, timedOut: false });
+    });
+    const service = new AdbService({
+      resolveAdb: () => '/fake/adb',
+      makeClient: () => ({
+        devices: () =>
+          Promise.resolve([{ serial: phone.serial, state: 'device' }]),
+        shell,
+      }),
+      install: () => Promise.resolve(null),
+      capturesDir: join(scratch(), 'captures'),
+    });
+    await service.tick();
+    shell.mockImplementationOnce(
+      (_serial, cmd) =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({ output: answer(cmd), code: 0, timedOut: false });
+        }),
+    );
+
+    await sampling(service, async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+      phone.serial = 'NEW';
+      await service.tick();
+      const before = service.state();
+      finish();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(before.lastKnown?.battery?.level).not.toBe(87);
+      expect(service.state()).toEqual(before);
+    });
+  });
 });
