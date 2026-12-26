@@ -282,3 +282,56 @@ describe('AdbService', () => {
     expect(service.state().availability).toBe('no-adb');
   });
 });
+
+/** Runs the service with a sample every second and no polling. */
+async function sampling(
+  service: AdbService,
+  run: () => Promise<void>,
+): Promise<void> {
+  vi.useFakeTimers();
+  try {
+    service.start(1_000_000, 1000);
+    await run();
+  } finally {
+    service.stop();
+    vi.useRealTimers();
+  }
+}
+
+describe('AdbService battery sampling', () => {
+  it('skips a sample while the previous one still runs', async () => {
+    const { service, shell } = setup({ value: 'device' });
+    await service.tick();
+    shell.mockClear();
+    const batteryCalls = () =>
+      shell.mock.calls.filter(([, cmd]) => cmd === 'dumpsys battery').length;
+    let finish = (): void => undefined;
+    shell.mockImplementationOnce(
+      (_serial, cmd) =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({ output: answer(cmd), code: 0, timedOut: false });
+        }),
+    );
+
+    await sampling(service, async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(batteryCalls()).toBe(1);
+      finish();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(batteryCalls()).toBe(2);
+    });
+  });
+
+  it('samples again after a failed sample', async () => {
+    const { service, shell } = setup({ value: 'device' });
+    await service.tick();
+    shell.mockClear();
+    shell.mockImplementationOnce(() => Promise.reject(new Error('gone')));
+
+    await sampling(service, async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(shell).toHaveBeenCalledTimes(3);
+    });
+  });
+});

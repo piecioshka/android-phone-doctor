@@ -79,6 +79,7 @@ export class AdbService extends EventEmitter {
   private readonly known = new Map<string, LastKnownAdb>();
   private installation: Promise<boolean> | null = null;
   private busy = false;
+  private sampling = false;
   private pendingDumpsys = '';
   private timers: NodeJS.Timeout[] = [];
 
@@ -273,11 +274,13 @@ export class AdbService extends EventEmitter {
     this.update({ battery, samples });
   }
 
+  /** One battery reading. A slow adb must not pile readings up, so overlapping ones are skipped. */
   private async sampleBattery(): Promise<void> {
     const serial = this.connectedSerial;
-    if (serial === null || this.client === null) {
+    if (this.sampling || serial === null || this.client === null) {
       return;
     }
+    this.sampling = true;
     try {
       const dumpsys = await this.client.shell(
         serial,
@@ -292,6 +295,8 @@ export class AdbService extends EventEmitter {
       this.recordBattery(dumpsys.output, sysfs.output);
     } catch {
       // The phone went away; the next poll notices.
+    } finally {
+      this.sampling = false;
     }
   }
 
